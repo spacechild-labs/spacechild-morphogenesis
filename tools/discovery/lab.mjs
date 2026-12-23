@@ -4,6 +4,7 @@
 //   lab.mjs open   <session> <worlds folder> <n> <n> ...   deal the worlds under made-up names, half of them decoys
 //   lab.mjs page   <session>                               the next page to hand to the looker (at most 2000 characters)
 //   lab.mjs hear   <session> <answer file>                 keep the answer, do what it asks
+//   lab.mjs changed <session> <what>                       say in the log that the lab itself was changed
 //   lab.mjs verify <session>                               check the chain of the log
 //   lab.mjs reveal <session>                               end the session and show everything, decoys included
 //
@@ -133,6 +134,16 @@ A rule that clears the bar may be proposed as a glyph: PROPOSE 1 name | words. N
 `;
   p += last.length ? 'What you asked for:\n' + last.join('\n') + '\n' : 'Nothing has been asked for yet.\n';
   if (p.length > PAGE) p = p.slice(0, PAGE - 20) + ' [cut: page full]';
+  // each page may be read by someone who holds nothing of the last one, so what was already shown is shown again
+  const seen = [...new Set(log.flatMap((e) => e.shown || []))].reverse();
+  const w = seen.length && worlds.find((x) => x.name === seen[0][0]);
+  if (w) {
+    const mine = seen.filter((k) => k[0] === w.name).map((k) => show(w.open[k.slice(1)], k.slice(1)));
+    let l = `Seen so far in ${w.name} (${mine.length}), newest first: `;
+    const room = Math.min(p.length + 620, PAGE - 260);
+    for (const m of mine) { if (p.length + l.length + m.length + 2 > room) break; l += m + '; '; }
+    if (p.length + l.length < room) p += l.trimEnd() + '\n';
+  }
   if (notes.length) {
     let n = 'Your notes, newest first:\n';
     let k = 0;
@@ -154,6 +165,10 @@ A rule that clears the bar may be proposed as a glyph: PROPOSE 1 name | words. N
     console.log(did.note ? 'NOTE kept' : did.result);
   }
   if (!k) console.log('(no command in this answer; it is kept)');
+} else if (verb === 'changed') {
+  // a change of the lab itself during a session is said in the log
+  add('instrument', { what: args.join(' ') });
+  console.log('kept');
 } else if (verb === 'verify') {
   console.log('the log holds together:', verify().length, 'lines');
 } else if (verb === 'reveal') {

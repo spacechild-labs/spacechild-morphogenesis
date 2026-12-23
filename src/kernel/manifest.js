@@ -10,7 +10,8 @@
 //      parameters, wrong schema id, bad modelId, wrong revision or schema names                 E_MANIFEST
 //   4. unknown law or law version                                                               E_UNKNOWN_LAW
 //   5. bad seed, maxTicks outside 0..10000, bad or misplaced dt                                 E_PARAM
-//      a seed that protocol e1-e2-v0.1 reserves as held out, for a continuous law               E_HELD_OUT_SEED
+//      a seed that the E1/E2 protocols (0.1 and 0.2) reserve as held out, for a continuous law   E_HELD_OUT_SEED
+//      a round-two training seed before the training grant, for a continuous law                 E_SEED_NOT_RELEASED
 //   6. topology parameters (E_PARAM), then declared topologyDigest not the recomputed one       E_DIGEST_MISMATCH
 //   7. law parameters (the law's prepare)                                                       E_PARAM
 //   8. inputs (validateInputs: E_INPUT, E_INPUT_SIZE, E_NON_FINITE), then inputDigest           E_DIGEST_MISMATCH
@@ -20,7 +21,7 @@ import { ScmError } from './errors.js';
 import { canonicalJson, digestOf, isDigest, utf8 } from './digest.js';
 import { resolveTopology } from './topology.js';
 import { getLaw } from './registry.js';
-import { isHeldOutSeed } from './laws/protocol.js';
+import { refuseReservedSeed } from './laws/protocol.js';
 
 const FIELDS = Object.freeze([
   'schema', 'modelId', 'lawId', 'lawVersion', 'topologyDigest', 'numericMode', 'seed', 'dt', 'maxTicks',
@@ -243,11 +244,13 @@ export function validateManifest(manifest, inputs) {
   if (manifest.featureSchema !== law.featureSchema) throw new ScmError(ERR.MANIFEST, 'featureSchema must be ' + law.featureSchema + ' for law ' + law.id);
 
   if (!/^[0-9a-f]{8}$/.test(manifest.seed)) throw new ScmError(ERR.PARAM, 'seed must be 8 lower-case hex digits');
-  // The twenty held-out seeds of protocol e1-e2-v0.1 are not run in this slice by anyone, through any door.
+  // The twenty held-out seeds of protocols e1-e2-v0.1 and e1-e2-v0.2 are refused here, whatever digest the
+  // manifest carries (protocol 0.2, section 1, P-f), and so are the twenty round-two training seeds
+  // (E_SEED_NOT_RELEASED, P-g), each until a release grant names it (src/kernel/protocols/release.js).
+  // This covers every door that validates a manifest. The prepare of E1 and E2 and convergenceCheck refuse
+  // them too, for callers that skip this function.
   // E0 is exhaustive and has no held-out split, so the rule covers the two continuous laws only.
-  if (law.numericMode !== 'bit-exact' && isHeldOutSeed(manifest.seed)) {
-    throw new ScmError(ERR.HELD_OUT_SEED, 'seed ' + manifest.seed + ' is a held-out seed of protocol e1-e2-v0.1; it is reserved and is not run in this slice');
-  }
+  if (law.numericMode !== 'bit-exact') refuseReservedSeed(manifest.seed, law.id);
   if (!Number.isInteger(manifest.maxTicks) || manifest.maxTicks < 0 || manifest.maxTicks > LIMITS.MAX_TICKS) {
     throw new ScmError(ERR.PARAM, 'maxTicks must be a whole number from 0 to ' + LIMITS.MAX_TICKS);
   }

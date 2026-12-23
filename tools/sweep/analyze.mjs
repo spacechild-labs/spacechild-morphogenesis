@@ -9,6 +9,14 @@
 // number behind it was replaced by a measured table, and limits the review found were added. No statistic,
 // interval, decision rule or list changed. "Written before any result" above is the builders' statement;
 // the tree has no commit history that could prove it.
+// After a second review a fifth round of changes was made, listed in section 10 as item (7): ROUND ONE IS A
+// DRY RUN, EXCLUDED FROM EVIDENCE. The report says so in its title, first paragraph and sections 6, 7, 8 and 11;
+// the E1 statistic that the round-one rule marked is no longer listed as a candidate or named as a lead.
+// No statistic, interval, table or decision rule changed. Round two is governed by protocol e1-e2-v0.2;
+// this script is the round-one report generator only and must not be used for round-two data.
+// After a review of that round a sixth round of changes was made, item (8) of section 10: the fourth list is
+// no longer headed "negative results", section 8 opens with "not answered", and the report no longer says
+// that round two takes nothing from round one (its design was shaped by round one; protocol 0.2, section 2).
 // OWNER: builder C.
 
 import { readFileSync, writeFileSync } from 'node:fs';
@@ -16,7 +24,7 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { digestFileText } from '../../src/kernel/digest.js';
 import { fanoTopology, shuffledTripleTopology, resolveTopology } from '../../src/kernel/topology.js';
-import { PROTOCOL_E1_E2 } from '../../src/kernel/laws/protocol.js';
+import { PROTOCOL_E1_E2, PROTOCOL_E1_E2_V02 } from '../../src/kernel/laws/protocol.js';
 import { E1_LAW } from '../../src/kernel/laws/e1.js';
 import { describeTopology, bootstrapMean, mean } from './lib.mjs';
 import { TRAIN_SEEDS, CONTROL_TRIPLE_SEEDS, BOOTSTRAP, MIN_SEEDS_PER_CELL, MAX_BAD_FRACTION, e1Runs } from './plan.mjs';
@@ -95,7 +103,7 @@ function ciText(s) {
 }
 function verdict(s, readable) {
   if (readable === false) return 'none taken (the numerics gate failed for this law)';
-  return s.shown ? 'a difference is shown on the training seeds' : 'no difference shown';
+  return s.shown ? 'a difference is shown on the training seeds (the verdict of the round-one rule; a dry run, not evidence)' : 'no difference shown';
 }
 function cellTable(s, digits) {
   let t = '| Cell | Usable seeds | Seven lines | Mean of the four controls | Difference |\n|---|---|---|---|---|\n';
@@ -253,14 +261,14 @@ if (e1Readable) {
   const st = stat(e1Sec, 'settlingTick');
   if (st.shown) unclassed.push('E1 settlingTick (' + ciText(st) + ').');
   else failed.push('E1 settlingTick: no difference shown (' + ciText(st) + ').');
-  if (e1Primary.shown) emerged.push('E1 excessUnsatisfied (primary): ' + ciText(e1Primary) + '. A candidate for class C on training seeds only. It is not class C until the held-out seeds confirm it under this unchanged protocol.');
+  if (e1Primary.shown) emerged.push('E1 excessUnsatisfied (the primary statistic of protocol 0.1): ' + ciText(e1Primary) + '. The rule of protocol 0.1 would have named this a candidate for class C. It is not one. Round one is a dry run, and the difference reads as a counting artefact (section 7). It is not carried forward, it is not a statistic of protocol 0.2, and no held-out seed will be spent on it.');
   else failed.push('H1. E1 primary, excessUnsatisfied: ' + ciText(e1Primary) + '. The interval contains 0: nothing specific to the seven lines is shown in E1 beyond what counting predicts.');
   encoded.push('E1 part B: a bit pattern written into the start signs is read back from the final signs at the rates in section 4.3. The pattern was put there by hand; reading it back is a designed code, class B. Where coupling changes the read-out, that is the dynamics overwriting the code, not a new representation.');
 } else {
   failed.push('E1: the numerics gate failed (section 2). No E1 statistic is interpreted.');
 }
 if (e2Readable) {
-  if (e2Primary.shown) emerged.push('E2 meanOrderR (primary): ' + ciText(e2Primary) + '. A candidate for class C on training seeds only. It is not class C until the held-out seeds confirm it under this unchanged protocol. It is a difference against four controls that break pair coverage; it is not evidence that the seven-line incidence is special among all triple systems.');
+  if (e2Primary.shown) emerged.push('E2 meanOrderR (the primary statistic of protocol 0.1): ' + ciText(e2Primary) + '. The rule of protocol 0.1 would have named this a candidate for class C. It is not one: round one is a dry run. It is not carried forward and no held-out seed will be spent on it.');
   else failed.push('H2. E2 primary, meanOrderR: ' + ciText(e2Primary) + '. The interval contains 0: nothing specific to the seven lines is shown in E2.');
   for (const s of e2Sec) {
     if (s.shown) unclassed.push('E2 ' + s.name + ' (' + ciText(s) + ').');
@@ -279,7 +287,9 @@ if (e2Readable) {
 // ---------- write ----------
 let md = '';
 const w = (s) => { md += s + '\n'; };
-w('# Training-seed sweep of E1 and E2: report');
+w('# Round one, a DRY RUN excluded from evidence: the sweep of E1 and E2 under protocol 0.1');
+w('');
+w('**Status: DRY RUN. Excluded from evidence.** This report describes round one: the sweep made under protocol `' + PROTOCOL_E1_E2.id + '` on the training seeds of that protocol. It contributes no evidence for or against anything about the seven lines, and it selects no hypothesis: nothing in it is a candidate, a lead or a result waiting to be confirmed. It is kept as a record of what the plan and the tools did, and of the faults found by running them (`experiments/protocols/e1-e2-v0.1-errata.md`). Why it is a dry run: the order "plan first, data second" cannot be proved (no commit existed), the E1 primary statistic turned out to follow a counting floor, and the E2 numerics gate removed runs by the very thing under study. Round two is governed by `' + PROTOCOL_E1_E2_V02.file + '`, written afterwards. It takes no hypothesis and no direction from this report. Its design was shaped by what round one showed (which statistic is primary, which runs are read, the length of E1 runs, the step check, the number of controls), and its section 2 lists each such choice. Wherever a line below says "decision", "difference shown" or names an evidence class, that is the verdict the round-one rule gives, printed for the record. It is not a finding.');
 w('');
 w('Protocol: `e1-e2-v0.1` (`' + PROTOCOL_E1_E2.file + '`), digest `' + PROTOCOL_E1_E2.digest + '`. The builders state that this text was fixed before the first run and has not been changed since. The repository had no commit history at that time, so the order is asserted and cannot be proved from the files; see section 10.');
 w('Specification: "SpaceChild Morphogenesis, Product Requirements Document and Architecture Decision Records", version 0.1.');
@@ -290,7 +300,7 @@ w('');
 w('- E1 part A: ' + A.lines.length + ' runs (seeded starts, the whole grid). Data `e1a.jsonl`, digest `' + A.digest + '`.');
 w('- E1 part B: ' + B.lines.length + ' groups of 128 runs = ' + bRuns + ' runs (every bit pattern as a start). Data `e1b.jsonl`, digest `' + B.digest + '`.');
 w('- E2: ' + E.lines.length + ' runs. Data `e2.jsonl`, digest `' + E.digest + '`.');
-w('- Seeds: the 20 training seeds only. The 20 held-out seeds were not run; the sweep tool refuses them, and since the review the kernel refuses them too (`E_HELD_OUT_SEED`), which covers the command line and the studio. Every data line carries the protocol digest: ' + (e1ProtocolOk ? 'checked' : 'MISMATCH FOUND') + '.');
+w('- Seeds: the 20 training seeds of protocol 0.1 only (aa000001 to aa000014). They are spent: protocol 0.2 has other training seeds. The 20 held-out seeds were not run; the sweep tool refuses them, and since the review the kernel refuses them too (`E_HELD_OUT_SEED`), which covers the command line and the studio. Every data line carries the protocol digest: ' + (e1ProtocolOk ? 'checked' : 'MISMATCH FOUND') + '.');
 w('- Not run: anything on held-out seeds; E3; E4; any input-driven or perturbation experiment; any fit of bins or thresholds.');
 w('- Each run of part A and of E2 was repeated at dt/2 and dt/4. In part B every eighth bit pattern was (' + bChecked + ' checks).');
 w('');
@@ -408,12 +418,14 @@ w('');
 if (!encoded.length) w('- Nothing was classed here.');
 for (const s of encoded) w('- ' + s);
 w('');
-w('### Emerged, as a candidate only (evidence class C is NOT earned here; class D is out of reach of this protocol)');
+w('### Marked by the round-one rule (dry run: NOT a candidate, not carried forward; no evidence class is earned)');
 w('');
-if (!emerged.length) w('- Nothing. No primary statistic showed a difference on the training seeds.');
+if (!emerged.length) w('- Nothing. No primary statistic showed a difference on the round-one seeds.');
 for (const s of emerged) w('- ' + s);
 w('');
-w('### Failed to emerge (negative results; as much a result as the others)');
+w('### Not marked by the round-one rule (dry run: not a negative result, no evidence)');
+w('');
+w('What the round-one rule printed for each statistic it did not mark. "No difference shown" here is the wording of that rule. Round one is a dry run, so none of these lines counts against the seven lines, just as the list above counts nothing for them.');
 w('');
 if (!failed.length) w('- Nothing was classed here.');
 for (const s of failed) w('- ' + s);
@@ -466,7 +478,7 @@ if (e1Readable && e1Primary.shown) {
       + (blind.length ? ' In ' + blind.length + ' of the ' + cellsSeen.length + ' cells (' + blind.join(', ') + ') every run ends this way, so in those cells the primary statistic is blind by construction and its difference is exactly minus the difference of the floors.' : ''));
     blindCells = blind;
     w('');
-    w('Our reading: the candidate is an artefact of how the primary statistic was built, not a sign of anything the dynamics does on the seven lines. The statistic was meant to remove what counting predicts; it does that only when the dynamics gets near the floor, and here it mostly does not (see the share of runs at the floor in 4.1). That is a design fault of protocol 0.1, found by running it. The protocol is not edited: its verdict stands in the list above as the rule gives it, and this reading is given beside it. We advise against spending the held-out seeds on this candidate. A version 0.2 needs a primary statistic that does not move when only the floor moves.');
+    w('Our reading: this difference is an artefact of how the primary statistic was built, not a sign of anything the dynamics does on the seven lines. The statistic was meant to remove what counting predicts; it does that only when the dynamics gets near the floor, and here it mostly does not (see the share of runs at the floor in 4.1). That is a design fault of protocol 0.1, found by running it. The protocol file is not edited: the verdict of its rule stands in section 6 as the rule gives it, and this reading is given beside it. Because round one is a dry run, the difference is not a candidate and is not pursued: protocol 0.2 does not use this statistic, and no held-out seed will be spent on it.');
     w('');
     w('The prediction written in section 4 of the protocol, that the seven lines would end frustrated more often because of their lower GF(2) rank, did not show in the outcomes either: the floor is higher, as counted, but the final count of unsatisfied triples is not.');
   } else {
@@ -477,17 +489,17 @@ if (e1Readable && e1Primary.shown) {
 }
 w('');
 const pb = partB('distinctFinals');
-w('Part B, read without a decision: ' + pb.map((r) => 'at gamma ' + r.gamma + ' the 128 bit patterns end in ' + num(r.fano, 1) + ' different sign patterns on the seven lines and ' + num(r.controls, 1) + ' on the controls (difference ' + num(r.ci.lo, 1) + ' to ' + num(r.ci.hi, 1) + ')').join('; ') + '. ' + bNotSettled + ' of ' + bRuns + ' part B runs (' + pct(bNotSettled, bRuns) + ') were not settled at tick 2,000, so some of these final sign patterns are not final. This is a lead for a later protocol, with a longer run or a settled-only rule, and nothing more.');
+w('Part B, read without a decision: ' + pb.map((r) => 'at gamma ' + r.gamma + ' the 128 bit patterns end in ' + num(r.fano, 1) + ' different sign patterns on the seven lines and ' + num(r.controls, 1) + ' on the controls (difference ' + num(r.ci.lo, 1) + ' to ' + num(r.ci.hi, 1) + ')').join('; ') + '. ' + bNotSettled + ' of ' + bRuns + ' part B runs (' + pct(bNotSettled, bRuns) + ') were not settled at tick 2,000, so some of these final sign patterns are not final. Round one is a dry run: this is not a lead and it is not carried forward.');
 w('');
 w('## 8. Does anything specific to the seven lines show against the controls?');
 w('');
 const any = emerged.length > 0;
-if (!e1Readable && !e2Readable) w('**Not answerable from this sweep: the numerics gate failed for both laws.**');
-else if (any && countingExplains && emerged.length === 1) w('**By the letter of the protocol: one candidate in E1 (excessUnsatisfied), on training seeds only. By our reading in section 7: no. That candidate is accounted for by counting, and the outcomes of the dynamics (unsatisfied triples, triple activation, energy, settling time) show no difference between the seven lines and the shuffled-triple controls.** Both statements are kept, so a reader can disagree with the reading and still see the rule\'s verdict.');
-else if (any) w('**On the training seeds, yes for ' + emerged.length + ' primary statistic(s), as a candidate only.** See the list above. Nothing is confirmed until the held-out seeds are run once under this unchanged protocol, and even then it is a difference against four controls that break pair coverage and have a higher GF(2) rank, not proof that the seven-line incidence is special.');
-else w('**No. On the training seeds, nothing specific to the seven-line incidence shows against the shuffled-triple controls in either primary statistic.** ' + (encoded.length > 1 || unclassed.length ? 'What does differ is listed as encoded (explained by counting or by the hand-set offset)' + (unclassed.length ? ' or as shown-but-unclassed secondary differences' : '') + '; none of it is an emerged form.' : 'The differences that the protocol could have classed as encoded did not show either.'));
+if (!e1Readable && !e2Readable) w('**Not answerable from this sweep: the numerics gate failed for both laws. Round one is a dry run in any case and is excluded from evidence.**');
+else if (any && countingExplains && emerged.length === 1) w('**Not answered. Round one is a dry run, excluded from evidence, and answers this in neither direction.** For the record, what the round-one rule printed: it marked one E1 statistic (excessUnsatisfied), and that difference is accounted for by counting (section 7). For the four secondary E1 statistics (unsatisfied triples, triple activation, energy, settling time) it printed "no difference shown" between the seven lines and the shuffled-triple controls. Both statements are kept, so a reader can see the verdict of the rule and the reading beside it. Neither is evidence, for the seven lines or against them. The marked statistic is not a candidate and is not carried into round two.');
+else if (any) w('**Round one is a dry run, excluded from evidence, and answers nothing.** For the record: the rule of protocol 0.1 marked ' + emerged.length + ' primary statistic(s); see the list above. None is a candidate and none is carried into round two.');
+else w('**Not answered. Round one is a dry run, excluded from evidence, and answers this in neither direction.** For the record: the round-one rule marked neither primary statistic on the round-one seeds. ' + (encoded.length > 1 || unclassed.length ? 'What it printed as differing is listed as encoded (explained by counting or by the hand-set offset)' + (unclassed.length ? ' or as shown-but-unclassed secondary differences' : '') + '.' : 'The differences that the protocol could have classed as encoded were not printed either.') + ' That is not a negative result.');
 w('');
-if (!e2Readable && e1Readable) { w(''); w('**For E2 the question is not answered.** ' + pct(gE.invalid + gE.notConv, gE.total) + ' of its runs did not converge at the declared tolerance, above the 5% limit fixed beforehand, so by the protocol the E2 sweep failed on numerics and nothing is read from it, in either direction. That is a failed experiment, not a negative result about the seven lines.'); }
+if (!e2Readable && e1Readable) { w(''); w('**For E2 the question is not answered.** ' + pct(gE.invalid + gE.notConv, gE.total) + ' of its runs did not converge at the declared tolerance, above the 5% limit fixed beforehand, so by the protocol the E2 sweep failed on numerics and nothing is read from it, in either direction. That is a failed experiment, not a negative result about the seven lines. Round one is a dry run in any case.'); }
 w('');
 w('Nothing in this report is a motif, a glyph, an operation or a meaning. No form that appears in any run is named, and none is proposed for any registry.');
 w('');
@@ -509,20 +521,24 @@ w('');
 w('## 10. What was changed after the results were seen');
 w('');
 w('- The protocol file: nothing. Its digest is the one at the top of this report.');
-w('- The data, the statistics, the intervals, the decision rules and the four lists: nothing.');
+w('- The data, the statistics, the intervals and the decision rules: nothing. The four lists hold the same entries with the same numbers; the headings of the third and fourth list and the wording of some entries were changed in (7) and (8) below.');
 w('- The analysis script, in three places, all of them presentation: (1) for a law whose numerics gate failed it now prints "no decision" instead of a decision the protocol forbids, and a notice at the head of that section; (2) the table of where E2 runs did not converge; (3) section 7, the exploratory reading, which is labelled as not pre-registered and decides nothing.');
-w('- After an outside review of the slice (two reviewers; recorded in `experiments/protocols/e1-e2-v0.1-errata.md`): (4) the first paragraph no longer states the order of writing as a fact; (5) in section 7 one sentence said that in the weakly coupled cells "the final signs are close to the start signs". That was read into the result without a number behind it and it is wrong: the table now in section 7 shows what the data holds. The conclusion of section 7 did not change and is stronger for it; (6) five limits were added to section 9. The data, the statistics, the intervals, the decision rules and the four lists are untouched, and the data digests in section 1 are the same.');
+w('- After an outside review of the slice (two reviewers; recorded in `experiments/protocols/e1-e2-v0.1-errata.md`): (4) the first paragraph no longer states the order of writing as a fact; (5) in section 7 one sentence said that in the weakly coupled cells "the final signs are close to the start signs". That was read into the result without a number behind it and it is wrong: the table now in section 7 shows what the data holds. The conclusion of section 7 did not change and is stronger for it; (6) five limits were added to section 9. The data, the statistics, the intervals, the decision rules and the entries of the four lists were untouched by this round, and the data digests in section 1 are the same.');
+w('- After a second review (a collaborator who read the fold specification and this report): (7) round one is marked as a dry run, excluded from evidence, in the title, the first paragraph and sections 1 (the seeds line), 4.1 and 4.2 (the words after a "difference is shown" verdict), 6, 7, 8, 10, 11 and 12. The third list was renamed, and its entry reworded: the E1 statistic that the round-one rule marked is no longer listed as a candidate or named as something to pursue; the fact that the rule marked it, and that it reads as a counting artefact, is kept. One sentence that named a part B difference as something to follow up was removed. Section 11 no longer proposes a version 0.2: it points to the one that now exists. No number, interval, table or data digest changed.');
+w('- After a review of that change (two reviewers): (8) the fourth list was still headed as a list of negative results, and section 8 still opened with a bold "No". A dry run can hold no negative result, so the list is now headed "Not marked by the round-one rule" and section 8 opens with "Not answered"; the E1 record in section 8 is worded as what the rule printed. The first paragraph and section 11 said that round two takes no statistic, cell or number from this report. That was too strong: the design of protocol 0.2 was shaped by round one, and both places now say so and point to its section 2. This item and the second line of this section were corrected to say which headings and wordings changed. No number, interval, table or data digest changed.');
 w('');
-w('## 11. What a version 0.2 would need (proposals, for the steward to decide)');
+w('## 11. Faults of the round-one plan, and where protocol 0.2 decides them');
 w('');
-w('- E2: a step or a horizon at which the runs converge (for example dt = 0.005, or a shorter run), or a pre-registered way to treat runs that are sensitive to small differences as their own class with their own measures, since the dt/2 check cannot pass for them at any fixed tolerance over a long run.');
-w('- E1: a primary statistic that is not moved by the counting floor alone (for example, comparing only seeds and weights whose floors are equal across conditions, or a control with the same GF(2) rank built by hand rather than drawn).');
-w('- E1: a rule for runs that are not settled at the last tick, or a longer run, before any read-out of final signs.');
-w('- A protocol rule for a secondary difference that is shown but fits neither the "candidate" nor the "encoded" rule. None occurred here; the gap is still there.');
-w('- Provenance that can be checked: commit (and push or sign) the protocol, the plan, the analysis script and the feature files before any run, and write the digests of all of them, not only of the protocol text, into every data line.');
-w('- E1: cells, or a statistic, in which the end state can differ between triple systems. For example a rule fixed beforehand that sets aside one-sign end states, or the triple question asked at beta = 0 only.');
-w('- E2: record each run\'s whole-run measures at dt, dt/2 and dt/4 and gate on those (the same lock and cycle verdict, the order value within a stated bound), keeping the path difference as a diagnostic only.');
-w('- E2: define every statistic of section 8 in section 7, and measure winding on one fixed set of loops for all conditions (the seven reference lines), or on both sets, reported apart.');
+w('Round two is governed by `' + PROTOCOL_E1_E2_V02.file + '`. The list below is what round one showed was wrong or missing in the plan, kept as a record, with the place where version 0.2 takes its decision. Nothing in it selects a hypothesis or a direction. The design of version 0.2 was shaped by these faults, and so by what this report shows; version 0.2, section 2, lists each choice that was made with round one in view.');
+w('');
+w('- Provenance could not be checked. Protocol 0.2, section 1: its digest is committed and pushed before any run, the tools are committed before any run, and every data line records the digests and the commit.');
+w('- The E1 primary statistic moved when only the counting floor moved, and it was blind where every run ends on one sign. Protocol 0.2, section 10.1: unsatisfied triples on floor-matched units, with blind units set aside by a rule fixed before round two (and written knowing which round-one cells were blind).');
+w('- E1 runs that were not settled at the last tick were read as if they were final. Protocol 0.2, sections 6 and 10.1: runs twice as long, and only settled runs are read.');
+w('- The E2 check on single paths at dt/2 cannot pass for a run that is sensitive to small differences, and it removed such runs. Protocol 0.2, section 6: no run is removed for its path difference; the gate is on the statistics at dt, dt/2 and dt/4.');
+w('- Two E2 statistics were used without a definition, and winding compared unlike loops. Protocol 0.2, section 9: both are defined, and winding is no longer compared between conditions.');
+w('- There was no rule for a secondary difference that is shown but fits neither "candidate" nor "encoded". Protocol 0.2, section 11: such a difference is listed as "shown, not classed" and nothing is claimed from it.');
+w('- Four controls, none with the GF(2) rank of the seven lines. Protocol 0.2, sections 7 and 11: eight controls, and a counting check printed with any E1 candidate. A rank-matched shuffled control was not found.');
+w('- The laws had no second implementation at sweep time. Protocol 0.2, section 14: one must be committed before the first round-two run.');
 w('');
 w('## 12. How to regenerate');
 w('');
@@ -534,7 +550,7 @@ w('node tools/sweep/merge.mjs --in <scratch> --out experiments/reports/e1-e2-v0.
 w('node tools/sweep/analyze.mjs');
 w('```');
 w('');
-w('The merged data files should come out with the digests in section 1 on the same arithmetic, and this report with the same text.');
+w('The merged data files should come out with the digests in section 1 on the same arithmetic, and this report with the same text. Regenerating round one is a check of the tools. It makes no evidence. These tools are the round-one tools: round two needs its own plan, runner and analysis, committed before its first run (protocol 0.2, section 14).');
 
 writeFileSync(outFile, md);
 console.log('report written: ' + outFile + ' (' + md.split('\n').length + ' lines)');

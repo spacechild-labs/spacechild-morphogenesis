@@ -1,6 +1,9 @@
 // The sweep plan of protocol e1-e2-v0.1, as data. This file and the protocol text
 // (experiments/protocols/e1-e2-v0.1.md) say the same thing; a test compares them.
 // Do not change it after the first run. A change needs a new protocol version.
+// ROUND ONE ONLY. The sweep made from this plan is a dry run, excluded from evidence. Round two is governed by
+// experiments/protocols/e1-e2-v0.2.md and needs its own plan file, committed before its first run; the lists that
+// differ (training seeds, eight controls, E1 length) are in src/kernel/laws/protocol.js (PROTOCOL_PLANS).
 // OWNER: builder C.
 
 import { E1_LAW } from '../../src/kernel/laws/e1.js';

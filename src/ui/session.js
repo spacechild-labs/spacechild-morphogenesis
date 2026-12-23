@@ -14,7 +14,7 @@ import { LIMITS, LAW, LAW_VERSION } from '../kernel/contracts.js';
 import { E0_PRESETS, E0_COMPARISONS } from '../kernel/e0/presets.js';
 import { PROTOCOL_E0 } from '../kernel/e0/protocol.js';
 import { E1_PRESETS, E2_PRESETS, LAW_COMPARISONS } from '../kernel/laws/presets.js';
-import { PROTOCOL_E1_E2, plannedRunStatus } from '../kernel/laws/protocol.js';
+import { PROTOCOL_E1_E2, PROTOCOLS_E1_E2, protocolByDigest, plannedRunStatus } from '../kernel/laws/protocol.js';
 
 /** Run fn; never throws. -> {ok:true, value} or {ok:false, code, message} */
 export function attempt(fn) {
@@ -105,7 +105,12 @@ export function listLaws() {
   return list(LAWS);
 }
 
-/** The frozen protocol that belongs to a law, or null. -> {id, file, digest} */
+/**
+ * The protocol whose digest the presets of a law carry, or null. -> {id, file, digest}
+ * For E1 and E2 this is version 0.1 (round one, a dry run), whose measure definitions the presets carry;
+ * it is not the protocol of new evidence, which is version 0.2.
+ * protocolStatus below also recognises version 0.2 by its digest.
+ */
 export function protocolFor(lawId) {
   const p = lawId === LAW.E0 ? PROTOCOL_E0 : PROTOCOL_E1_E2;
   return p && typeof p === 'object' ? p : null;
@@ -115,15 +120,23 @@ export function protocolFor(lawId) {
 export function protocolStatus(manifest) {
   const declared = manifest ? manifest.protocolDigest : null;
   if (declared === null || declared === undefined) return { frozen: false, text: 'protocol not frozen yet', digest: null };
-  const known = protocolFor(manifest.lawId);
-  if (known && known.digest === declared) {
-    if (known === PROTOCOL_E1_E2) {
+  if (manifest.lawId !== LAW.E0) {
+    // E1 and E2: two versions are known by their digests.
+    const proto = protocolByDigest(declared);
+    if (proto) {
       // The digest says which text defines the measures. It does not say the run was made under the plan:
       // that needs a planned seed, step, length and grid point as well.
       const st = plannedRunStatus(manifest, EMPTY_INPUT_DIGEST);
-      if (st.planned) return { frozen: true, planned: true, text: 'a planned run of protocol ' + known.id + ' (' + st.reason + '; ' + known.file + ')', digest: declared };
-      return { frozen: false, planned: false, text: 'uses the measure definitions of protocol ' + known.id + '; NOT a protocol run (' + st.reason + '). Nothing seen here counts for or against the protocol.', digest: declared };
+      const dry = proto.dryRun ? ' Protocol ' + proto.id + ' is ' + proto.round + ', a DRY RUN: excluded from evidence.' : '';
+      // Round two: being on the plan is all this page can check. It cannot see whether the commit of P-b exists.
+      const caution = proto.dryRun ? '' : ' This says the manifest is on the plan, nothing more. This page cannot see commits: a round-two run made before the protocol digest is in a pushed commit, or not by the committed tools, is VOID, counts as no evidence and spends its seed (protocol 0.2, P-b and P-g). Do not run a round-two training seed by hand.';
+      if (st.planned) return { frozen: true, planned: true, dryRun: proto.dryRun, text: 'a planned run of protocol ' + proto.id + ' (' + st.reason + '; ' + proto.file + ').' + dry + caution, digest: declared };
+      return { frozen: false, planned: false, dryRun: proto.dryRun, text: 'uses the measure definitions of protocol ' + proto.id + '; NOT a protocol run (' + st.reason + '). Nothing seen here counts for or against the protocol.' + dry, digest: declared };
     }
+    return { frozen: true, text: 'does NOT match this build\'s copy of ' + PROTOCOLS_E1_E2.map((x) => x.id).join(' or ') + '; the run was made under a different protocol text', digest: declared };
+  }
+  const known = protocolFor(manifest.lawId);
+  if (known && known.digest === declared) {
     return { frozen: true, planned: true, text: 'matches the protocol text ' + known.id + ' (' + known.file + ')', digest: declared };
   }
   if (known && known.digest) {

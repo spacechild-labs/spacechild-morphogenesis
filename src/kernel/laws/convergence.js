@@ -7,6 +7,7 @@ import { ScmError } from '../errors.js';
 import { ERR } from '../contracts.js';
 import { getLaw } from '../registry.js';
 import { resolveTopology } from '../topology.js';
+import { refuseReservedSeed } from './protocol.js';
 
 /** Declared tolerances of the check. */
 export const CONVERGENCE_TOLERANCE = Object.freeze({
@@ -60,6 +61,8 @@ function compare(a, b) {
 export function convergenceCheck(manifest, inputs) {
   const law = getLaw(manifest.lawId, manifest.lawVersion);
   if (law.numericMode !== 'f64-reference') throw new ScmError(ERR.PARAM, 'the step-size check applies to continuous laws only');
+  // This check does not go through validateManifest, so it refuses the reserved seeds itself (protocol 0.2, P-f, P-g).
+  refuseReservedSeed(manifest.seed, law.id);
   const model = law.prepare(manifest, resolveTopology(manifest.parameters));
   const ticks = manifest.maxTicks;
   if (!Number.isInteger(ticks) || ticks < 1) throw new ScmError(ERR.PARAM, 'the step-size check needs maxTicks of at least 1');

@@ -7,6 +7,7 @@ import { ScmError } from '../errors.js';
 import { LAW, LAW_VERSION, SCHEMA, ERR, NUMERIC } from '../contracts.js';
 import { digestOf } from '../digest.js';
 import { rk4Step } from './rk4.js';
+import { refuseReservedSeed } from './protocol.js';
 import { SITES, rootRng, readDt, readParams, topologyParamSpec, modelTriples, deepFreeze, validateSiteInput, labelSiteInput, siteInputKinds, parseSeven, checkNumbers } from './common.js';
 import { E1_MEASURES, createE1Observer } from '../../observe/features-e1.js';
 
@@ -75,13 +76,15 @@ export function e1Derivative(model, x, u, out) {
 
 function prepare(manifest, topo) {
   if (!manifest || manifest.lawId !== LAW.E1) throw new ScmError(ERR.UNKNOWN_LAW, 'this is not a manifest of ' + LAW.E1);
+  const seed = manifest.seed; // read once: the seed that is checked is the seed that is used
+  refuseReservedSeed(seed, LAW.E1); // also for a caller that skipped validateManifest (protocol 0.2, P-f, P-g)
   const dt = readDt(manifest);
   const p = readParams(manifest.parameters, PARAM_SPEC);
   if (p.tripleTopology === 'none' && p.gamma !== 0) throw new ScmError(ERR.PARAM, 'gamma must be 0 when tripleTopology is "none"');
   if (p.pairTopology === 'none' && p.beta !== 0) throw new ScmError(ERR.PARAM, 'beta must be 0 when pairTopology is "none"');
   if (p.initMode !== 'bits' && p.initJitter !== 0) throw new ScmError(ERR.PARAM, 'initJitter is only used by the bits start');
-  const root = rootRng(manifest.seed);
-  const tw = modelTriples(topo, manifest.seed, p.weightMode);
+  const root = rootRng(seed);
+  const tw = modelTriples(topo, seed, p.weightMode);
   const r = root.fork('init');
   const x0 = [];
   for (let i = 0; i < SITES; i++) {

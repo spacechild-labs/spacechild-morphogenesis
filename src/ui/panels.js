@@ -199,7 +199,7 @@ export function createExperimentPanel(app) {
 
     const seed = el('input', { type: 'text', value: m.seed, maxlength: 8, pattern: '[0-9a-f]{8}', spellcheck: 'false', autocomplete: 'off', class: 'mono', 'data-key': 'field:seed' });
     seed.addEventListener('change', () => edit(seed, () => app.actions.setField('seed', seed.value.trim()), show(m.seed), () => { seed.value = m.seed; }));
-    form.append(field('Seed', seed, 'Eight lower-case hex digits. All randomness comes from it.' + (law.numericMode !== 'bit-exact' ? ' The twenty held-out seeds of the protocol (bb000001 to bb000014) are refused: they are reserved.' : '')));
+    form.append(field('Seed', seed, 'Eight lower-case hex digits. All randomness comes from it.' + (law.numericMode !== 'bit-exact' ? ' The twenty held-out seeds of the protocols (bb000001 to bb000014) are refused: they are reserved. The twenty round-two training seeds (a2000001 to a2000014) are refused until the training grant of protocol 0.2 is committed.' : '')));
     if (law.numericMode !== 'bit-exact') {
       const dt = el('input', { type: 'number', value: String(m.dt), min: 0.0001, max: 0.1, step: 'any', inputmode: 'decimal', 'data-key': 'field:dt' });
       dt.addEventListener('change', () => {
@@ -746,12 +746,13 @@ export function createClaimsPanel() {
           el('li', { text: 'The seven-point universe is exact. The fold undoes itself, and the order of two folds can change the result. The self-check in the evidence pane tests this in your browser; the repository tests it against an oracle written separately in another language.' }),
           el('li', { text: 'A run shown here can be run again from its manifest and inputs alone and gives the same five digests. The button "Rerun from the manifest and compare" does exactly that.' }),
           el('li', { text: 'The picture is drawn from the state. It never changes the state. What you do becomes a typed input event, recorded with the run.' }),
-          el('li', { text: 'Each trace is a measure whose definition and validity condition are fixed in the protocol text, whose digest every run carries. The builders state that this text was written before the sweep was run. The repository had no commit history at that time, so the order is asserted, not yet provable.' }))),
+          el('li', { text: 'Each trace is a measure whose definition and validity condition are fixed in a protocol text, whose digest every run carries. For round one (protocol 0.1) the builders state that the text was written before the sweep was run; the repository had no commit history then, so that order is asserted, not provable. That is one reason round one is a dry run.' }))),
       el('div', { class: 'claim-col' },
         el('h3', { text: 'Not claimed' }),
         el('ul', null,
           el('li', { text: 'The fold is not a discovery. It is designed calibration, class A or B, built in by hand.' }),
-          el('li', { text: 'Nothing in the two continuous laws is called emergent here. The written report on the training seeds found nothing specific to the seven lines against the controls. The held-out seeds have not been run, and this page refuses them.' }),
+          el('li', { text: 'Nothing in the two continuous laws is called emergent here, and there is no evidence about them yet. Round one, the sweep under protocol 0.1, is a DRY RUN: it is excluded from evidence, it selected no hypothesis, and nothing from it is carried forward as a lead. It was used to find faults in the plan.' }),
+          el('li', { text: 'Round two has a written protocol (0.2) and no run. No round-two run may be made before its digest is in a pushed commit, and this page cannot see commits: when it says a manifest is a planned run of protocol 0.2 it means only that the manifest is on the plan. A round-two training seed run here by hand is void and spent; this page refuses those seeds until the training grant of the protocol is committed, and after that it cannot tell. The held-out seeds have not been run, and this page refuses them.' }),
           el('li', { text: 'A run you make here is not a protocol run unless the evidence pane says so. The presets use development seeds: they show what the measures look like and count neither for nor against anything.' }),
           el('li', { text: 'Positions, distances, angles and the round shape of one line carry no information. They are a hand-made layout of which point lies on which line.' }),
           el('li', { text: 'No claim about consciousness, quantum computing, holography or physics. A winding number or an order value is a descriptor of this small model and nothing more.' }),

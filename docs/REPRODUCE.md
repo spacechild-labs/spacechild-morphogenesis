@@ -19,7 +19,7 @@ python tools/oracle/oracle.py --check experiments/fixtures     exit 0: "same byt
 node tests/run.mjs
 ```
 
-Expected: 206 tests, 205 pass, 0 fail, 1 skipped (206 pass with `SCM_KUTE` set to a copy of the executable). The skipped one is the KUTE dry run, which needs an executable (step 6). It takes about half a minute. `node tests/run.mjs e0-oracle` runs only the kernel-against-oracle comparison: 2,688 one-step results, 2,688 inverses, 56,448 compositions, the commute table, 4 golden cases, 54 invalid cases, 168 relabelings.
+Expected: 224 tests, 223 pass, 0 fail, 1 skipped (224 pass with `SCM_KUTE` set to a copy of the executable). The skipped one is the KUTE dry run, which needs an executable (step 6). It takes about half a minute. `node tests/run.mjs e0-oracle` runs only the kernel-against-oracle comparison: 2,688 one-step results, 2,688 inverses, 56,448 compositions, the commute table, 4 golden cases, 54 invalid cases, 168 relabelings.
 
 ## 3. The command line, on the golden order case
 
@@ -64,9 +64,9 @@ e2-fano-chiral-plus   trace sha256:77ba004b63ef8975d5c654df447780b5806d79b802393
 
 For these laws equality across machines is **expected but not promised**: the kernel uses only exact float operations and its own fixed polynomial sine, so it should hold on any IEEE-754 engine. If your digests differ, that is worth knowing; send the node version, the platform and `runs/e1/result.json`.
 
-## 5. The training-seed report
+## 5. The round-one report (a dry run, excluded from evidence)
 
-The report is a pure function of the three checked-in data files:
+Round one is the sweep made under protocol 0.1. It is a dry run: regenerating it checks the tools and makes no evidence. The report is a pure function of the three checked-in data files:
 
 ```
 node tools/sweep/analyze.mjs
@@ -74,7 +74,9 @@ node tools/sweep/analyze.mjs
 
 The file `experiments/reports/e1-e2-v0.1-train.md` must come out with the same bytes as before (compare its SHA-256 before and after, or use your version control's diff). `node tests/run.mjs laws-sweep` checks the same thing.
 
-To regenerate the data itself (slow: about 29,000 runs, each repeated at dt/2 and dt/4 where the protocol asks), follow section 12 of the report. The sweep tool refuses the held-out seeds. **Do not run the held-out seeds**: they are reserved for a decision the steward has not taken, and the report advises against spending them on the present candidate.
+To regenerate the data itself (slow: about 29,000 runs, each repeated at dt/2 and dt/4 where the protocol asks), follow section 12 of the report. The sweep tool refuses the held-out seeds. **Do not run the held-out seeds**: they are reserved, the kernel refuses them, and nothing from round one is to be confirmed on them (round one is a dry run and left no candidate).
+
+Round two has a protocol, `experiments/protocols/e1-e2-v0.2.md`, and no run. Do not make a round-two run from this checkout unless a pushed commit holds that file and its digest (its section 1) and the round-two tools of its section 14 are committed too. The kernel refuses the round-two training seeds (`E_SEED_NOT_RELEASED`) and the held-out seeds (`E_HELD_OUT_SEED`) while `src/kernel/protocols/release.js` holds no grant, which is the state of this checkout. A grant is made once, by its own commit, as the protocol's P-f and P-g say; do not add one to try something out. Once a training grant exists the kernel can no longer tell the round-two runner from a run by hand: a run on a round-two seed counts only if the committed runner made it.
 
 The protocol files must be unchanged. Their digests are in `src/kernel/e0/protocol.js` and `src/kernel/laws/protocol.js`, and a test fails if a file no longer matches.
 
@@ -110,8 +112,8 @@ Checked on one Windows machine: everything above; the studio in Edge, Firefox an
 
 Checked by an outside review after the build (two reviewers, same machine, scratch copies): the recipe in this file from top to bottom gave the stated digests; one reviewer wrote E1 and E2 again in Python (platform sine, dt/8) and agreed with the kernel to about 1e-11 and 4e-9, and regenerated the three sweep data files with the same digests. Their findings are in `experiments/protocols/e1-e2-v0.1-errata.md` and section 10 of the report.
 
-Kernel-only, with no second implementation: the four shuffled-triple controls and the fold on them (the oracle covers the seven reference lines only). The 451,584 relabeling comparisons are made once by the oracle and once by the kernel, each on its own tables; across the two, the list of 168 relabelings and the one-step tables are compared.
+Not covered by the Python oracle: the shuffled-triple controls and the fold on them (the oracle covers the seven reference lines only). The recipe that draws a control is specified in `docs/FOLD.md` and has a second implementation in `tests/shuffled-control.test.mjs`, in the same language. The 451,584 relabeling comparisons are made once by the oracle and once by the kernel, each on its own tables; across the two, the list of 168 relabelings and the one-step tables are compared.
 
-Not provable from the files: that the E1/E2 protocol was written before the sweep ran (no commit existed).
+Not provable from the files: that the E1/E2 protocol 0.1 was written before the round-one sweep ran (no commit existed). Round one is a dry run for that reason among others.
 
 Not checked: a second machine or operating system; a real phone; a screen reader; any held-out seed; a second, separately written integrator for E1 and E2; the fixture against a Rust kernel (none exists yet).

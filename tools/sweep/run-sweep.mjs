@@ -1,4 +1,6 @@
 // Run one part of the training-seed sweep of protocol e1-e2-v0.1, or one shard of it.
+// ROUND ONE ONLY. Round one is a DRY RUN, excluded from evidence; running this again is a check of the tools.
+// It is not the round-two runner (protocol e1-e2-v0.2, section 14) and must not be pointed at round-two seeds.
 //   node tools/sweep/run-sweep.mjs --part e1a|e1b|e2 --out <file.jsonl> [--shard i/n]
 // One JSON line per run (e1a, e2) or per group of 128 runs (e1b), in plan order.
 // Held-out seeds cannot be run: the plan refuses them. Results depend only on the plan, never on the shard.

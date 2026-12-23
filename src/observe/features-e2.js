@@ -1,6 +1,8 @@
 // Feature extraction for the phase law E2. Feature schema scm/features/e2/0.1.
 // Versioned on its own: the raw trace holds the full unwrapped state, so the features can always
-// be computed again. The definitions below are fixed in experiments/protocols/e1-e2-v0.1.md.
+// be computed again. The definitions below are fixed in experiments/protocols/e1-e2-v0.1.md (round one,
+// a dry run) and bound again by experiments/protocols/e1-e2-v0.2.md, section 9, which corrects one
+// wording: the range of orderPsi is [-PI, PI), as the code computes it; the text here keeps the old words.
 // Do not change a threshold or a definition here without a new protocol version and feature schema.
 // No operation label, parameter value, seed or manifest field ever enters a symbol.
 // OWNER: builder C.

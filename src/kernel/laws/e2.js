@@ -11,6 +11,7 @@ import { digestOf } from '../digest.js';
 import { PI, wrapAngle, dsin } from '../../detmath.js';
 import { FANO_LINES } from '../topology.js';
 import { rk4Step } from './rk4.js';
+import { refuseReservedSeed } from './protocol.js';
 import { SITES, rootRng, readDt, readParams, topologyParamSpec, modelTriples, deepFreeze, validateSiteInput, labelSiteInput, siteInputKinds, parseSeven, checkNumbers } from './common.js';
 import { circularDifference } from '../../observe/angles.js';
 import { E2_MEASURES, createE2Observer } from '../../observe/features-e2.js';
@@ -74,14 +75,16 @@ export function e2Derivative(model, theta, u, out) {
 
 function prepare(manifest, topo) {
   if (!manifest || manifest.lawId !== LAW.E2) throw new ScmError(ERR.UNKNOWN_LAW, 'this is not a manifest of ' + LAW.E2);
+  const seed = manifest.seed; // read once: the seed that is checked is the seed that is used
+  refuseReservedSeed(seed, LAW.E2); // also for a caller that skipped validateManifest (protocol 0.2, P-f, P-g)
   const dt = readDt(manifest);
   const p = readParams(manifest.parameters, PARAM_SPEC);
   if (p.tripleTopology === 'none' && p.K3 !== 0) throw new ScmError(ERR.PARAM, 'K3 must be 0 when tripleTopology is "none"');
   if (p.pairTopology === 'none' && p.K2 !== 0) throw new ScmError(ERR.PARAM, 'K2 must be 0 when pairTopology is "none"');
   if (p.deltaMode === 'zero' && p.delta !== 0) throw new ScmError(ERR.PARAM, 'delta must be 0 when deltaMode is "zero"');
   if (p.initMode === 'seeded' && p.initJitter !== 0) throw new ScmError(ERR.PARAM, 'initJitter is not used by the seeded start');
-  const root = rootRng(manifest.seed);
-  const tw = modelTriples(topo, manifest.seed, p.weightMode);
+  const root = rootRng(seed);
+  const tw = modelTriples(topo, seed, p.weightMode);
   const sign = p.mirror ? -1 : 1;
   const r = root.fork('init');
   const theta0 = [];

@@ -23,7 +23,7 @@ import { KERNEL_REVISION, LIMITS } from '../src/kernel/contracts.js';
 import { canonicalJson, digestText, toJsonl } from '../src/kernel/digest.js';
 import { validateManifest, modelDigest, emptyInputs, parseJsonStrict } from '../src/kernel/manifest.js';
 import { PROTOCOL_E0 } from '../src/kernel/e0/protocol.js';
-import { PROTOCOL_E1_E2, plannedRunStatus } from '../src/kernel/laws/protocol.js';
+import { PROTOCOLS_E1_E2, protocolByDigest, plannedRunStatus } from '../src/kernel/laws/protocol.js';
 import { runManifest, replayVerify } from '../src/kernel/run.js';
 import { compareRuns } from '../src/kernel/compare.js';
 import { getLaw } from '../src/kernel/registry.js';
@@ -101,13 +101,20 @@ function readJson(path, what, limitBytes, sizeCode) {
 function protocolNote(manifest) {
   const d = manifest.protocolDigest;
   if (d === null) return 'none (protocol not frozen)';
-  const known = manifest.lawId === 'scm.e0.fano-fold' ? PROTOCOL_E0 : PROTOCOL_E1_E2;
-  if (known.digest !== d) return d + '\n  WARNING: this is not the digest of ' + known.id + ' in this checkout. The manifest declares a protocol this tool cannot check.';
-  if (known === PROTOCOL_E0) return d + ' (' + known.id + ')';
+  if (manifest.lawId === 'scm.e0.fano-fold') {
+    if (PROTOCOL_E0.digest !== d) return d + '\n  WARNING: this is not the digest of ' + PROTOCOL_E0.id + ' in this checkout. The manifest declares a protocol this tool cannot check.';
+    return d + ' (' + PROTOCOL_E0.id + ')';
+  }
+  // E1 and E2: two versions are known. 0.1 is round one, a dry run, kept so that old manifests replay.
+  const known = protocolByDigest(d);
+  if (!known) return d + '\n  WARNING: this is not the digest of ' + PROTOCOLS_E1_E2.map((p) => p.id).join(' or ') + ' in this checkout. The manifest declares a protocol this tool cannot check.';
   const st = plannedRunStatus(manifest, modelEmptyInputDigest());
-  return d + ' (' + known.id + ')\n  ' + (st.planned
+  // Round two: "planned" means on the plan. This tool cannot see whether the commit of P-b exists.
+  const caution = !known.dryRun && st.planned ? '\n  WARNING: this only says the manifest is on the plan. A round-two run made before the protocol digest is in a pushed commit, or not by the committed tools, is VOID, counts as no evidence and spends its seed (protocol 0.2, P-b and P-g).' : '';
+  const dry = known.dryRun ? '\n  ' + known.id + ' is ' + known.round + ': a DRY RUN, excluded from evidence. Nothing made under it counts for or against anything.' : '';
+  return d + ' (' + known.id + ', ' + known.round + ')\n  ' + (st.planned
     ? 'this is a planned run of the protocol: ' + st.reason
-    : 'NOTE: not a planned run of the protocol (' + st.reason + '). It uses the protocol\'s measure definitions only.');
+    : 'NOTE: not a planned run of the protocol (' + st.reason + '). It uses the protocol\'s measure definitions only.') + dry + caution;
 }
 
 function modelEmptyInputDigest() {

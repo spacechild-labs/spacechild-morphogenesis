@@ -1,6 +1,7 @@
 // Merge the shard files of a sweep into one data file per part, in plan order.
 //   node tools/sweep/merge.mjs --in <dir with e1a.*.jsonl, e1b.*.jsonl, e2.*.jsonl> --out experiments/reports/e1-e2-v0.1-train
-// Refuses to write unless every planned line is present exactly once. OWNER: builder C.
+// Refuses to write unless every planned line is present exactly once.
+// Round-one tool: the data it merges is the dry run of protocol e1-e2-v0.1, excluded from evidence. OWNER: builder C.
 
 import { readdirSync, readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { join } from 'node:path';

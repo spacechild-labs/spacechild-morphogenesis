@@ -1,7 +1,8 @@
 // Feature extraction for the dissipative law E1. Feature schema scm/features/e1/0.1.
 // Versioned on its own: the raw trace holds the full state, so deleting or replacing this file
 // never makes a stored trace unreadable; the features can be computed again from the trace.
-// The definitions below are fixed in experiments/protocols/e1-e2-v0.1.md. Do not change a
+// The definitions below are fixed in experiments/protocols/e1-e2-v0.1.md (round one, a dry run) and are
+// bound again, word for word, by experiments/protocols/e1-e2-v0.2.md, section 9. Do not change a
 // threshold or a definition here without a new protocol version and a new feature schema.
 // No operation label, parameter value, seed or manifest field ever enters a symbol.
 // OWNER: builder C.

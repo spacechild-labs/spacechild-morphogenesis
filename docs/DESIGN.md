@@ -7,7 +7,7 @@ Specification: "SpaceChild Morphogenesis, Product Requirements Document and Arch
 A small computational universe that can be checked by someone else:
 
 1. **E0**: seven binary sites on seven lines, one reversible fold `T(a,b;c)`, 21 directed operations, bit-exact, verified against an oracle written separately in Python.
-2. **E1 and E2**: a dissipative real-valued law and a phase law on the same seven points, each a separate versioned law, run only under a protocol that is fixed in writing before any sweep. (For version 0.1 that order is the builders' statement: the repository had no commit then, so the files cannot prove it. See `experiments/protocols/e1-e2-v0.1-errata.md`.)
+2. **E1 and E2**: a dissipative real-valued law and a phase law on the same seven points, each a separate versioned law, run only under a protocol that is fixed in writing before any sweep. (For version 0.1 that order is the builders' statement: the repository had no commit then, so the files cannot prove it. See `experiments/protocols/e1-e2-v0.1-errata.md`. For that reason and for the faults listed there, round one, the sweep under version 0.1, is a dry run and is excluded from evidence. Round two is governed by `experiments/protocols/e1-e2-v0.2.md`, whose digest must be in a pushed commit before any run.)
 3. **Observation, features, witness**: three separate artifacts. The picture is a witness of the state. It never feeds back.
 4. **A studio**: the witness viewport, fold by choosing a line and a target, timeline, comparator, live traces, evidence panel.
 
@@ -35,7 +35,7 @@ src/kernel/manifest.js, run.js, compare.js, registry.js    validate, run, replay
 src/observe/                     versioned features, SVG witness
 src/ui/, src/main.js, index.html, styles/    the studio
 tools/oracle/                    Python oracle (standard library only)
-tools/sweep/                     the training-seed sweep runner
+tools/sweep/                     the round-one sweep runner and report generator (round one is a dry run)
 spec/                            JSON schemas
 experiments/fixtures|manifests|protocols|reports
 scripts/scm.mjs, bundle.mjs, serve.mjs       CLI; one-file bundle to dist/index.html; local server

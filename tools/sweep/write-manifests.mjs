@@ -1,7 +1,9 @@
 // Write the E1 and E2 preset manifests and their input files to experiments/manifests/.
 //   node tools/sweep/write-manifests.mjs
 // Each manifest is one JSON object on indented lines; <id>.inputs.json sits beside it, which is
-// where the command-line tool looks for the inputs of <id>.json. OWNER: builder C.
+// where the command-line tool looks for the inputs of <id>.json.
+// The presets carry the digest of protocol e1-e2-v0.1 for its measure definitions. They are on development
+// seeds and are not protocol runs; round one itself is a dry run, excluded from evidence. OWNER: builder C.
 
 import { writeFileSync, mkdirSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';

@@ -819,7 +819,8 @@ const ERR = Object.freeze({
   MANIFEST: 'E_MANIFEST',
   MANIFEST_SIZE: 'E_MANIFEST_SIZE',
   UNKNOWN_LAW: 'E_UNKNOWN_LAW',
-  HELD_OUT_SEED: 'E_HELD_OUT_SEED', // a seed protocol e1-e2-v0.1 reserves; refused for E1 and E2
+  HELD_OUT_SEED: 'E_HELD_OUT_SEED', // a seed the E1/E2 protocols (0.1, 0.2) reserve; refused for E1 and E2
+  SEED_NOT_RELEASED: 'E_SEED_NOT_RELEASED', // a round-two training seed before the training grant; refused for E1 and E2
   PARAM: 'E_PARAM',
   INPUT: 'E_INPUT',
   INPUT_SIZE: 'E_INPUT_SIZE',
@@ -2095,6 +2096,334 @@ function rk4Step(f, y, t, dt) {
 __exports.rk4Step = rk4Step;
 };
 
+// ---- src/kernel/protocols/release.js ----
+__defs["src/kernel/protocols/release.js"] = function (__exports, __req) {
+// Release grants for protocol e1-e2-v0.2 (its section 1, P-e, P-f and P-g).
+//
+// THIS FILE IS DATA ONLY: one frozen list. It imports nothing and holds no function, no law, no measure and
+// no number that enters a run. It is the ONE file that src/kernel/laws/protocol.js imports and that the
+// protocol does NOT pin by digest, because it is the only kernel file that has to change between the
+// training pass and the held-out pass. The rules that read it live in src/kernel/laws/protocol.js
+// (releaseStatus), which is pinned and does not change.
+//
+// With an empty list, as now:
+//   - every held-out seed (bb000001 to bb000014) is refused for E1 and E2 at every door;
+//   - every round-two training seed (a2000001 to a2000014) is refused for E1 and E2 at every door.
+//
+// A grant is added by ONE commit, once, and is never edited or removed afterwards. Two grants can exist:
+//
+//   training grant, added after the protocol and the round-two tools are committed and pushed:
+//     { protocol: 'e1-e2-v0.2', protocolDigest: 'sha256:<digest of the protocol file>', split: 'train',
+//       protocolCommit: '<full id of the pushed commit that holds the protocol file and its digest>' }
+//
+//   held-out grant, added after the training data and the training report are committed and pushed:
+//     { protocol: 'e1-e2-v0.2', protocolDigest: 'sha256:<the same digest>', split: 'held-out',
+//       trainingCommit: '<full id of the commit that holds the sealed training results>',
+//       laws: ['scm.e1.dissipative'],          // the law or laws with a candidate; nothing else is released
+//       sealed: [ { file: '<path of a training data file or of the report>', digest: 'sha256:<its digest>' } ] }
+//
+// Anything else in this list (a third grant, two grants of one split, a held-out grant with no training
+// grant, another protocol digest, a missing or extra field) releases NOTHING: the kernel then refuses the
+// held-out seeds and the round-two training seeds alike.
+
+const RELEASE_GRANTS = Object.freeze([]);
+
+__exports.RELEASE_GRANTS = RELEASE_GRANTS;
+};
+
+// ---- src/kernel/laws/protocol.js ----
+__defs["src/kernel/laws/protocol.js"] = function (__exports, __req) {
+// The evaluation plans for E1 and E2. Each digest is of the file text with LF line ends
+// (digestFileText); tests/laws-protocol.test.mjs checks both against the files on disk.
+// The digest of the plan a run belongs to is written into its manifest as protocolDigest.
+// OWNER: builder C. Contract: docs/CONTRACTS.md, section 7.
+//
+// Two versions are known.
+//   e1-e2-v0.1  ROUND ONE. Its sweep is a DRY RUN, excluded from evidence. The file is frozen and is kept
+//               so that old manifests can be replayed and verified. No new evidence is made under it.
+//   e1-e2-v0.2  ROUND TWO. Written after the review of round one. Its digest must be in a pushed git commit
+//               before any round-two run is made (its section 1). The kernel cannot see commits: "planned"
+//               below means "on the plan", never "made at the right time by the right tools".
+
+const { ScmError } = __req("src/kernel/errors.js");
+const { ERR } = __req("src/kernel/contracts.js");
+const { RELEASE_GRANTS } = __req("src/kernel/protocols/release.js");
+
+/** Round one (a dry run). The name is kept because round-one tools and presets import it. */
+const PROTOCOL_E1_E2 = Object.freeze({
+  id: 'e1-e2-v0.1',
+  file: 'experiments/protocols/e1-e2-v0.1.md',
+  digest: 'sha256:7914468813114d087c94901cb3ec9b026dc8e81f2255407ea37ff058bf586683',
+  round: 'round one',
+  dryRun: true,
+});
+
+/** Round two. */
+const PROTOCOL_E1_E2_V02 = Object.freeze({
+  id: 'e1-e2-v0.2',
+  file: 'experiments/protocols/e1-e2-v0.2.md',
+  digest: 'sha256:4338290dc16722497317b9519b0b67d0c97c6f996d5ca48ce1adb087e2edfa25',
+  round: 'round two',
+  dryRun: false,
+});
+
+/** Every E1/E2 protocol this kernel can name, oldest first. */
+const PROTOCOLS_E1_E2 = Object.freeze([PROTOCOL_E1_E2, PROTOCOL_E1_E2_V02]);
+
+/** The E1/E2 protocol with this digest, or null. */
+function protocolByDigest(digest) {
+  for (const p of PROTOCOLS_E1_E2) if (p.digest === digest) return p;
+  return null;
+}
+
+// ---------------------------------------------------------------------------------------------------
+// Added after the first review of the slice (see experiments/protocols/e1-e2-v0.1-errata.md, item 3).
+// The protocol text reserves twenty seeds and says nobody runs them in this slice. Before this, only the
+// sweep tool refused them. Now the kernel does: validateManifest refuses them for E1 and E2 (so the
+// command line and the studio are both covered). After the review of round two the same refusal was put
+// into the prepare of both laws and into convergenceCheck (refuseHeldOutSeed below), because a tool that
+// drives a law directly never calls validateManifest. Code that builds a model by hand, without prepare,
+// is still not stopped: a runner must refuse these seeds itself too (protocol 0.2, P-f and section 14). tests/laws-protocol.test.mjs checks these lists
+// against tools/sweep/plan.mjs and against the protocol text.
+//
+// Before protocol 0.2 was frozen the release was designed, so that this file never has to change again:
+// the refusal reads the grants in ../protocols/release.js, the one imported file that the protocol does not
+// pin by digest (P-e). With no grant, every held-out seed and every round-two training seed is refused.
+
+function seedList(prefix) {
+  const out = [];
+  for (let i = 1; i <= 20; i++) out.push(prefix + i.toString(16).padStart(6, '0'));
+  return Object.freeze(out);
+}
+
+const PROTOCOL_TRAIN_SEEDS = seedList('aa');         // round one: spent in the dry run
+const PROTOCOL_HELD_OUT_SEEDS = seedList('bb');      // reserved by both versions; refused by the kernel
+const PROTOCOL_V02_TRAIN_SEEDS = seedList('a2');     // round two
+const PROTOCOL_V02_HELD_OUT_SEEDS = PROTOCOL_HELD_OUT_SEEDS;
+const PROTOCOL_V01_CONTROL_SEEDS = Object.freeze(['cc000001', 'cc000002', 'cc000003', 'cc000004']);
+const PROTOCOL_V02_CONTROL_SEEDS = Object.freeze(['cc000001', 'cc000002', 'cc000003', 'cc000004', 'cc000005', 'cc000006', 'cc000007', 'cc000008']);
+const QUARTER_PI = 0.7853981633974483;
+
+/**
+ * What separates the planned runs of the two versions. Everything else (strengths, fixed settings, E2 step
+ * and length) is the same in both and is written once in plannedRunStatus below.
+ */
+const PROTOCOL_PLANS = Object.freeze({
+  'e1-e2-v0.1': Object.freeze({ trainSeeds: PROTOCOL_TRAIN_SEEDS, controlSeeds: PROTOCOL_V01_CONTROL_SEEDS, e1Ticks: 2000, e2Ticks: 2000 }),
+  'e1-e2-v0.2': Object.freeze({ trainSeeds: PROTOCOL_V02_TRAIN_SEEDS, controlSeeds: PROTOCOL_V02_CONTROL_SEEDS, e1Ticks: 4000, e2Ticks: 2000 }),
+});
+
+/** True for a seed that the E1/E2 protocols reserve as held out (the same twenty in versions 0.1 and 0.2). */
+function isHeldOutSeed(seed) {
+  return PROTOCOL_HELD_OUT_SEEDS.indexOf(seed) >= 0;
+}
+
+/** True for one of the twenty training seeds of round two. */
+function isRoundTwoTrainSeed(seed) {
+  return PROTOCOL_V02_TRAIN_SEEDS.indexOf(seed) >= 0;
+}
+
+// ---------------------------------------------------------------------------------------------------
+// Release (protocol 0.2, P-f and P-g). The grants are data in ../protocols/release.js; the rules are here.
+
+const RELEASE_LAWS = Object.freeze(['scm.e1.dissipative', 'scm.e2.phase']);
+const COMMIT_ID = /^[0-9a-f]{40}$/;
+const SHA256 = /^sha256:[0-9a-f]{64}$/;
+const NOTHING_RELEASED = Object.freeze({ train: false, heldOutLaws: Object.freeze([]) });
+
+function sameKeys(o, keys) {
+  const have = Object.keys(o).sort();
+  const want = keys.slice().sort();
+  return have.length === want.length && have.every((k, i) => k === want[i]);
+}
+
+function grantProblem(g) {
+  if (!g || typeof g !== 'object' || Array.isArray(g)) return 'a grant must be an object';
+  if (g.protocol !== PROTOCOL_E1_E2_V02.id) return 'a grant must name protocol ' + PROTOCOL_E1_E2_V02.id;
+  if (g.protocolDigest !== PROTOCOL_E1_E2_V02.digest) return 'a grant carries a digest that is not the digest of ' + PROTOCOL_E1_E2_V02.id + ' in this kernel';
+  if (g.split === 'train') {
+    if (!sameKeys(g, ['protocol', 'protocolDigest', 'split', 'protocolCommit'])) return 'a training grant has exactly: protocol, protocolDigest, split, protocolCommit';
+    if (typeof g.protocolCommit !== 'string' || !COMMIT_ID.test(g.protocolCommit)) return 'protocolCommit must be a full commit id (40 hex digits)';
+    return null;
+  }
+  if (g.split === 'held-out') {
+    if (!sameKeys(g, ['protocol', 'protocolDigest', 'split', 'trainingCommit', 'laws', 'sealed'])) return 'a held-out grant has exactly: protocol, protocolDigest, split, trainingCommit, laws, sealed';
+    if (typeof g.trainingCommit !== 'string' || !COMMIT_ID.test(g.trainingCommit)) return 'trainingCommit must be a full commit id (40 hex digits)';
+    if (!Array.isArray(g.laws) || g.laws.length < 1 || g.laws.length > RELEASE_LAWS.length) return 'laws must name one or both of ' + RELEASE_LAWS.join(', ');
+    for (let i = 0; i < g.laws.length; i++) {
+      if (RELEASE_LAWS.indexOf(g.laws[i]) < 0 || g.laws.indexOf(g.laws[i]) !== i) return 'laws must name one or both of ' + RELEASE_LAWS.join(', ') + ', each once';
+    }
+    if (!Array.isArray(g.sealed) || g.sealed.length < 1) return 'sealed must list the training data files and the report with their digests';
+    for (const s of g.sealed) {
+      if (!s || typeof s !== 'object' || !sameKeys(s, ['file', 'digest']) || typeof s.file !== 'string' || s.file.length === 0 || typeof s.digest !== 'string' || !SHA256.test(s.digest)) {
+        return 'each sealed entry is {file, digest} with digest sha256:<64 hex>';
+      }
+    }
+    return null;
+  }
+  return 'split must be "train" or "held-out"';
+}
+
+/**
+ * What a list of grants releases. Pure: it reads its argument and the constants of this file, nothing else.
+ * It fails closed: one fault anywhere in the list and nothing is released.
+ * The kernel cannot see commits. It checks the form of a grant and the protocol digest; that the commits a
+ * grant names exist, and hold what the grant says, is checked by the round-two runner and by the reader.
+ * @returns {{train: boolean, heldOutLaws: string[], problem: string|null}}
+ */
+function releaseStatus(grants) {
+  const closed = (problem) => Object.freeze({ train: false, heldOutLaws: NOTHING_RELEASED.heldOutLaws, problem });
+  if (!Array.isArray(grants)) return closed('the grant list is not a list');
+  if (grants.length === 0) return closed(null);
+  if (grants.length > 2) return closed('there can be two grants at most: one for training, one for held-out');
+  let train = null;
+  let held = null;
+  for (const g of grants) {
+    const problem = grantProblem(g);
+    if (problem) return closed(problem);
+    if (g.split === 'train') { if (train) return closed('a second training grant: a grant is made once'); train = g; }
+    else { if (held) return closed('a second held-out grant: a grant is made once'); held = g; }
+  }
+  if (held && !train) return closed('a held-out grant with no training grant');
+  if (held && grants[0] !== train) return closed('the training grant comes first in the list');
+  return Object.freeze({ train: true, heldOutLaws: Object.freeze(held ? held.laws.slice() : []), problem: null });
+}
+
+/**
+ * Why a seed is refused for a law under a release status, or null when it is not refused. Pure.
+ * @returns {{code: string, message: string}|null}
+ */
+function seedRefusal(seed, lawId, release) {
+  if (isHeldOutSeed(seed)) {
+    if (release && release.heldOutLaws.indexOf(lawId) >= 0) return null;
+    const other = release && release.heldOutLaws.length > 0 ? ' (the release grant names another law)' : '';
+    return { code: ERR.HELD_OUT_SEED, message: 'seed ' + seed + ' is a held-out seed of protocols e1-e2-v0.1 and e1-e2-v0.2; it is reserved and is not run' + other };
+  }
+  if (isRoundTwoTrainSeed(seed)) {
+    if (release && release.train === true) return null;
+    return { code: ERR.SEED_NOT_RELEASED, message: 'seed ' + seed + ' is a round-two training seed of protocol e1-e2-v0.2; it is not run until the training grant is committed (protocol 0.2, P-g)' };
+  }
+  return null;
+}
+
+// What this checkout releases. Read once, from the file the protocol leaves unpinned. Nothing can be passed in.
+const RELEASE = releaseStatus(RELEASE_GRANTS);
+
+/** What this checkout releases: {train, heldOutLaws, problem}. */
+function currentRelease() {
+  return RELEASE;
+}
+
+/**
+ * Throw for a seed that is not released in this checkout: E_HELD_OUT_SEED for a held-out seed,
+ * E_SEED_NOT_RELEASED for a round-two training seed. Called by validateManifest, by the prepare of E1 and of
+ * E2 and by convergenceCheck, so a tool that drives a law without validateManifest is refused as well.
+ * It takes the seed and the law and nothing else: the release is read from the checkout, never from the caller.
+ */
+function refuseReservedSeed(seed, lawId) {
+  const r = seedRefusal(seed, lawId, RELEASE);
+  if (r) throw new ScmError(r.code, r.message);
+}
+
+function onlyKeys(p, allowed) {
+  for (const k of Object.keys(p)) if (allowed.indexOf(k) < 0) return false;
+  return true;
+}
+
+function tripleOk(p, strength, controlSeeds) {
+  if (p.pairTopology !== 'k7') return false;
+  if (strength === 0) return p.tripleTopology === 'none' && p.tripleSeed === undefined;
+  if (p.tripleTopology === 'fano') return p.tripleSeed === undefined;
+  return p.tripleTopology === 'shuffled-triple' && controlSeeds.indexOf(p.tripleSeed) >= 0;
+}
+
+/**
+ * Is this manifest one of the runs that the protocol it names plans (same seed list, step, length and grid)?
+ * A manifest can carry a protocol digest and still not be a planned run: the digest only says which
+ * text defines its measures. `emptyInputDigest` is the digest of the empty input file.
+ * A planned run of version 0.1 is a round-one run: `dryRun` is true and it counts as no evidence.
+ * A held-out seed is on the plan of version 0.2 only when the release names the law of the manifest; the run
+ * then belongs to the held-out pass (split 'held-out'), which uses the same grid (protocol 0.2, section 10.4).
+ * @returns {{planned: boolean, reason: string, protocol: string|null, dryRun: boolean, split: string|null}}
+ *   protocol = id of the protocol whose digest the manifest carries, or null when it carries neither
+ *   split = 'train' or 'held-out' for a planned run, else null
+ */
+function plannedRunStatus(manifest, emptyInputDigest) {
+  return plannedRunStatusUnder(manifest, emptyInputDigest, RELEASE);
+}
+
+/** plannedRunStatus under a given release status. Pure; it labels a manifest and lets nothing through. */
+function plannedRunStatusUnder(manifest, emptyInputDigest, release) {
+  const proto = manifest && typeof manifest === 'object' ? protocolByDigest(manifest.protocolDigest) : null;
+  const tag = { protocol: proto ? proto.id : null, dryRun: Boolean(proto && proto.dryRun) };
+  const no = (reason) => Object.assign({ planned: false, reason, split: null }, tag);
+  let seeds = null;
+  let split = null;
+  const yes = (reason) => Object.assign({ planned: true, reason: split === 'held-out' ? reason + ', held-out pass' : reason, split }, tag);
+  if (!manifest || typeof manifest !== 'object') return no('no manifest');
+  if (!proto) return no('it does not carry the digest of ' + PROTOCOLS_E1_E2.map((x) => x.id).join(' or '));
+  const plan = PROTOCOL_PLANS[proto.id];
+  const p = manifest.parameters || {};
+  if (plan.trainSeeds.indexOf(manifest.seed) >= 0) { seeds = plan.trainSeeds; split = 'train'; }
+  else if (proto === PROTOCOL_E1_E2_V02 && isHeldOutSeed(manifest.seed) && release && release.heldOutLaws.indexOf(manifest.lawId) >= 0) { seeds = PROTOCOL_V02_HELD_OUT_SEEDS; split = 'held-out'; }
+  else return no('seed ' + manifest.seed + ' is not one of the 20 training seeds of ' + proto.id);
+  if (emptyInputDigest && manifest.inputDigest !== emptyInputDigest) return no('it has input events; planned runs have none');
+  const isE1 = manifest.lawId === 'scm.e1.dissipative';
+  const isE2 = manifest.lawId === 'scm.e2.phase';
+  const ticks = isE1 ? plan.e1Ticks : plan.e2Ticks;
+  if ((isE1 || isE2) && manifest.maxTicks !== ticks) return no('planned runs of this law have ' + ticks + ' ticks under ' + proto.id);
+  if (manifest.lawId === 'scm.e1.dissipative') {
+    if (manifest.dt !== 0.01) return no('planned E1 runs use dt 0.01');
+    if (!onlyKeys(p, ['alpha', 'beta', 'gamma', 'weightMode', 'initMode', 'initBits', 'initAmplitude', 'pairTopology', 'tripleTopology', 'tripleSeed'])) return no('it sets a parameter the plan does not use');
+    if (p.alpha !== 1 || p.weightMode !== 'seeded-balanced' || p.initAmplitude !== 0.5) return no('alpha, weightMode or initAmplitude is off the plan');
+    if (!tripleOk(p, p.gamma, plan.controlSeeds)) return no('its topology is not a planned condition');
+    if (p.initMode === 'seeded') {
+      if ([0, 0.1, 0.3].indexOf(p.beta) < 0 || [0, 0.1, 0.3, 0.6].indexOf(p.gamma) < 0 || p.initBits !== undefined) return no('beta or gamma is off the grid');
+      return yes('part A of E1');
+    }
+    if (p.initMode === 'bits') {
+      if (p.beta !== 0.1 || typeof p.initBits !== 'string') return no('part B uses beta 0.1 and a bit pattern');
+      if (p.gamma === 0.3 || p.gamma === 0.6) return yes('part B of E1');
+      if (p.gamma === 0 && manifest.seed === seeds[0]) return yes('part B of E1 (pairwise-only group)');
+      return no('gamma is off the part B grid');
+    }
+    return no('initMode is off the plan');
+  }
+  if (manifest.lawId === 'scm.e2.phase') {
+    if (manifest.dt !== 0.02) return no('planned E2 runs use dt 0.02');
+    if (!onlyKeys(p, ['K2', 'K3', 'weightMode', 'omegaMode', 'omegaSpread', 'initMode', 'normalization', 'deltaMode', 'delta', 'pairTopology', 'tripleTopology', 'tripleSeed'])) return no('it sets a parameter the plan does not use');
+    if (p.weightMode !== 'seeded-balanced' || p.omegaMode !== 'seeded' || p.omegaSpread !== 1 || p.initMode !== 'seeded' || p.normalization !== 'none') return no('a fixed setting is off the plan');
+    if ([0, 0.1, 0.3].indexOf(p.K2) < 0 || [0, 0.1, 0.3, 0.6].indexOf(p.K3) < 0) return no('K2 or K3 is off the grid');
+    if (!tripleOk(p, p.K3, plan.controlSeeds)) return no('its topology is not a planned condition');
+    if (p.deltaMode === 'zero') { if (p.delta !== undefined) return no('delta is off the grid'); }
+    else if (p.deltaMode === 'uniform') { if (p.K3 === 0 || (p.delta !== QUARTER_PI && p.delta !== -QUARTER_PI)) return no('delta is off the grid'); }
+    else return no('deltaMode is off the plan');
+    return yes('the E2 grid');
+  }
+  return no('the protocols cover E1 and E2 only');
+}
+
+__exports.protocolByDigest = protocolByDigest;
+__exports.isHeldOutSeed = isHeldOutSeed;
+__exports.isRoundTwoTrainSeed = isRoundTwoTrainSeed;
+__exports.releaseStatus = releaseStatus;
+__exports.seedRefusal = seedRefusal;
+__exports.currentRelease = currentRelease;
+__exports.refuseReservedSeed = refuseReservedSeed;
+__exports.plannedRunStatus = plannedRunStatus;
+__exports.plannedRunStatusUnder = plannedRunStatusUnder;
+__exports.PROTOCOL_E1_E2 = PROTOCOL_E1_E2;
+__exports.PROTOCOL_E1_E2_V02 = PROTOCOL_E1_E2_V02;
+__exports.PROTOCOLS_E1_E2 = PROTOCOLS_E1_E2;
+__exports.PROTOCOL_TRAIN_SEEDS = PROTOCOL_TRAIN_SEEDS;
+__exports.PROTOCOL_HELD_OUT_SEEDS = PROTOCOL_HELD_OUT_SEEDS;
+__exports.PROTOCOL_V02_TRAIN_SEEDS = PROTOCOL_V02_TRAIN_SEEDS;
+__exports.PROTOCOL_V02_HELD_OUT_SEEDS = PROTOCOL_V02_HELD_OUT_SEEDS;
+__exports.PROTOCOL_V01_CONTROL_SEEDS = PROTOCOL_V01_CONTROL_SEEDS;
+__exports.PROTOCOL_V02_CONTROL_SEEDS = PROTOCOL_V02_CONTROL_SEEDS;
+__exports.PROTOCOL_PLANS = PROTOCOL_PLANS;
+};
+
 // ---- src/kernel/laws/common.js ----
 __defs["src/kernel/laws/common.js"] = function (__exports, __req) {
 // Shared by the E1 and E2 laws: seeded weights, parameter reading, input checks, state helpers.
@@ -2353,7 +2682,8 @@ __defs["src/observe/features-e1.js"] = function (__exports, __req) {
 // Feature extraction for the dissipative law E1. Feature schema scm/features/e1/0.1.
 // Versioned on its own: the raw trace holds the full state, so deleting or replacing this file
 // never makes a stored trace unreadable; the features can be computed again from the trace.
-// The definitions below are fixed in experiments/protocols/e1-e2-v0.1.md. Do not change a
+// The definitions below are fixed in experiments/protocols/e1-e2-v0.1.md (round one, a dry run) and are
+// bound again, word for word, by experiments/protocols/e1-e2-v0.2.md, section 9. Do not change a
 // threshold or a definition here without a new protocol version and a new feature schema.
 // No operation label, parameter value, seed or manifest field ever enters a symbol.
 // OWNER: builder C.
@@ -2605,6 +2935,7 @@ const { ScmError } = __req("src/kernel/errors.js");
 const { LAW, LAW_VERSION, SCHEMA, ERR, NUMERIC } = __req("src/kernel/contracts.js");
 const { digestOf } = __req("src/kernel/digest.js");
 const { rk4Step } = __req("src/kernel/laws/rk4.js");
+const { refuseReservedSeed } = __req("src/kernel/laws/protocol.js");
 const { SITES, rootRng, readDt, readParams, topologyParamSpec, modelTriples, deepFreeze, validateSiteInput, labelSiteInput, siteInputKinds, parseSeven, checkNumbers } = __req("src/kernel/laws/common.js");
 const { E1_MEASURES, createE1Observer } = __req("src/observe/features-e1.js");
 
@@ -2673,13 +3004,15 @@ function e1Derivative(model, x, u, out) {
 
 function prepare(manifest, topo) {
   if (!manifest || manifest.lawId !== LAW.E1) throw new ScmError(ERR.UNKNOWN_LAW, 'this is not a manifest of ' + LAW.E1);
+  const seed = manifest.seed; // read once: the seed that is checked is the seed that is used
+  refuseReservedSeed(seed, LAW.E1); // also for a caller that skipped validateManifest (protocol 0.2, P-f, P-g)
   const dt = readDt(manifest);
   const p = readParams(manifest.parameters, PARAM_SPEC);
   if (p.tripleTopology === 'none' && p.gamma !== 0) throw new ScmError(ERR.PARAM, 'gamma must be 0 when tripleTopology is "none"');
   if (p.pairTopology === 'none' && p.beta !== 0) throw new ScmError(ERR.PARAM, 'beta must be 0 when pairTopology is "none"');
   if (p.initMode !== 'bits' && p.initJitter !== 0) throw new ScmError(ERR.PARAM, 'initJitter is only used by the bits start');
-  const root = rootRng(manifest.seed);
-  const tw = modelTriples(topo, manifest.seed, p.weightMode);
+  const root = rootRng(seed);
+  const tw = modelTriples(topo, seed, p.weightMode);
   const r = root.fork('init');
   const x0 = [];
   for (let i = 0; i < SITES; i++) {
@@ -2955,7 +3288,9 @@ __exports.loopWinding = loopWinding;
 __defs["src/observe/features-e2.js"] = function (__exports, __req) {
 // Feature extraction for the phase law E2. Feature schema scm/features/e2/0.1.
 // Versioned on its own: the raw trace holds the full unwrapped state, so the features can always
-// be computed again. The definitions below are fixed in experiments/protocols/e1-e2-v0.1.md.
+// be computed again. The definitions below are fixed in experiments/protocols/e1-e2-v0.1.md (round one,
+// a dry run) and bound again by experiments/protocols/e1-e2-v0.2.md, section 9, which corrects one
+// wording: the range of orderPsi is [-PI, PI), as the code computes it; the text here keeps the old words.
 // Do not change a threshold or a definition here without a new protocol version and feature schema.
 // No operation label, parameter value, seed or manifest field ever enters a symbol.
 // OWNER: builder C.
@@ -3274,6 +3609,7 @@ const { digestOf } = __req("src/kernel/digest.js");
 const { PI, wrapAngle, dsin } = __req("src/detmath.js");
 const { FANO_LINES } = __req("src/kernel/topology.js");
 const { rk4Step } = __req("src/kernel/laws/rk4.js");
+const { refuseReservedSeed } = __req("src/kernel/laws/protocol.js");
 const { SITES, rootRng, readDt, readParams, topologyParamSpec, modelTriples, deepFreeze, validateSiteInput, labelSiteInput, siteInputKinds, parseSeven, checkNumbers } = __req("src/kernel/laws/common.js");
 const { circularDifference } = __req("src/observe/angles.js");
 const { E2_MEASURES, createE2Observer } = __req("src/observe/features-e2.js");
@@ -3337,14 +3673,16 @@ function e2Derivative(model, theta, u, out) {
 
 function prepare(manifest, topo) {
   if (!manifest || manifest.lawId !== LAW.E2) throw new ScmError(ERR.UNKNOWN_LAW, 'this is not a manifest of ' + LAW.E2);
+  const seed = manifest.seed; // read once: the seed that is checked is the seed that is used
+  refuseReservedSeed(seed, LAW.E2); // also for a caller that skipped validateManifest (protocol 0.2, P-f, P-g)
   const dt = readDt(manifest);
   const p = readParams(manifest.parameters, PARAM_SPEC);
   if (p.tripleTopology === 'none' && p.K3 !== 0) throw new ScmError(ERR.PARAM, 'K3 must be 0 when tripleTopology is "none"');
   if (p.pairTopology === 'none' && p.K2 !== 0) throw new ScmError(ERR.PARAM, 'K2 must be 0 when pairTopology is "none"');
   if (p.deltaMode === 'zero' && p.delta !== 0) throw new ScmError(ERR.PARAM, 'delta must be 0 when deltaMode is "zero"');
   if (p.initMode === 'seeded' && p.initJitter !== 0) throw new ScmError(ERR.PARAM, 'initJitter is not used by the seeded start');
-  const root = rootRng(manifest.seed);
-  const tw = modelTriples(topo, manifest.seed, p.weightMode);
+  const root = rootRng(seed);
+  const tw = modelTriples(topo, seed, p.weightMode);
   const sign = p.mirror ? -1 : 1;
   const r = root.fork('init');
   const theta0 = [];
@@ -3483,106 +3821,6 @@ __exports.getLaw = getLaw;
 __exports.LAWS = LAWS;
 };
 
-// ---- src/kernel/laws/protocol.js ----
-__defs["src/kernel/laws/protocol.js"] = function (__exports, __req) {
-// The frozen evaluation plan for E1 and E2. The digest is of the file text with LF line ends
-// (digestFileText); tests/laws-protocol.test.mjs checks it against the file on disk.
-// It is written into every E1/E2 run manifest as protocolDigest.
-// OWNER: builder C. Contract: docs/CONTRACTS.md, section 7.
-
-const PROTOCOL_E1_E2 = Object.freeze({
-  id: 'e1-e2-v0.1',
-  file: 'experiments/protocols/e1-e2-v0.1.md',
-  digest: 'sha256:7914468813114d087c94901cb3ec9b026dc8e81f2255407ea37ff058bf586683',
-});
-
-// ---------------------------------------------------------------------------------------------------
-// Added after the first review of the slice (see experiments/protocols/e1-e2-v0.1-errata.md, item 3).
-// The protocol text reserves twenty seeds and says nobody runs them in this slice. Before this, only the
-// sweep tool refused them. Now the kernel does: validateManifest refuses them for E1 and E2 (one place,
-// so the command line and the studio are both covered). tests/laws-protocol.test.mjs checks these lists
-// against tools/sweep/plan.mjs and against the protocol text.
-
-function seedList(prefix) {
-  const out = [];
-  for (let i = 1; i <= 20; i++) out.push(prefix + i.toString(16).padStart(6, '0'));
-  return Object.freeze(out);
-}
-
-const PROTOCOL_TRAIN_SEEDS = seedList('aa');
-const PROTOCOL_HELD_OUT_SEEDS = seedList('bb');
-const CONTROL_TRIPLE_SEEDS = Object.freeze(['cc000001', 'cc000002', 'cc000003', 'cc000004']);
-const QUARTER_PI = 0.7853981633974483;
-
-/** True for a seed that protocol e1-e2-v0.1 reserves as held out. */
-function isHeldOutSeed(seed) {
-  return PROTOCOL_HELD_OUT_SEEDS.indexOf(seed) >= 0;
-}
-
-function onlyKeys(p, allowed) {
-  for (const k of Object.keys(p)) if (allowed.indexOf(k) < 0) return false;
-  return true;
-}
-
-function tripleOk(p, strength) {
-  if (p.pairTopology !== 'k7') return false;
-  if (strength === 0) return p.tripleTopology === 'none' && p.tripleSeed === undefined;
-  if (p.tripleTopology === 'fano') return p.tripleSeed === undefined;
-  return p.tripleTopology === 'shuffled-triple' && CONTROL_TRIPLE_SEEDS.indexOf(p.tripleSeed) >= 0;
-}
-
-/**
- * Is this manifest one of the runs protocol e1-e2-v0.1 plans (same seed list, step, length and grid)?
- * A manifest can carry the protocol digest and still not be a planned run: the digest only says which
- * text defines its measures. `emptyInputDigest` is the digest of the empty input file.
- * @returns {{planned: boolean, reason: string}}
- */
-function plannedRunStatus(manifest, emptyInputDigest) {
-  const no = (reason) => ({ planned: false, reason });
-  if (!manifest || typeof manifest !== 'object') return no('no manifest');
-  if (manifest.protocolDigest !== PROTOCOL_E1_E2.digest) return no('it does not carry the digest of ' + PROTOCOL_E1_E2.id);
-  const p = manifest.parameters || {};
-  if (PROTOCOL_TRAIN_SEEDS.indexOf(manifest.seed) < 0) return no('seed ' + manifest.seed + ' is not one of the 20 training seeds');
-  if (emptyInputDigest && manifest.inputDigest !== emptyInputDigest) return no('it has input events; planned runs have none');
-  if (manifest.maxTicks !== 2000) return no('planned runs have 2000 ticks');
-  if (manifest.lawId === 'scm.e1.dissipative') {
-    if (manifest.dt !== 0.01) return no('planned E1 runs use dt 0.01');
-    if (!onlyKeys(p, ['alpha', 'beta', 'gamma', 'weightMode', 'initMode', 'initBits', 'initAmplitude', 'pairTopology', 'tripleTopology', 'tripleSeed'])) return no('it sets a parameter the plan does not use');
-    if (p.alpha !== 1 || p.weightMode !== 'seeded-balanced' || p.initAmplitude !== 0.5) return no('alpha, weightMode or initAmplitude is off the plan');
-    if (!tripleOk(p, p.gamma)) return no('its topology is not a planned condition');
-    if (p.initMode === 'seeded') {
-      if ([0, 0.1, 0.3].indexOf(p.beta) < 0 || [0, 0.1, 0.3, 0.6].indexOf(p.gamma) < 0 || p.initBits !== undefined) return no('beta or gamma is off the grid');
-      return { planned: true, reason: 'part A of E1' };
-    }
-    if (p.initMode === 'bits') {
-      if (p.beta !== 0.1 || typeof p.initBits !== 'string') return no('part B uses beta 0.1 and a bit pattern');
-      if (p.gamma === 0.3 || p.gamma === 0.6) return { planned: true, reason: 'part B of E1' };
-      if (p.gamma === 0 && manifest.seed === PROTOCOL_TRAIN_SEEDS[0]) return { planned: true, reason: 'part B of E1 (pairwise-only group)' };
-      return no('gamma is off the part B grid');
-    }
-    return no('initMode is off the plan');
-  }
-  if (manifest.lawId === 'scm.e2.phase') {
-    if (manifest.dt !== 0.02) return no('planned E2 runs use dt 0.02');
-    if (!onlyKeys(p, ['K2', 'K3', 'weightMode', 'omegaMode', 'omegaSpread', 'initMode', 'normalization', 'deltaMode', 'delta', 'pairTopology', 'tripleTopology', 'tripleSeed'])) return no('it sets a parameter the plan does not use');
-    if (p.weightMode !== 'seeded-balanced' || p.omegaMode !== 'seeded' || p.omegaSpread !== 1 || p.initMode !== 'seeded' || p.normalization !== 'none') return no('a fixed setting is off the plan');
-    if ([0, 0.1, 0.3].indexOf(p.K2) < 0 || [0, 0.1, 0.3, 0.6].indexOf(p.K3) < 0) return no('K2 or K3 is off the grid');
-    if (!tripleOk(p, p.K3)) return no('its topology is not a planned condition');
-    if (p.deltaMode === 'zero') { if (p.delta !== undefined) return no('delta is off the grid'); }
-    else if (p.deltaMode === 'uniform') { if (p.K3 === 0 || (p.delta !== QUARTER_PI && p.delta !== -QUARTER_PI)) return no('delta is off the grid'); }
-    else return no('deltaMode is off the plan');
-    return { planned: true, reason: 'the E2 grid' };
-  }
-  return no('the protocol covers E1 and E2 only');
-}
-
-__exports.isHeldOutSeed = isHeldOutSeed;
-__exports.plannedRunStatus = plannedRunStatus;
-__exports.PROTOCOL_E1_E2 = PROTOCOL_E1_E2;
-__exports.PROTOCOL_TRAIN_SEEDS = PROTOCOL_TRAIN_SEEDS;
-__exports.PROTOCOL_HELD_OUT_SEEDS = PROTOCOL_HELD_OUT_SEEDS;
-};
-
 // ---- src/kernel/manifest.js ----
 __defs["src/kernel/manifest.js"] = function (__exports, __req) {
 // The model manifest and the input-event file: built, bounded and checked before anything runs.
@@ -3597,7 +3835,8 @@ __defs["src/kernel/manifest.js"] = function (__exports, __req) {
 //      parameters, wrong schema id, bad modelId, wrong revision or schema names                 E_MANIFEST
 //   4. unknown law or law version                                                               E_UNKNOWN_LAW
 //   5. bad seed, maxTicks outside 0..10000, bad or misplaced dt                                 E_PARAM
-//      a seed that protocol e1-e2-v0.1 reserves as held out, for a continuous law               E_HELD_OUT_SEED
+//      a seed that the E1/E2 protocols (0.1 and 0.2) reserve as held out, for a continuous law   E_HELD_OUT_SEED
+//      a round-two training seed before the training grant, for a continuous law                 E_SEED_NOT_RELEASED
 //   6. topology parameters (E_PARAM), then declared topologyDigest not the recomputed one       E_DIGEST_MISMATCH
 //   7. law parameters (the law's prepare)                                                       E_PARAM
 //   8. inputs (validateInputs: E_INPUT, E_INPUT_SIZE, E_NON_FINITE), then inputDigest           E_DIGEST_MISMATCH
@@ -3607,7 +3846,7 @@ const { ScmError } = __req("src/kernel/errors.js");
 const { canonicalJson, digestOf, isDigest, utf8 } = __req("src/kernel/digest.js");
 const { resolveTopology } = __req("src/kernel/topology.js");
 const { getLaw } = __req("src/kernel/registry.js");
-const { isHeldOutSeed } = __req("src/kernel/laws/protocol.js");
+const { refuseReservedSeed } = __req("src/kernel/laws/protocol.js");
 
 const FIELDS = Object.freeze([
   'schema', 'modelId', 'lawId', 'lawVersion', 'topologyDigest', 'numericMode', 'seed', 'dt', 'maxTicks',
@@ -3830,11 +4069,13 @@ function validateManifest(manifest, inputs) {
   if (manifest.featureSchema !== law.featureSchema) throw new ScmError(ERR.MANIFEST, 'featureSchema must be ' + law.featureSchema + ' for law ' + law.id);
 
   if (!/^[0-9a-f]{8}$/.test(manifest.seed)) throw new ScmError(ERR.PARAM, 'seed must be 8 lower-case hex digits');
-  // The twenty held-out seeds of protocol e1-e2-v0.1 are not run in this slice by anyone, through any door.
+  // The twenty held-out seeds of protocols e1-e2-v0.1 and e1-e2-v0.2 are refused here, whatever digest the
+  // manifest carries (protocol 0.2, section 1, P-f), and so are the twenty round-two training seeds
+  // (E_SEED_NOT_RELEASED, P-g), each until a release grant names it (src/kernel/protocols/release.js).
+  // This covers every door that validates a manifest. The prepare of E1 and E2 and convergenceCheck refuse
+  // them too, for callers that skip this function.
   // E0 is exhaustive and has no held-out split, so the rule covers the two continuous laws only.
-  if (law.numericMode !== 'bit-exact' && isHeldOutSeed(manifest.seed)) {
-    throw new ScmError(ERR.HELD_OUT_SEED, 'seed ' + manifest.seed + ' is a held-out seed of protocol e1-e2-v0.1; it is reserved and is not run in this slice');
-  }
+  if (law.numericMode !== 'bit-exact') refuseReservedSeed(manifest.seed, law.id);
   if (!Number.isInteger(manifest.maxTicks) || manifest.maxTicks < 0 || manifest.maxTicks > LIMITS.MAX_TICKS) {
     throw new ScmError(ERR.PARAM, 'maxTicks must be a whole number from 0 to ' + LIMITS.MAX_TICKS);
   }
@@ -4766,7 +5007,7 @@ const { LIMITS, LAW, LAW_VERSION } = __req("src/kernel/contracts.js");
 const { E0_PRESETS, E0_COMPARISONS } = __req("src/kernel/e0/presets.js");
 const { PROTOCOL_E0 } = __req("src/kernel/e0/protocol.js");
 const { E1_PRESETS, E2_PRESETS, LAW_COMPARISONS } = __req("src/kernel/laws/presets.js");
-const { PROTOCOL_E1_E2, plannedRunStatus } = __req("src/kernel/laws/protocol.js");
+const { PROTOCOL_E1_E2, PROTOCOLS_E1_E2, protocolByDigest, plannedRunStatus } = __req("src/kernel/laws/protocol.js");
 
 /** Run fn; never throws. -> {ok:true, value} or {ok:false, code, message} */
 function attempt(fn) {
@@ -4857,7 +5098,12 @@ function listLaws() {
   return list(LAWS);
 }
 
-/** The frozen protocol that belongs to a law, or null. -> {id, file, digest} */
+/**
+ * The protocol whose digest the presets of a law carry, or null. -> {id, file, digest}
+ * For E1 and E2 this is version 0.1 (round one, a dry run), whose measure definitions the presets carry;
+ * it is not the protocol of new evidence, which is version 0.2.
+ * protocolStatus below also recognises version 0.2 by its digest.
+ */
 function protocolFor(lawId) {
   const p = lawId === LAW.E0 ? PROTOCOL_E0 : PROTOCOL_E1_E2;
   return p && typeof p === 'object' ? p : null;
@@ -4867,15 +5113,23 @@ function protocolFor(lawId) {
 function protocolStatus(manifest) {
   const declared = manifest ? manifest.protocolDigest : null;
   if (declared === null || declared === undefined) return { frozen: false, text: 'protocol not frozen yet', digest: null };
-  const known = protocolFor(manifest.lawId);
-  if (known && known.digest === declared) {
-    if (known === PROTOCOL_E1_E2) {
+  if (manifest.lawId !== LAW.E0) {
+    // E1 and E2: two versions are known by their digests.
+    const proto = protocolByDigest(declared);
+    if (proto) {
       // The digest says which text defines the measures. It does not say the run was made under the plan:
       // that needs a planned seed, step, length and grid point as well.
       const st = plannedRunStatus(manifest, EMPTY_INPUT_DIGEST);
-      if (st.planned) return { frozen: true, planned: true, text: 'a planned run of protocol ' + known.id + ' (' + st.reason + '; ' + known.file + ')', digest: declared };
-      return { frozen: false, planned: false, text: 'uses the measure definitions of protocol ' + known.id + '; NOT a protocol run (' + st.reason + '). Nothing seen here counts for or against the protocol.', digest: declared };
+      const dry = proto.dryRun ? ' Protocol ' + proto.id + ' is ' + proto.round + ', a DRY RUN: excluded from evidence.' : '';
+      // Round two: being on the plan is all this page can check. It cannot see whether the commit of P-b exists.
+      const caution = proto.dryRun ? '' : ' This says the manifest is on the plan, nothing more. This page cannot see commits: a round-two run made before the protocol digest is in a pushed commit, or not by the committed tools, is VOID, counts as no evidence and spends its seed (protocol 0.2, P-b and P-g). Do not run a round-two training seed by hand.';
+      if (st.planned) return { frozen: true, planned: true, dryRun: proto.dryRun, text: 'a planned run of protocol ' + proto.id + ' (' + st.reason + '; ' + proto.file + ').' + dry + caution, digest: declared };
+      return { frozen: false, planned: false, dryRun: proto.dryRun, text: 'uses the measure definitions of protocol ' + proto.id + '; NOT a protocol run (' + st.reason + '). Nothing seen here counts for or against the protocol.' + dry, digest: declared };
     }
+    return { frozen: true, text: 'does NOT match this build\'s copy of ' + PROTOCOLS_E1_E2.map((x) => x.id).join(' or ') + '; the run was made under a different protocol text', digest: declared };
+  }
+  const known = protocolFor(manifest.lawId);
+  if (known && known.digest === declared) {
     return { frozen: true, planned: true, text: 'matches the protocol text ' + known.id + ' (' + known.file + ')', digest: declared };
   }
   if (known && known.digest) {
@@ -6269,6 +6523,7 @@ const { ScmError } = __req("src/kernel/errors.js");
 const { ERR } = __req("src/kernel/contracts.js");
 const { getLaw } = __req("src/kernel/registry.js");
 const { resolveTopology } = __req("src/kernel/topology.js");
+const { refuseReservedSeed } = __req("src/kernel/laws/protocol.js");
 
 /** Declared tolerances of the check. */
 const CONVERGENCE_TOLERANCE = Object.freeze({
@@ -6322,6 +6577,8 @@ function compare(a, b) {
 function convergenceCheck(manifest, inputs) {
   const law = getLaw(manifest.lawId, manifest.lawVersion);
   if (law.numericMode !== 'f64-reference') throw new ScmError(ERR.PARAM, 'the step-size check applies to continuous laws only');
+  // This check does not go through validateManifest, so it refuses the reserved seeds itself (protocol 0.2, P-f, P-g).
+  refuseReservedSeed(manifest.seed, law.id);
   const model = law.prepare(manifest, resolveTopology(manifest.parameters));
   const ticks = manifest.maxTicks;
   if (!Number.isInteger(ticks) || ticks < 1) throw new ScmError(ERR.PARAM, 'the step-size check needs maxTicks of at least 1');
@@ -6729,7 +6986,7 @@ function createExperimentPanel(app) {
 
     const seed = el('input', { type: 'text', value: m.seed, maxlength: 8, pattern: '[0-9a-f]{8}', spellcheck: 'false', autocomplete: 'off', class: 'mono', 'data-key': 'field:seed' });
     seed.addEventListener('change', () => edit(seed, () => app.actions.setField('seed', seed.value.trim()), show(m.seed), () => { seed.value = m.seed; }));
-    form.append(field('Seed', seed, 'Eight lower-case hex digits. All randomness comes from it.' + (law.numericMode !== 'bit-exact' ? ' The twenty held-out seeds of the protocol (bb000001 to bb000014) are refused: they are reserved.' : '')));
+    form.append(field('Seed', seed, 'Eight lower-case hex digits. All randomness comes from it.' + (law.numericMode !== 'bit-exact' ? ' The twenty held-out seeds of the protocols (bb000001 to bb000014) are refused: they are reserved. The twenty round-two training seeds (a2000001 to a2000014) are refused until the training grant of protocol 0.2 is committed.' : '')));
     if (law.numericMode !== 'bit-exact') {
       const dt = el('input', { type: 'number', value: String(m.dt), min: 0.0001, max: 0.1, step: 'any', inputmode: 'decimal', 'data-key': 'field:dt' });
       dt.addEventListener('change', () => {
@@ -7276,12 +7533,13 @@ function createClaimsPanel() {
           el('li', { text: 'The seven-point universe is exact. The fold undoes itself, and the order of two folds can change the result. The self-check in the evidence pane tests this in your browser; the repository tests it against an oracle written separately in another language.' }),
           el('li', { text: 'A run shown here can be run again from its manifest and inputs alone and gives the same five digests. The button "Rerun from the manifest and compare" does exactly that.' }),
           el('li', { text: 'The picture is drawn from the state. It never changes the state. What you do becomes a typed input event, recorded with the run.' }),
-          el('li', { text: 'Each trace is a measure whose definition and validity condition are fixed in the protocol text, whose digest every run carries. The builders state that this text was written before the sweep was run. The repository had no commit history at that time, so the order is asserted, not yet provable.' }))),
+          el('li', { text: 'Each trace is a measure whose definition and validity condition are fixed in a protocol text, whose digest every run carries. For round one (protocol 0.1) the builders state that the text was written before the sweep was run; the repository had no commit history then, so that order is asserted, not provable. That is one reason round one is a dry run.' }))),
       el('div', { class: 'claim-col' },
         el('h3', { text: 'Not claimed' }),
         el('ul', null,
           el('li', { text: 'The fold is not a discovery. It is designed calibration, class A or B, built in by hand.' }),
-          el('li', { text: 'Nothing in the two continuous laws is called emergent here. The written report on the training seeds found nothing specific to the seven lines against the controls. The held-out seeds have not been run, and this page refuses them.' }),
+          el('li', { text: 'Nothing in the two continuous laws is called emergent here, and there is no evidence about them yet. Round one, the sweep under protocol 0.1, is a DRY RUN: it is excluded from evidence, it selected no hypothesis, and nothing from it is carried forward as a lead. It was used to find faults in the plan.' }),
+          el('li', { text: 'Round two has a written protocol (0.2) and no run. No round-two run may be made before its digest is in a pushed commit, and this page cannot see commits: when it says a manifest is a planned run of protocol 0.2 it means only that the manifest is on the plan. A round-two training seed run here by hand is void and spent; this page refuses those seeds until the training grant of the protocol is committed, and after that it cannot tell. The held-out seeds have not been run, and this page refuses them.' }),
           el('li', { text: 'A run you make here is not a protocol run unless the evidence pane says so. The presets use development seeds: they show what the measures look like and count neither for nor against anything.' }),
           el('li', { text: 'Positions, distances, angles and the round shape of one line carry no information. They are a hand-made layout of which point lies on which line.' }),
           el('li', { text: 'No claim about consciousness, quantum computing, holography or physics. A winding number or an order value is a descriptor of this small model and nothing more.' }),

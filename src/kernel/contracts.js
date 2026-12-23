@@ -87,7 +87,8 @@ export const ERR = Object.freeze({
   MANIFEST: 'E_MANIFEST',
   MANIFEST_SIZE: 'E_MANIFEST_SIZE',
   UNKNOWN_LAW: 'E_UNKNOWN_LAW',
-  HELD_OUT_SEED: 'E_HELD_OUT_SEED', // a seed protocol e1-e2-v0.1 reserves; refused for E1 and E2
+  HELD_OUT_SEED: 'E_HELD_OUT_SEED', // a seed the E1/E2 protocols (0.1, 0.2) reserve; refused for E1 and E2
+  SEED_NOT_RELEASED: 'E_SEED_NOT_RELEASED', // a round-two training seed before the training grant; refused for E1 and E2
   PARAM: 'E_PARAM',
   INPUT: 'E_INPUT',
   INPUT_SIZE: 'E_INPUT_SIZE',

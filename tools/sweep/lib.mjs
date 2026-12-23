@@ -1,6 +1,8 @@
 // Small run loop and statistics helpers for the sweep and the law tests. Node only.
 // It drives a law directly (prepare, init, step, observer), so the sweep does not depend on
 // the command-line tool. The step path is the same pure law.step the kernel runner uses.
+// It does not call validateManifest; the held-out seeds (and, before a training grant, the round-two training seeds) are refused by the laws' own prepare.
+// Used by the round-one sweep (a dry run, excluded from evidence) and by tests.
 // OWNER: builder C.
 
 import { getLaw } from '../../src/kernel/registry.js';

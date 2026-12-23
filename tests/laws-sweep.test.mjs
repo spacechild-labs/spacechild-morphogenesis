@@ -1,4 +1,5 @@
-// The checked-in sweep data and report: they belong to the frozen protocol, they hold no held-out seed,
+// The checked-in sweep data and report of ROUND ONE (a dry run, excluded from evidence): they belong to the
+// frozen protocol 0.1, they hold no held-out seed,
 // sampled runs repeat exactly, and the report is a pure function of the data.
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -69,7 +70,7 @@ test('sweep report: generated again from the data, it is the checked-in text', (
     const kept = readFileSync(join(ROOT, 'experiments', 'reports', 'e1-e2-v0.1-train.md'), 'utf8').replace(/\r\n/g, '\n');
     assert.equal(fresh, kept);
     assert.ok(kept.includes(PROTOCOL_E1_E2.digest));
-    for (const heading of ['### Designed', '### Encoded', '### Emerged, as a candidate only', '### Failed to emerge', 'Does anything specific to the seven lines show against the controls?']) assert.ok(kept.includes(heading), heading);
+    for (const heading of ['DRY RUN', '### Designed', '### Encoded', '### Marked by the round-one rule (dry run: NOT a candidate, not carried forward', '### Not marked by the round-one rule (dry run: not a negative result, no evidence)', 'Does anything specific to the seven lines show against the controls?']) assert.ok(kept.includes(heading), heading);
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }

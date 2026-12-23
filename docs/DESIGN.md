@@ -17,7 +17,7 @@ What it is not: an animation that is called meaning. E0 is designed calibration.
 
 The PRD recommends a Rust reference core. This slice is plain HTML, ES modules and CSS because the owner asked for it to be built in the Space Child builder, where the app runs as one file inside a sandboxed frame with no build step, no network and no WebAssembly toolchain. The kernel modules use no browser or node feature, so the same files run in the studio, in the command-line tool and in the tests.
 
-A Rust core as the PRD describes was a later step when this was written (its exact part now exists under `crates/`; see `crates/README.md`). It becomes worth doing when (a) the contracts here have survived a review by someone who did not write them (reviews were made during the build, by the builders' account; their record is not in this repository), (b) a second language is wanted as one more independent implementation, and (c) larger substrates need the speed. The fixture files in `experiments/fixtures/` and the digests are language-neutral on purpose: a Rust kernel passes or fails against the same files.
+A Rust core as the PRD describes was a later step when this was written (its exact part and the states of E1 and E2 now exist under `crates/`, the measures of E1 and E2 do not; see `crates/README.md`). It becomes worth doing when (a) the contracts here have survived a review by someone who did not write them (reviews were made during the build, by the builders' account; their record is not in this repository), (b) a second language is wanted as one more independent implementation, and (c) larger substrates need the speed. The fixture files in `experiments/fixtures/` and the digests are language-neutral on purpose: a Rust kernel passes or fails against the same files.
 
 Two limits of the JavaScript kernel are stated, not hidden. Float results are promised identical only where the law uses exact operations and `src/detmath.js`; E2 therefore uses a fixed polynomial sine and declares it. And the "independent oracle" for E0 is independent in language and authorship of code, but both sides were written from the same specification text, so an error in the specification itself would pass.
 
@@ -36,6 +36,7 @@ src/kernel/manifest2.js          the one door outside the wall: validate, make, 
 src/kernel/compose/              typed expressions, ports and coupled systems (docs/COMPOSE.md)
 src/kernel/e3/                   E3, bounded growth: graph, rule tables, stimulus files, the law, presets (docs/E3.md)
 src/registry/                    candidate rules and the registry log (docs/REGISTRY.md); reads no file
+src/surface/                     the shared verbs of the studio panes and the agent tool surface (docs/AGENT.md)
 src/overlay/                     artist overlays: typed documents, anchors, three views (docs/OVERLAY.md)
 src/play/                        the play space: its own laws, seeds and notebook; never evidence (docs/PLAY.md)
 src/kernel/lawkit/               Law v2: shape.js (the one reader of state kinds), catalog.js, params.js, stepcheck.js
@@ -53,13 +54,16 @@ tools/round2/                    the plan, runner and analysis of round two (doc
 tools/kute/                      the KUTE dry run, the corpus and baselines of protocol kute-utility-v0.1, and its benchmark (docs/KUTE.md); not measured yet
 tools/lab/protocols/calibration-v0.1/   the plan, analysis and power tool of the calibration of the decision rule (docs/CALIBRATION.md); nothing has been run
 tools/registry/, tools/sign/     the candidate registry tools (propose, verify, review by a curator) and signing (docs/SIGNING.md)
+tools/lab/protocols/e3-growth-v0.1/     the plan, analysis and development dry run of E3 (docs/E3.md); nothing has been run
+tools/e4/                        the plan, arms, decoder and analysis of protocol e4-v0.1; nothing has been run
+tools/agent/                     the agent tool surface: JSON lines on standard input and output, no port (docs/AGENT.md)
 config/                          curators (opaque handles) and trusted public keys (shipped empty)
 spec/                            JSON schemas
 experiments/fixtures|manifests|protocols|reports
 scripts/scm.mjs, scripts/commands/           CLI: a dispatcher and one file per command
 scripts/bundle.mjs, serve.mjs                one-file bundle to dist/index.html; local server
 tests/golden/                    digests of every checked-in manifest's run and of every frozen file
-crates/                          a Rust core, exact part (its own README; built by a separate job)
+crates/                          a Rust core: the exact part, the states of E1 and E2, and a WebAssembly module that nothing loads yet (its own README; built by a separate job)
 ```
 
 ## The wall, and the interface built around it
@@ -93,7 +97,7 @@ Nothing here reinterprets, deliberately resembles, or proposes into the sealed K
 
 ## Out of this slice
 
-E4 (only a pre-registration stub), agent tools, any product pilot.
+E4 (only a pre-registration stub), agent tools, any product pilot. (Since pass four E4 has a protocol text and tools and no run, and a local agent tool surface exists; see "Added in pass four".)
 
 Built since, each as far as said here and no further: E3 growth is built as a law, a pre-registered protocol text and presets (`docs/E3.md`); its plan module, runner and analysis are not built and no run on its seeds exists. A candidate registry and signing exist as tools since pass three; the repository holds no candidate, no key and no signature. The KUTE utility benchmark has its protocol text, corpus recipe, baselines and tool (`docs/KUTE.md`); nothing has been measured.
 
@@ -120,3 +124,16 @@ Each is outside the wall and has its own document. None of them is evidence abou
 - **E3, bounded growth** (`src/kernel/e3/`, `docs/E3.md`), and a studio that reads any law's layout. The one law added to the shipped catalog so far by the recipe of `docs/CONTRACTS.md` 12.7; what that trial showed is written there. Everything in E3 is designed.
 
 Decisions that came with them: the registry and signing codes live with their code (`REGISTRY_CODE`, `SIGN_CODE`), nothing was added to `src/kernel/codes.js`; signing and curation are tools run by a person and no verb of `scm` reads a private key or changes a status; the calibration seeds are the family `ca`, because `ee` belongs to play; a calibration with a plan gets its own short sentence ("calibration of a decision rule: no claim about any law").
+
+## Added in pass four
+
+Each is outside the wall. None of them is evidence about any law, and no protocol named here has been frozen, granted or run.
+
+- **E4, distributed recoverability and erasure** (`e4-v0.1`; `docs/CONTRACTS.md`, 12.23). E4 is specified by `experiments/protocols/e4-v0.1.md` (it supersedes the stub `e4-stub-v0.1.md`, which stays unchanged); its tools are in `tools/e4/`. It is an experiment on the unchanged E1 law, not a law. The expected outcome is the failure F1, because the Hamming(7,4) arm recovers every message at two erased sites.
+- **Agent and studio verbs** (`docs/AGENT.md`; `src/surface/`, `tools/agent/`, `scm call`; `docs/CONTRACTS.md`, 12.24). Read, bounded runs on development and play seeds, propose; never promote, grant, freeze, spend or sign. The agent surface is a local process on standard input and output and listens on no port. The studio's Compose and Candidates panes call the same table of verbs.
+- **The Rust core, continuous part** (`crates/`; `docs/CONTRACTS.md`, 12.25). The states of E1 and E2 from `docs/LAWS.md`, with the kernel's recorded bits on every development-seed case tried (one difference in the sign of a printed zero was found by a reviewer and repaired), and a WebAssembly module that nothing loads yet. The measures are not built.
+- **E3 plan and analysis** (`tools/lab/protocols/e3-growth-v0.1/`, `docs/E3.md`). Built and tried on development seeds. Its pattern-seed guard is in the plan, not at the door. Three options about its primary statistic wait for the owner.
+- **The gate freezes a protocol that covers no law** (`docs/CONTRACTS.md`, 12.13, "A tools freeze"), which is what `kute-utility-v0.1` needed. Shown with a toy protocol in a throwaway repository.
+- **Round-two tools** (`tools/round2/`). Five points where the frozen text states the rule were built (`docs/CONTRACTS.md`, 12.17). The pinned list is still the 22 kernel files and the six tool files.
+
+Decisions that came with them: the surface codes live with their code (`SURFACE_CODE`), nothing was added to `src/kernel/codes.js`; E4 added no law, no preset and no command; the surface added no seed family; the Rust reserved-seed lists are tied to the protocol registry by a generated fixture, so a registration is followed by `node crates/tools/gen-laws-fixtures.mjs`.

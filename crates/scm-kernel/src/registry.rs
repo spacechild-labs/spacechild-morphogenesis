@@ -1,67 +1,39 @@
 //! The fixed list of laws. Only a law listed here can be named by a manifest; a manifest never
 //! names code to load.
 //!
-//! Built in this crate: the exact fold E0. Known by id but NOT built here: the two continuous laws
-//! E1 and E2. For those, every refusal that comes before the law's own parameter check is the same
-//! as in the JavaScript kernel (including the held-out seeds, E_HELD_OUT_SEED); a manifest that
-//! passes all of them ends in E_NOT_IMPLEMENTED. So nothing continuous can run here.
+//! Built in this crate: the exact fold E0 (a whole run, five digests), and the two continuous laws
+//! E1 and E2 as far as their STATES (flow.rs). A manifest of E1 or E2 is validated completely, with
+//! the law's own parameter and input checks. A whole run of one (`run_manifest`) still ends in
+//! E_NOT_IMPLEMENTED, because the law's observer is not built here; `run_states` steps it and
+//! gives every state.
 
 use crate::e0::E0Law;
+use crate::e1::E1Law;
+use crate::e2::E2Law;
+use crate::flow::StatesRun;
 use crate::run::{run_checked, RunResult, DIGEST_NAMES};
 use scm_model::error::{code, fail, Result};
-use scm_model::manifest::{check_shape, check_with_law, Checked, InputKind, LawSpec};
-use scm_model::topology::TopologySet;
+use scm_model::manifest::{check_shape, check_with_law, Checked, LawSpec};
 use scm_model::Value;
 
 pub const LAW_E0: &str = "scm.e0.fano-fold";
 pub const LAW_E1: &str = "scm.e1.dissipative";
 pub const LAW_E2: &str = "scm.e2.phase";
 
-/// A law the list knows by id and version but that this crate does not build.
-#[derive(Debug, Clone, Copy)]
-pub struct UnbuiltLaw {
-    id: &'static str,
-    feature_schema: &'static str,
-}
-
-impl LawSpec for UnbuiltLaw {
-    type Model = ();
-    fn id(&self) -> &'static str {
-        self.id
-    }
-    fn version(&self) -> &'static str {
-        "0.1.0"
-    }
-    fn numeric_mode(&self) -> &'static str {
-        "f64-reference"
-    }
-    fn feature_schema(&self) -> &'static str {
-        self.feature_schema
-    }
-    fn input_kinds(&self) -> &'static [InputKind] {
-        &[]
-    }
-    fn prepare(&self, _manifest: &Value, _topo: &TopologySet) -> Result<()> {
-        fail(code::NOT_IMPLEMENTED, format!("law {} is not built in the Rust core; the JavaScript kernel runs it", self.id))
-    }
-    fn validate_input(&self, _model: &(), _event: &Value) -> Result<()> {
-        fail(code::NOT_IMPLEMENTED, format!("law {} is not built in the Rust core", self.id))
-    }
-}
-
 /// An entry of the list.
 #[derive(Debug, Clone, Copy)]
 pub enum LawEntry {
     E0(E0Law),
-    Unbuilt(UnbuiltLaw),
+    E1(E1Law),
+    E2(E2Law),
 }
 
 /// Find a law by id; the version must match exactly. E_UNKNOWN_LAW otherwise.
 pub fn get_law(id: &str, version: &str) -> Result<LawEntry> {
     let (entry, have) = match id {
         LAW_E0 => (LawEntry::E0(E0Law), "0.1.0"),
-        LAW_E1 => (LawEntry::Unbuilt(UnbuiltLaw { id: LAW_E1, feature_schema: "scm/features/e1/0.1" }), "0.1.0"),
-        LAW_E2 => (LawEntry::Unbuilt(UnbuiltLaw { id: LAW_E2, feature_schema: "scm/features/e2/0.1" }), "0.1.0"),
+        LAW_E1 => (LawEntry::E1(E1Law), "0.1.0"),
+        LAW_E2 => (LawEntry::E2(E2Law), "0.1.0"),
         _ => return fail(code::UNKNOWN_LAW, format!("no law with id {}", id)),
     };
     if have != version {
@@ -74,22 +46,30 @@ pub fn get_law(id: &str, version: &str) -> Result<LawEntry> {
 #[derive(Debug, Clone)]
 pub enum Validated {
     E0(Checked<<E0Law as LawSpec>::Model>),
+    E1(Checked<<E1Law as LawSpec>::Model>),
+    E2(Checked<<E2Law as LawSpec>::Model>),
 }
 
 impl Validated {
     pub fn manifest(&self) -> &Value {
         match self {
             Validated::E0(c) => &c.manifest,
+            Validated::E1(c) => &c.manifest,
+            Validated::E2(c) => &c.manifest,
         }
     }
     pub fn inputs(&self) -> &Value {
         match self {
             Validated::E0(c) => &c.inputs,
+            Validated::E1(c) => &c.inputs,
+            Validated::E2(c) => &c.inputs,
         }
     }
     pub fn law_id(&self) -> &'static str {
         match self {
             Validated::E0(_) => LAW_E0,
+            Validated::E1(_) => LAW_E1,
+            Validated::E2(_) => LAW_E2,
         }
     }
 }
@@ -101,10 +81,18 @@ pub fn validate_manifest(manifest: &Value, inputs: Option<&Value>) -> Result<Val
     let text = |k: &str| manifest.get(k).and_then(Value::as_str).unwrap_or("");
     match get_law(text("lawId"), text("lawVersion"))? {
         LawEntry::E0(law) => Ok(Validated::E0(check_with_law(&law, manifest, inputs)?)),
-        LawEntry::Unbuilt(law) => {
-            check_with_law(&law, manifest, inputs)?;
-            fail(code::NOT_IMPLEMENTED, format!("law {} is not built in the Rust core", law.id()))
-        }
+        LawEntry::E1(law) => Ok(Validated::E1(check_with_law(&law, manifest, inputs)?)),
+        LawEntry::E2(law) => Ok(Validated::E2(check_with_law(&law, manifest, inputs)?)),
+    }
+}
+
+/// Step a validated manifest of a continuous law to its last tick and keep every state. The exact
+/// law is run whole by `run_validated`, not here.
+pub fn run_states(validated: Validated) -> Result<StatesRun> {
+    match validated {
+        Validated::E0(_) => fail(code::NOT_IMPLEMENTED, "states are for the continuous laws; the exact law is run whole (run)"),
+        Validated::E1(checked) => crate::flow::run_states(&E1Law, checked),
+        Validated::E2(checked) => crate::flow::run_states(&E2Law, checked),
     }
 }
 
@@ -112,6 +100,10 @@ pub fn validate_manifest(manifest: &Value, inputs: Option<&Value>) -> Result<Val
 pub fn run_validated(validated: Validated) -> Result<RunResult> {
     match validated {
         Validated::E0(checked) => run_checked(&E0Law, checked),
+        other => fail(
+            code::NOT_IMPLEMENTED,
+            format!("the observer of law {} is not built in the Rust core: it gives states only (scm-rs states); the JavaScript kernel makes the run folder", other.law_id()),
+        ),
     }
 }
 

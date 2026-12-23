@@ -1,9 +1,10 @@
-# The Rust core of SpaceChild Morphogenesis: a third, independent implementation of the exact part
-# (model, canonical digest, the exact fold E0, run digests, verification). It does not replace the
-# JavaScript kernel, which stays the reference. No dependency outside the standard library.
+# The Rust core of SpaceChild Morphogenesis: a separately written implementation of the exact part
+# (model, canonical digest, the exact fold E0, run digests, verification) and of the states of the
+# continuous laws E1 and E2 (scm-wasm is the same code as a WebAssembly module). It does not replace
+# the JavaScript kernel, which stays the reference. No dependency outside the standard library.
 [workspace]
 resolver = "2"
-members = ["scm-model", "scm-kernel", "scm-cli"]
+members = ["scm-model", "scm-kernel", "scm-cli", "scm-wasm"]
 
 [workspace.package]
 version = "0.1.0"
@@ -17,3 +18,9 @@ debug = 0
 [profile.test]
 opt-level = 1
 debug = 0
+
+# The WebAssembly module is built with --release. Small, and no unwinding tables.
+[profile.release]
+debug = 0
+panic = "abort"
+strip = true

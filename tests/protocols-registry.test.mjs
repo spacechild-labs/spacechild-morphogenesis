@@ -132,7 +132,7 @@ test('registry: the entries wrap the files that own the data; nothing is copied'
   assert.equal(E1_E2_V01.seeds.control, PROTOCOL_V01_CONTROL_SEEDS);
   assert.equal(E1_E2_V02.seeds.control, PROTOCOL_V02_CONTROL_SEEDS);
   // the registry knows exactly the E1/E2 protocols the pinned file knows
-  assert.deepEqual(protocolsForLaw(LAW.E1).map((p) => p.id), [...PROTOCOLS_E1_E2.map((p) => p.id), 'calibration-v0.1']);
+  assert.deepEqual(protocolsForLaw(LAW.E1).map((p) => p.id), [...PROTOCOLS_E1_E2.map((p) => p.id), 'calibration-v0.1', 'e4-v0.1']);
   // the registry files do not import the release list and hold no refusal of their own
   for (const f of ['index.js', 'blocks.js', 'e0-v0.1.js', 'e1-e2.js']) {
     const src = read('src/kernel/protocols/' + f);
@@ -257,7 +257,7 @@ test('registry: protocolStatusOf says none, unknown-digest, definitions-only or 
   assert.deepEqual(d.reason, plannedRunStatus(dev, EMPTY).reason, 'the reason is the one the pinned check gives');
   const unknown = protocolStatusOf(Object.assign({}, dev, { protocolDigest: 'sha256:' + '1'.repeat(64) }), EMPTY);
   assert.equal(unknown.state, 'unknown-digest');
-  assert.deepEqual([...unknown.expected], ['e1-e2-v0.1', 'e1-e2-v0.2', 'calibration-v0.1']);
+  assert.deepEqual([...unknown.expected], ['e1-e2-v0.1', 'e1-e2-v0.2', 'calibration-v0.1', 'e4-v0.1']);
 
   // built, never run: one planned manifest of each round
   const one = expandBlock(E1_E2_V01.blocks()[0], plainManifest)[0];

@@ -21,6 +21,7 @@
     "registry:verify": "node tools/registry/verify.mjs",
     "kute:digests": "node tools/kute/corpus.mjs digests --check",
     "kute:bench:dev": "node tools/kute/bench.mjs --dev --work",
+    "agent:tools": "node tools/agent/server.mjs --tools",
     "scm": "node scripts/scm.mjs",
     "bundle": "node scripts/bundle.mjs",
     "serve": "node scripts/serve.mjs",

@@ -51,10 +51,10 @@ Three things to know before choosing:
 ### 3. The E2 secondaries C and Z
 
 - **Text.** Section 10.3: "A cell enters C(s) or Z(s) for a seed only when the runs involved are readable and their meanChirality is not null; a seed with no such cell is left out." The 15-seed rule stands at the head of section 10, for every statistic: "A cell with fewer than 15 usable seeds is "not evaluable" for that statistic and is left out of D(s) for every seed." (An earlier form of this entry said the rule "is stated for cells of the primaries". That was wrong and is corrected here.)
-- **Used now.** The entry rule alone, without the 15-seed rule; the "not stable under the step" rule is applied to them; Z with 0 in its interval is listed under "failed to emerge". **As they stand the tools leave out a rule the text states.**
+- **Used now (changed in the fourth round).** The entry rule and the 15-seed rule: a (K2, K3) cell with fewer than 15 usable seeds is left out of C(s) and Z(s) for every seed, at each of the three steps, and the report prints the usable seeds of each cell. The "not stable under the step" rule is applied to them; Z with 0 in its interval is listed under "failed to emerge". Those two are as they were.
 - **Alternative.** Keep the tools as they are and say in version 0.3 that C and Z are exempt from the 15-seed rule: a change of the text, not a reading of it.
 - **What would change.** Whether C and Z are decided from few seeds. A percentile interval over few seeds is narrower, so a difference is marked more easily; H3, H4 and the class "encoded" rest on C and Z. No primary verdict.
-- **Recommended.** Apply the 15-seed rule to C and Z, as the text says, and print the number of seeds beside each. Reason: it is the text, and it is the stricter choice. The change to `tools/round2/analyze.mjs` is not built; it must be committed and pushed before the first run (P-c).
+- **Recommended.** Apply the 15-seed rule to C and Z, as the text says, and print the number of seeds beside each. Reason: it is the text, and it is the stricter choice. The change to `tools/round2/analyze.mjs` is built and tested on made-up rows and development seeds; it must be committed and pushed before the first run (P-c).
 - **Needs.** For the 15-seed rule: no new text, only the change to the analysis. Version 0.3 for the rest (the step rule on C and Z, and where Z is listed), or for the exemption if the owner wants that.
 
 ### 4. E1 part B: intervals and retention
@@ -133,19 +133,19 @@ Three things to know before choosing:
 ### 12. "There is one pass" is not held by the tools
 
 - **Text.** Section 10.4: "There is one pass. The held-out seeds are spent by it whatever it gives, and no second pass is made under this version." P-g: "The round-two training seeds are run once".
-- **Used now.** The runner refuses only an output file that exists. The same pass can be written again to another folder. Nothing records that a pass was made.
-- **Alternative.** A once-only record: the runner refuses a split when the commit it runs from already holds data of that split under the report folder of round two.
+- **Used now (changed in the fourth round).** The runner refuses an output file that exists, and it refuses a split (`pass-exists`) when the commit it runs from already holds a `*.jsonl` file of that split under `experiments/reports/` (a path that names the protocol id and then the split; the operator commits data under `experiments/reports/e1-e2-v0.2-train/` and `-held-out/`). It fails closed when git cannot list the folder. Data that was never committed, or committed somewhere else, is not seen: the record of a pass is its committed data.
+- **Alternative.** No such refusal; the rule is kept by the operator alone, as before the fourth round.
 - **What would change.** No number, if the rule is kept by hand. A second pass would give the same bytes (the result is a function of the plan), so what the rule protects is the order of looking, not the values.
-- **Recommended.** State in a note that the committed data files are the record of the pass, and add the refusal above to the runner before the first run. Reason: a rule kept only by the operator's memory is the weakest link of the chain. The refusal is not built.
+- **Recommended.** State in a note that the committed data files are the record of the pass, and add the refusal above to the runner before the first run. Reason: a rule kept only by the operator's memory is the weakest link of the chain. The refusal is built; the note is still to be written.
 - **Needs.** Erratum note (and a small change to the runner, which must be committed before the first run, P-c).
 
 ### 13. "From the commit of that grant"
 
 - **Text.** Section 10.4: the held-out pass is "made by the same runner with `--split held-out` from the commit of that grant". P-f and section 14: the runner checks "that the commit named in the grant is an ancestor of the commit it runs from".
-- **Used now.** The ancestor check. The commit a grant names is the commit of the sealed training results; a grant cannot hold the id of the commit that adds it.
-- **Alternative.** The runner also checks that the commit it runs from is the one that last changed `release.js`.
+- **Used now (changed in the fourth round).** The ancestor check, and beside it `not-grant-commit`: for a pass that writes, train or held-out, the commit the runner runs from must itself change `release.js` (its text differs from that of each parent). The commit a grant names is the commit of the sealed training results; a grant cannot hold the id of the commit that adds it. P-g says the same of the training pass ("made from that commit"), so the check is applied to both splits. A recomputation is not held to it.
+- **Alternative.** The ancestor check alone, as before the fourth round.
 - **What would change.** No number, since no pinned file may differ either way.
-- **Recommended.** Say in a note that the operator runs from the commit that adds the grant and the tool checks the ancestor; add the stricter check only if the owner wants it. Reason: the two passages describe two different commits and both can be kept at once.
+- **Recommended.** Say in a note that the operator runs from the commit that adds the grant and the tool checks the ancestor; add the stricter check only if the owner wants it. Reason: the two passages describe two different commits and both can be kept at once. **The stricter check was built on the lead's instruction before the owner ruled.** It can only refuse and changes no number; if the owner does not want it, it is taken out before the first run.
 - **Needs.** Erratum note.
 
 ### 14. Pushed
@@ -170,21 +170,21 @@ Three things to know before choosing:
 ### 16. N1 and the finer runs
 
 - **Text.** N1: "More than 5 percent of the runs of a law's sweep are invalid or failed the stepper check."
-- **Used now.** N1 counts invalid runs at dt only, while N2 counts energy rises at dt/2 and dt/4 too (reading 5). In part B an invalid run is skipped before its energy rise is counted; in part A rises are counted whatever the status.
-- **Alternative.** N1 counts a unit as invalid when any of its three runs is invalid; part B counts energy rises like part A.
+- **Used now.** N1 counts invalid runs at dt only, while N2 counts energy rises at dt/2 and dt/4 too (reading 5). Since the fourth round part B counts energy rises like part A: before an invalid run is skipped (N2 says "any E1 run").
+- **Alternative.** N1 counts a unit as invalid when any of its three runs is invalid.
 - **What would change.** Whether N1 or N2 fails in edge cases, and so whether a law is read.
-- **Recommended.** N1 stays at dt, and part B is made to count energy rises like part A. Reason: the version that is reported and decided is the one at dt, and an invalid finer run already shows in step agreement; N2 says "any E1 run", so part B should not skip one. The change to part B is not built.
+- **Recommended.** N1 stays at dt, and part B is made to count energy rises like part A. Reason: the version that is reported and decided is the one at dt, and an invalid finer run already shows in step agreement; N2 says "any E1 run", so part B should not skip one. The change to part B is built. The N1 half is not changed and waits for the owner.
 - **Which way it leans.** Easier, for the N1 half. With reading 2, an overflow at dt/2 or dt/4 drops a seed from that version only, is counted nowhere in N1, and fails N4 only if the decision at that step then differs. The reviewer of pass three recommends the alternative for N1: count a unit as invalid when any of its three runs is. That is the stricter choice, and the owner should choose between the two knowingly.
 - **Needs.** Version 0.3 (it fixes what N1 and N2 count), and a small change to the analysis before the first run.
 
 ### 17. The part B table
 
 - **Text.** Section 10.3: the four measures "are tabled per gamma and condition".
-- **Used now.** The report prints the seven lines and the mean of the eight controls, not each control.
-- **Alternative.** Print each of the eight controls too.
+- **Used now (changed in the fourth round).** The report prints the seven lines and the mean of the eight controls with the interval, and a second table with the seven lines and each of the eight controls.
+- **Alternative.** The first table alone, as before the fourth round.
 - **What would change.** The table only.
-- **Recommended.** Print each control, as the text says. Reason: it costs eight rows and removes the reading. Not built.
-- **Needs.** No text at all if the report is changed before the first run; an erratum note if it is left as it is.
+- **Recommended.** Print each control, as the text says. Reason: it costs eight rows and removes the reading. Built.
+- **Needs.** No text at all: the report was changed before the first run.
 
 ### 18. The sealed training analysis
 
@@ -236,6 +236,10 @@ Three things to know before choosing:
 - **Recommended.** B if a fresh writer is at hand before the first run, otherwise A in so many words. Reason: section 14 lists this among the things that "must exist" before the first run, and a note cannot make a past order true; it can only say honestly what is shown.
 - **Needs.** No statistic, seed, measure or rule changes, so an erratum note is enough for A, and B needs no text. Because A waives a "must" of section 14, it is for the owner alone; if a version 0.3 is written, A belongs in it.
 
-## Not built in this round, named above
+## Built in the fourth round, and what is still not built
 
-The 15-seed rule on C and Z (reading 3: the text states it and the analysis does not apply it); the once-only refusal of reading 12; the stricter commit check of reading 13; part B counting energy rises like part A (16); the eight control rows of the part B table (17). Each is a small change to `tools/round2/`, and each must be committed and pushed before the first run (P-c).
+Built, each a small change to `tools/round2/` that must be committed and pushed before the first run (P-c): the 15-seed rule on C and Z with the seed counts printed (reading 3, first half); the once-only refusal `pass-exists` (12); the commit check `not-grant-commit` (13, built before the owner ruled; see there); part B counting energy rises like part A (16, second half); the eight control rows of the part B table (17). Tests: `tests/round2-tools.test.mjs`, `tests/round2-harden.test.mjs`, on made-up rows, stand-in git functions, a throwaway repository and development seeds only.
+
+Not built, because each needs the owner's ruling or a version 0.3: every other reading above, among them the step rule on C and Z and where Z is listed (3, second half), the N1 half of 16, and the erratum notes of 12 and 13. No item of a version 0.3 was built.
+
+**Still true: nothing has been run.** No round-two training seed and no held-out seed has been run, stepped or prepared.

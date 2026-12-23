@@ -25,7 +25,7 @@ import { convergenceCheck } from '../src/kernel/laws/convergence.js';
 import { validateManifest } from '../src/kernel/manifest2.js';
 import { stepCheck } from '../src/kernel/lawkit/stepcheck.js';
 import { PROTOCOL, LAWS, STEPPER_TICKS, unitSpecs, manifestOf } from '../tools/round2/plan.mjs';
-import { PINNED, RELEASE_FILE, STEPS, stepRun, gitChecks, records } from '../tools/round2/run.mjs';
+import { PINNED, RELEASE_FILE, STEPS, stepRun, gitChecks, passChecks, dataFolder, records } from '../tools/round2/run.mjs';
 import { validate, manifestFor } from '../tools/round2/laws.mjs';
 import { gitAt } from '../tools/round2/git.mjs';
 
@@ -113,9 +113,16 @@ test('runner: the push check against a throwaway repository and a throwaway bare
     put(RELEASE_FILE, 'the training grant\n');
     const grantCommit = commit('the training grant');
     assert.equal(gitChecks('train', train, g), grantCommit, 'the grant commit changes the release file only; the text asks the push of P-b and P-c, not of this one');
+    // readings 13 and 12, against real git: the pass is made from the commit that adds the grant, and once
+    assert.deepEqual(g.parents(grantCommit), [protocolCommit]);
+    assert.deepEqual(g.parents(protocolCommit), []);
+    assert.deepEqual(g.filesAt(grantCommit, 'experiments/reports'), []);
+    assert.equal(refusalOf(() => passChecks('train', grantCommit, g)), 'no-refusal');
+    assert.equal(refusalOf(() => passChecks('train', protocolCommit, g)), 'not-grant-commit', 'the first commit has no parent and adds no grant');
 
     put('tools/round2/run.mjs', 'the runner, version two\n');
-    commit('a tool changed after the push');
+    const laterCommit = commit('a tool changed after the push');
+    assert.equal(refusalOf(() => passChecks('train', laterCommit, g)), 'not-grant-commit', 'one commit after the grant: the release file is as in its parent');
     assert.equal(refusalOf(() => gitChecks('train', train, g)), 'not-pushed', 'a pinned file as it is here is in no pushed commit');
     assert.deepEqual(g.unpushed('origin/main', PINNED.concat([PROTOCOL.file])), ['tools/round2/run.mjs']);
     put(PROTOCOL.file, 'the protocol text, edited\n');
@@ -136,6 +143,20 @@ test('runner: the push check against a throwaway repository and a throwaway bare
     assert.equal(refusalOf(() => gitChecks('held-out', held, g)), 'not-pushed');
     git(['push', '-q', 'origin', 'HEAD:main']);
     assert.equal(gitChecks('held-out', held, g), trainingCommit);
+    // the training data is committed where the tools look for it; then one commit adds the held-out grant
+    put(dataFolder('train') + '/e1a-0of1.jsonl', sealedText);
+    put(dataFolder('train') + '/report.md', 'a report\n');
+    put(RELEASE_FILE, 'the training grant, written again with the data\n');
+    const dataCommit = commit('training data');
+    assert.deepEqual(g.filesAt(dataCommit, 'experiments/reports'), [dataFolder('train') + '/e1a-0of1.jsonl', dataFolder('train') + '/report.md']);
+    assert.equal(refusalOf(() => passChecks('train', dataCommit, g)), 'pass-exists', 'a second training pass from a commit that holds the data of the first');
+    put(RELEASE_FILE, 'the training grant and the held-out grant\n');
+    const heldCommit = commit('the held-out grant');
+    assert.equal(refusalOf(() => passChecks('held-out', heldCommit, g)), 'no-refusal', 'the sealed training data does not stop the one held-out pass');
+    assert.equal(refusalOf(() => passChecks('train', heldCommit, g)), 'pass-exists');
+    put(dataFolder('held-out') + '/e1a-0of1.jsonl', sealedText);
+    put(RELEASE_FILE, 'changed once more\n');
+    assert.equal(refusalOf(() => passChecks('held-out', commit('held-out data'), g)), 'pass-exists');
     assert.equal(refusalOf(() => gitChecks('held-out', Object.assign({}, held, { sealed: [{ file: 'data/train.jsonl', digest: 'sha256:' + '0'.repeat(64) }] }), g)), 'sealed-changed');
 
     put('untracked.txt', 'x\n');

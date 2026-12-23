@@ -110,7 +110,7 @@ strong { font-weight: 650; }
 .pane-body > h3:first-child, .read-block > h3:first-child { margin-top: 0; }
 .read-block { border-top: 1px dashed var(--line); padding-top: var(--space-3); }
 .read-block > * + * { margin-top: var(--space-2); }
-.pane-compare, .pane-export, .pane-claims, .pane-traces, .pane-overlay { margin-top: var(--space-8); }
+.pane-compare, .pane-export, .pane-claims, .pane-traces, .pane-overlay, .pane-compose, .pane-candidates { margin-top: var(--space-8); }
 
 /* ------------------------------------------------------------------ controls */
 
@@ -317,9 +317,10 @@ summary { cursor: pointer; color: var(--ink); min-height: 2rem; padding: 0.25rem
 .sym { display: inline-block; margin: 0 0.4rem 0.2rem 0; padding: 0 0.3rem; border: 1px solid var(--line); border-radius: var(--radius); font-size: var(--step--1); word-break: break-all; }
 .annotation { border-left: 3px solid var(--ember); padding-left: var(--space-3); }
 .annotation .sym { border-color: rgba(var(--ember-rgb), 0.5); }
-.desc { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0.15rem var(--space-3); font-size: var(--step--1); }
+/* The label column keeps a least width: a long value (a digest, a histogram) wraps inside its own column and never squeezes the labels to nothing. */
+.desc { display: grid; grid-template-columns: minmax(9rem, max-content) minmax(0, 1fr); gap: 0.15rem var(--space-3); font-size: var(--step--1); }
 .desc dt { color: var(--ink-dim); }
-.desc dd { font-family: var(--font-mono); text-align: right; font-variant-numeric: tabular-nums; }
+.desc dd { font-family: var(--font-mono); text-align: right; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; min-width: 0; }
 .desc dd.is-missing { color: var(--ember); font-family: var(--font-text); font-style: italic; }
 .desc-wide { grid-template-columns: minmax(0, 22rem) minmax(0, 1fr); }
 .desc-wide dd { text-align: left; }
@@ -498,3 +499,7 @@ summary { cursor: pointer; color: var(--ink); min-height: 2rem; padding: 0.25rem
 .play-picture .play-label { margin-top: var(--space-2); }
 .play-reading { font-family: var(--font-mono); font-size: var(--step--1); color: var(--ink-dim); overflow-wrap: anywhere; }
 .play-seen > * + * { margin-top: var(--space-3); }
+
+.compose-outcome > * + *, .cand-made > * + * { margin-top: var(--space-3); }
+.compose-outcome, .cand-list li { overflow-wrap: anywhere; }
+.compose-standing { font-family: var(--font-mono); font-size: var(--step--1); color: var(--ink-dim); }

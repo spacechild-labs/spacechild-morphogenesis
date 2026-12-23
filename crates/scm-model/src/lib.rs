@@ -5,6 +5,7 @@
 //! docs/CONTRACTS.md and docs/FOLD.md; the JavaScript kernel stays the reference and equality of
 //! digests with it is the bar. Standard library only.
 
+pub mod detmath;
 pub mod digest;
 pub mod error;
 pub mod json;

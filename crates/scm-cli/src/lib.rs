@@ -9,7 +9,7 @@
 //! No clock is read anywhere here. meta.json holds machine facts only and is never digested.
 
 use scm_kernel::conform::{self, Check};
-use scm_kernel::registry::{run_manifest, run_validated, validate_manifest, Mismatch};
+use scm_kernel::registry::{run_manifest, run_states, run_validated, validate_manifest, Mismatch};
 use scm_kernel::run::{RunResult, DIGEST_NAMES, LIST_NAMES};
 use scm_model::digest::{digest_text, is_digest};
 use scm_model::error::{code, ScmError};
@@ -33,6 +33,7 @@ pub const USAGE: &str = "usage:
   scm-rs validate <manifest.json> [--inputs <file>]
   scm-rs run --manifest <manifest.json> [--inputs <file>] --out <dir> [--force]
   scm-rs replay <dir | dir/manifest.json> --verify
+  scm-rs states <manifest.json> [--inputs <file>] [--summary]
   scm-rs conform --fixtures <dir> [--reference <dir>] [--manifests <dir>] [--vectors <file>]
   scm-verify <dir | dir/manifest.json> [--files-only]";
 
@@ -211,7 +212,8 @@ fn shown(v: Option<&Value>) -> String {
 /// same five digests, the same status, the same six files and every other field of result.json,
 /// so a hand edit of the summary is a mismatch.
 ///
-/// `files_only` is for a folder whose law this core does not build (the continuous laws): it says
+/// `files_only` is for a folder whose law this core does not run whole (the continuous laws, of
+/// which it builds the states and not the measures): it says
 /// the files are intact and nothing about whether the run can be reproduced.
 ///
 /// A file that is missing, is not a regular file or is too large is always a mismatch, whatever
@@ -447,6 +449,48 @@ fn cmd_run(argv: &[String], out: &mut dyn Write) -> Cli<i32> {
     Ok(if result.status == "complete" { EXIT_OK } else { EXIT_NOT_COMPLETE })
 }
 
+/// `states`: step a manifest of a continuous law and print the state of every tick as one JSON line
+/// (the seven values and the drive as bit patterns, as the reference kernel records them: a minus
+/// zero is shown as plus zero; and the state digest), then one closing line.
+/// With --summary only the closing line. Nothing is written to disk. It is not a run folder: the
+/// measures of the law are not built in this core.
+fn cmd_states(argv: &[String], out: &mut dyn Write) -> Cli<i32> {
+    let args = parse_args(argv, &["inputs"], &["summary"])?;
+    if args.positional.len() != 1 {
+        return Err(CliError::Usage("states takes one manifest file".into()));
+    }
+    let path = Path::new(&args.positional[0]);
+    let manifest = read_manifest(path)?;
+    let inputs = load_inputs_for(path, args.value("inputs").map(Path::new))?;
+    let checked = validate_manifest(&manifest, inputs.as_ref())?; // refuses before anything is stepped
+    let run = run_states(checked)?;
+    let bits = |v: &[f64; 7]| Value::Arr(v.iter().map(|x| Value::str(scm_kernel::flow::recorded_bits_hex(*x))).collect());
+    if !args.has("summary") {
+        for (tick, state) in run.states.iter().enumerate() {
+            let record = Value::obj(vec![
+                ("tick", Value::int(tick as i64)),
+                (run.state_key, bits(&state.y)),
+                ("u", bits(&state.u)),
+                ("stateDigest", Value::str(run.state_digests[tick].clone())),
+            ]);
+            line(out, &canonical_json(&record)?);
+        }
+    }
+    let closing = Value::obj(vec![
+        ("law", Value::str(run.law_id)),
+        ("status", Value::str(run.status)),
+        ("fatal", run.fatal.map(|f| Value::str(f.as_str())).unwrap_or(Value::Null)),
+        ("ticks", Value::int(run.ticks as i64)),
+        ("runId", Value::str(run.run_id.clone())),
+        ("finalState", Value::str(run.final_state.clone())),
+        ("trace", run.trace_digest.clone().map(Value::str).unwrap_or(Value::Null)),
+        ("implementation", Value::str(scm_kernel::IMPLEMENTATION_REVISION)),
+        ("note", Value::str("states only: no observations, events or annotations are made by the Rust core")),
+    ]);
+    line(out, &canonical_json(&closing)?);
+    Ok(if run.status == "complete" { EXIT_OK } else { EXIT_NOT_COMPLETE })
+}
+
 fn report_verification(v: &Verification, files_only: bool, out: &mut dyn Write) -> i32 {
     if v.mismatches.is_empty() {
         if files_only {
@@ -564,6 +608,7 @@ pub fn main_scm_rs(argv: &[String], out: &mut dyn Write) -> i32 {
         Some("validate") => cmd_validate(&argv[1..], out),
         Some("run") => cmd_run(&argv[1..], out),
         Some("replay") => cmd_replay(&argv[1..], out),
+        Some("states") => cmd_states(&argv[1..], out),
         Some("conform") => cmd_conform(&argv[1..], out),
         Some("help") | Some("--help") | Some("-h") => {
             line(out, USAGE);

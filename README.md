@@ -2,7 +2,7 @@
 
 **An experiment in finding forms and motions that arise from information dynamics.** That is the aim. Nothing has been found yet.
 
-This repository is the first vertical slice of the research track described in "SpaceChild Morphogenesis, Product Requirements Document and Architecture Decision Records", version 0.1 (called "the PRD" here). It builds a small computational universe that someone else can check, two controlled laws on top of it, and a studio to look at them. It is not a product and it claims no discovery.
+This repository is the first vertical slice of the research track described in "SpaceChild Morphogenesis, Product Requirements Document and Architecture Decision Records", version 0.1 (called "the PRD" here). It builds a small computational universe that someone else can check, two controlled laws and a designed growth law on top of it, and a studio to look at them. It is not a product and it claims no discovery.
 
 ## What is in the slice
 
@@ -24,11 +24,15 @@ This repository is the first vertical slice of the research track described in "
 | Artist overlays | Typed overlay documents over a finished witness, three views; the witness never changes; identity-related overlays are refused by code; `scm overlay` | `src/overlay/`, `docs/OVERLAY.md` |
 | Play | Three small laws to look at with no question written down first (`node scripts/scm.mjs play list`). Seeds `ee......` only; everything it makes is marked "seen in play, not tested" and is never cited | `src/play/`, `docs/PLAY.md` |
 | Round-two tools | Plan, runner and analysis for protocol 0.2. **Nothing has been run**; they refuse the training and held-out splits while no grant exists. The open readings of the protocol text, with a recommended ruling each, wait for the owner | `tools/round2/`, `docs/ROUND-TWO.md`, `docs/ROUND-TWO-DECISIONS.md` |
-| E3, bounded growth | A fourth law in the catalog: typed nodes and bonds that grow under hand-written rule tables, with hard limits. Designed, not a finding. Its protocol text exists; its plan, runner and analysis are not built, and **no run on its protocol seeds exists** | `src/kernel/e3/`, `docs/E3.md` |
+| E3, bounded growth | A fourth law in the catalog: typed nodes and bonds that grow under hand-written rule tables, with hard limits. Designed, not a finding. Its protocol text exists, and **no run on its protocol seeds exists** | `src/kernel/e3/`, `docs/E3.md` |
+| E3 plan and analysis | The plan module and the analysis of protocol e3-growth-v0.1. Built and tried on development seeds only; **not frozen, not run** | `tools/lab/protocols/e3-growth-v0.1/`, `docs/E3.md` |
 | Calibration of the decision rule | A protocol that measures how often the round-two decision rule marks one control against the others. Built and tried on development seeds only; **not frozen, not run** | `tools/lab/protocols/calibration-v0.1/`, `docs/CALIBRATION.md` |
 | Candidate registry | Anyone may propose; only a curator changes a status; nothing seen in play is promoted. **No candidate exists and no curator is appointed** | `src/registry/`, `tools/registry/`, `docs/REGISTRY.md` |
 | Signing | Detached Ed25519 signatures of artifacts, tool side only. No key ships; an unsigned file is reported as "unsigned" | `tools/sign/`, `docs/SIGNING.md` |
-| KUTE utility benchmark | Protocol text, corpus recipe, baselines and tool. **Not measured**; its first real run is blocked until the gate can freeze a protocol with no law | `tools/kute/`, `docs/KUTE.md` |
+| KUTE utility benchmark | Protocol text, corpus recipe, baselines and tool. **Not measured**. The gate can now freeze a protocol with no law (shown on a toy protocol only); the freeze, the two grants and the run are the owner's | `tools/kute/`, `docs/KUTE.md` |
+| E4, distributed recoverability and erasure | A protocol text and tools on the unchanged E1 law: a 4-bit message, 7 stored bits, one decoder, five baselines at the same budget. **Pre-registered as a text, not committed, not frozen, not run.** The text expects the failure F1: a Hamming(7,4) code recovers every message at two erased sites, so the candidate cannot beat the best baseline there. Tried on development seeds only, once at the full length of 4,000 ticks on three of them (48 units; not a result) | `experiments/protocols/e4-v0.1.md`, `tools/e4/` |
+| Agent and studio verbs | One table of 15 verbs for the studio's Compose and Candidates panes and for a local agent tool surface (JSON lines on standard input and output, no port). Read, bounded runs on development and play seeds, propose; never promote, grant, freeze, spend or sign. No outside agent has been connected | `docs/AGENT.md`, `src/surface/`, `tools/agent/`, `scm call` |
+| Rust core | The exact part (E0, digests, verify) and the states of E1 and E2, with the JavaScript kernel's recorded bits on every development-seed case tried by the builders (a reviewer found one case where they differed, the sign of a zero at tick 0; it is fixed and held by a test); a WebAssembly module that nothing loads yet. The measures of E1 and E2 are not built | `crates/` |
 
 ## What the results say, in plain words
 
@@ -36,12 +40,41 @@ This repository is the first vertical slice of the research track described in "
 - **Round one of E1 and E2 is a DRY RUN. It is excluded from evidence.** The sweep made under protocol 0.1 counts neither for nor against anything, selects no hypothesis, and leaves no lead to follow. It was used to find faults in the plan and the tools. What it recorded, for the record only:
   - E1 (dissipative law): the numerics gate passed and energy never rose by more than the 1e-9 limit under a fixed drive (the largest rise in the data is about 2.8e-14, which is rounding). The round-one rule marked one statistic as differing between the seven lines and the shuffled-triple controls. It reads as a counting artefact: for the outcomes the dynamics actually reaches (unsatisfied triples, triple activation, energy, settling time) the same rule printed "no difference shown" against the controls, and in three of the nine coupled cells every run ends with all sites on one sign, where the marked statistic cannot see the topology at all. Neither line is evidence, for the seven lines or against them. The marked statistic is not a candidate and is not carried forward.
   - E2 (phase law): the sweep failed its own numerics gate (6.2% of runs not converged at dt/2 against a 5% limit fixed beforehand), so nothing is read from it in either direction.
-  - "Protocol first, sweep second" is the builders' statement, not something the files prove: the repository had no commit when the sweep ran. `experiments/protocols/e1-e2-v0.1-errata.md` lists this and the other faults a first outside review found in the plan; the plan itself is unchanged.
+  - "Protocol first, sweep second" is the builders' statement, not something the files prove: the repository had no commit when the sweep ran. `experiments/protocols/e1-e2-v0.1-errata.md` lists this and the other faults that a first review, by a reviewer who did not build it, found in the plan (the builders' account; the files do not show who reviewed); the plan itself is unchanged.
 - **So: there is no evidence yet about the seven-line incidence in E1 or E2, in either direction.** The 20 held-out seeds are reserved and have not been run; the kernel refuses them (`E_HELD_OUT_SEED`). The 20 round-two training seeds have not been run either, and the kernel refuses them too (`E_SEED_NOT_RELEASED`) until the training grant of protocol 0.2 is committed.
 - **Round two is planned, not run.** `experiments/protocols/e1-e2-v0.2.md` resolves the seven errata, fixes new training seeds and eight shuffled controls, and binds itself to a provenance rule: its digest must be in a pushed git commit before any round-two run, every run manifest records it, and the held-out seeds stay refused until one release grant, made once, after the training results are committed (the grant list is `src/kernel/protocols/release.js`, empty now). It takes no hypothesis and no direction from round one, but its design was shaped by what round one showed, and its section 2 lists each such choice. The studio and the command line can tell that a manifest is on the round-two plan; they cannot tell that the commit exists, and they say so.
 - **The kernel does what its written specification says, on the cases checked.** A second implementation of E1 and E2, written in Python from `docs/LAWS.md` without the kernel's code, gives the kernel's states bit for bit on the ten cases protocol 0.2 names (seeds `dd000001` to `dd000005`, ticks 0 to 200; the stated bounds are 1e-9 and 1e-7, the largest difference found is 0). This is a check of the code against the text. It is not evidence about the laws, and an error in the text would pass both. Identical bits are what one should expect and add nothing beyond "the transcription was faithful": `docs/LAWS.md` gives the kernel's own order of operations and worked numbers made by the kernel. What the check is good for is catching a kernel that later drifts from the text. The ten cases use the seven reference lines with no offset, no control topology, no mirror, no input and one step size; those other paths are not covered by this check. One more limit: the protocol asks for a specification committed before the second implementation is written, and here both were written before either was committed, so that order rests on build logs and file times, not on git history (`docs/CONTRACTS.md`, 12.8).
 - **The files round two depends on are frozen.** Protocol 0.2 is committed, and the 22 kernel files it pins keep their bytes; a test fails if one changes. The refactor that followed was built around them, and every checked-in run still gives the digests it gave before.
-- **E4 (distributed recoverability) is not built.** Only its pre-registration stub exists.
+- **E4 (distributed recoverability) has a protocol text and tools, and no run.** `experiments/protocols/e4-v0.1.md` says beforehand that its primary statistic is expected to fail (F1). No seed of it has been run, and the door refuses them.
+
+## Where the project stands
+
+Nothing below is a finding. No protocol has been frozen by the gate, no grant exists, and no reserved seed of any protocol has been run.
+
+**Built and checked on development seeds or exact fixtures**
+
+- E0 and its oracle; the kernel, manifests, runs and replay; the studio with its overlay, play, Compose and Candidates panes; composition; the candidate registry and signing tools (no candidate, no curator, no key).
+- The second implementation of E1 and E2 in Python (ten cases), and their states in Rust (development seeds, one machine).
+- The protocol gate and lab library, on toy protocols in throwaway repositories only.
+- The agent tool surface, tried by this repository's tests only.
+
+**Built but not run** (each waits for its text to be committed and pushed, then a freeze or grant made by a person)
+
+- Round two of E1 and E2 (`e1-e2-v0.2`): the protocol text is in a pushed commit and held byte for byte by a test (that is not a freeze record of the gate); the tools are built; no training grant, no run.
+- The calibration of the decision rule (`calibration-v0.1`): text, plan, analysis; no freeze.
+- E3 growth (`e3-growth-v0.1`): law, text, plan, analysis; no freeze. Its primary statistic is expected to come out null.
+- E4 (`e4-v0.1`): text and tools; no freeze. Its primary statistic is expected to fail.
+- The KUTE utility benchmark (`kute-utility-v0.1`): text, corpus recipe, baselines, tool; no freeze, nothing measured. The part that drives the executable has never been executed.
+
+**Waiting on the owner**
+
+- Round two: a ruling on the open readings of the protocol text (`docs/ROUND-TWO-DECISIONS.md`), then the commit of the tools, the training grant and the run.
+- E3: which of three options to take for a primary statistic that is expected to be null (a reviewer recommends changing nothing and publishing the null), whether the held-out pass may run the training units again, and whether the amended text keeps the name 0.1 (`docs/E3.md`).
+- E4: whether to keep a primary statistic that cannot be positive, the reading of the fifth baseline, and whether the one development run at 4,000 ticks (three seeds, made by a reviewer and made again in the repair) may stand as disclosed, all before the text is committed (`docs/CONTRACTS.md`, 12.23).
+- KUTE and the calibration: the freeze and the grants.
+- The registry: a curator and a trusted key, added together (`docs/REGISTRY.md`).
+- Whether more than one frozen protocol may be open at a time (a freeze pins the shared lists), and whether the door should refuse play seeds for the shipped laws.
+- Not built at all: the measures of E1 and E2 in Rust, the studio slot for the WebAssembly module, a second machine, a second person.
 
 Read `experiments/reports/e1-e2-v0.1-train.md` for the round-one record (a dry run; it says so at its head) and `experiments/protocols/e1-e2-v0.2.md` for what round two will measure.
 
@@ -68,7 +101,7 @@ The full recipe for a second engineer is `docs/REPRODUCE.md`.
 
 ## Why JavaScript, when the PRD recommends Rust
 
-The owner asked for this slice to be built for the Space Child builder, where an app is one HTML file running inside a sandboxed frame with no build step and no network. So the kernel is plain ES modules that run unchanged in the browser, in node and in the tests. A Rust core as the PRD describes is a later step; `docs/DESIGN.md` says when it becomes worth doing. The fixture files and digests are language-neutral so that a Rust kernel can be held to the same files.
+The owner asked for this slice to be built for the Space Child builder, where an app is one HTML file running inside a sandboxed frame with no build step and no network. So the kernel is plain ES modules that run unchanged in the browser, in node and in the tests. A Rust core as the PRD describes is a later step; `docs/DESIGN.md` says when it becomes worth doing. (A partial one now exists under `crates/`: the exact part and the states of E1 and E2. The JavaScript kernel stays the reference.) The fixture files and digests are language-neutral so that a Rust kernel can be held to the same files.
 
 ## Rules this repository keeps
 
@@ -91,9 +124,10 @@ The owner asked for this slice to be built for the Space Child builder, where an
 - `docs/ROUND-TWO-DECISIONS.md`: the open readings, each with a recommended ruling for the owner; none is ruled
 - `docs/E3.md`: the growth law, its limits, rule tables and controls
 - `docs/CALIBRATION.md`: the calibration of the decision rule (protocol `experiments/protocols/calibration-v0.1.md`; not frozen, not run)
+- `docs/AGENT.md`: the verbs shared by the studio and the agent tool surface, their bounds and their nevers
 - `docs/REGISTRY.md`: the candidate registry. Anyone may propose; only a curator changes a status; nothing seen in play is promoted. No candidate exists yet.
 - `docs/SIGNING.md`: signing of artifacts. No key ships; an unsigned file is reported as "unsigned".
 - `docs/REPRODUCE.md`: how to re-run everything from a clean checkout
 - `docs/adr/`: the twelve architecture decision records, all Proposed
 
-Status of the slice: built and tested on one machine. Two reviewers have attacked it once (one re-derived both laws in Python and regenerated the sweep with the same digests); their findings and what was done about each are in the errata file and in section 10 of the report. A collaborator then reviewed the fold specification and asked for five changes before a second, timestamped round; they are made (the Toffoli line, the shuffled control written into the specification, round one marked as a dry run, its marked statistic dropped as a lead, and protocol 0.2). A second machine and a second person are still owed, and the ADRs are not accepted.
+Status of the slice: built and tested on one machine. Two reviewers have attacked it once (the builders' account; the files do not show who reviewed) (one re-derived both laws in Python and regenerated the sweep with the same digests); their findings and what was done about each are in the errata file and in section 10 of the report. A collaborator then reviewed the fold specification and asked for five changes before a second, timestamped round; they are made (the Toffoli line, the shuffled control written into the specification, round one marked as a dry run, its marked statistic dropped as a lead, and protocol 0.2). A second machine and a second person are still owed, and the ADRs are not accepted.

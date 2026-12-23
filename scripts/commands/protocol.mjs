@@ -29,7 +29,7 @@ async function protocol(argv, io) {
       io.out('verified: ' + v.protocol + ', freeze commit ' + v.freezeCommit + ', freeze digest ' + v.freezeDigest + ', ' + v.record.pins.length + ' pinned files, on ' + v.upstream);
       return EXIT.OK;
     }
-    if (verb === 'freeze' && rest.length >= 1 && rest[0] !== 'grant-train') {
+    if (verb === 'freeze' && rest.length >= 1 && rest[0] !== 'grant-train' && rest[0] !== 'grant-held-out') {
       const code = await freezeMain(rest, io.out);
       if (code === 0) return EXIT.OK;
     }

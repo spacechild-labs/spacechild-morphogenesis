@@ -168,11 +168,11 @@ test('rust: a round-two training seed is refused by both sides with the same cod
   }
 });
 
-// A STATED DIFFERENCE, kept visible (crates/RUST.md, "The Rust verification is the stricter one").
-// The JavaScript replay does not look at `artifacts` in result.json and compares only the digests that
-// are present. Both Rust programs require the six files to be byte for byte what a run writes and all
-// five digests to be recorded. So on the folders below Rust must say MISMATCH (1). What the JavaScript
-// replay says today is printed, and may be 0 or 1: when its owner adds the check it becomes 1.
+// ONCE A STATED DIFFERENCE (crates/RUST.md, "The Rust verification is the stricter one").
+// The JavaScript replay used to print "verified" for the twelve folders below; since
+// tests/replay-strict.test.mjs it prints MISMATCH for each of them, as both Rust programs do. Here
+// Rust must say MISMATCH (1). What the JavaScript replay says is printed for each folder and is not
+// asserted here: tests/replay-strict.test.mjs holds it to MISMATCH.
 test('rust: the Rust verification is the stricter one on a rewritten or hand-edited folder', opts, () => {
   const name = 'fano-discrete.json';
   const wrong = 'sha256:' + '0'.repeat(64);
@@ -208,7 +208,7 @@ test('rust: the Rust verification is the stricter one on a rewritten or hand-edi
     const js = run(SCM_JS, ['replay', join(dir, 'manifest.json'), '--verify']);
     assert.ok(js.status === 0 || js.status === 1, what + ': JavaScript replay\n' + js.out);
     jsSaid.push(js.status === 0 ? 'verified' : 'MISMATCH');
-    console.log('# stated difference: ' + what + ': Rust MISMATCH, JavaScript ' + jsSaid[i]);
+    console.log('# hand-edited folder: ' + what + ': Rust MISMATCH, JavaScript ' + jsSaid[i]);
   });
   // Never the other way round: whatever the Rust side verifies, the JavaScript replay verifies too
   // (checked on every E0 manifest by the first two tests of this file).

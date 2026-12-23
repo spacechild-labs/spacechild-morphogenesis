@@ -99,6 +99,7 @@ export async function open(id) {
   if (listed && listed.standing !== 'pre-registered') refuse('standing-not-pre-registered', id + ' has standing "' + listed.standing + '"; only a pre-registered protocol can be spent');   // 1
   const proto = protocolOf(id);
   const v = check(id);                                                                               // 2
+  if (!v.record.pins.some((p) => p.role === 'plan')) refuse('no-plan-pass', id + ' was frozen with its tools and has no plan and no training report; its held-out grant is written by tools/protocol/freeze.mjs grant-held-out');
   const dirty = dirtyFiles();
   if (dirty.length) refuse('dirty-tree', 'the working tree is not clean (' + dirty[0] + ')');        // 3
   if (!isAncestor(v.head, v.upstream)) refuse('training-not-pushed', 'HEAD is not on ' + v.upstream + ': the training results are pushed before the held-out seeds are opened');   // 4

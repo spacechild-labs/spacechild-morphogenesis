@@ -212,11 +212,17 @@ test('ui: a trace keeps "not valid" apart from a number', () => {
 
 test('ui: the seed note says "refused" only for seeds the kernel refuses', () => {
   // E1 and E2: the kernel refuses both lists (no grant in this checkout). The words are the ones the page always showed.
-  for (const lawId of ['scm.e1.dissipative', 'scm.e2.phase']) {
-    assert.equal(reservedSeedNote(lawId), ' The 20 held-out seeds of the protocols (bb000001 to bb000014) are refused: they are reserved.'
-      + ' The 20 training seeds of protocol e1-e2-v0.2 (a2000001 to a2000014) are refused until the training grant of that protocol is committed.'
-      + ' The 100 training seeds of protocol calibration-v0.1 (ca000001 to ca000064) are refused until the training grant of that protocol is committed.');
-  }
+  // E2: the three protocols that cover it.
+  assert.equal(reservedSeedNote('scm.e2.phase'), ' The 20 held-out seeds of the protocols (bb000001 to bb000014) are refused: they are reserved.'
+    + ' The 20 training seeds of protocol e1-e2-v0.2 (a2000001 to a2000014) are refused until the training grant of that protocol is committed.'
+    + ' The 100 training seeds of protocol calibration-v0.1 (ca000001 to ca000064) are refused until the training grant of that protocol is committed.');
+  // E1: protocol e4-v0.1 covers it too (registered in pass four). The note counts its seeds and gives the first and the
+  // last seed of a sorted list, so a range can span two families: the held-out range runs over the families b4, b41 and bb,
+  // the training range of e4-v0.1 over a4 (run seeds) and a41 (draw seeds). The counts are right; the wording is owed a repair.
+  assert.equal(reservedSeedNote('scm.e1.dissipative'), ' The 60 held-out seeds of the protocols (b4000001 to bb000014) are refused: they are reserved.'
+    + ' The 20 training seeds of protocol e1-e2-v0.2 (a2000001 to a2000014) are refused until the training grant of that protocol is committed.'
+    + ' The 100 training seeds of protocol calibration-v0.1 (ca000001 to ca000064) are refused until the training grant of that protocol is committed.'
+    + ' The 40 training seeds of protocol e4-v0.1 (a4000001 to a4100014) are refused until the training grant of that protocol is committed.');
   assert.equal(reservedSeedNote('scm.e0.fano-fold'), '');
   assert.equal(reservedSeedNote('no.such.law'), '');
   // A protocol the kernel does not know (made up here; no seed is run): its reserved seeds are NOT refused by
@@ -279,4 +285,23 @@ test('ui: the comparator gives the picture of each tick and the topology of each
   assert.equal(e0.topoA.triple.edges.length, 7);
   const e1 = runPair(byId('e1-pairwise-only'), byId('e1-fano')).value;
   assert.ok(!e1.topoA.triple && e1.topoB.triple.edges.length === 7);
+});
+
+test('ui, repair: a law that runs fewer ticks than the general bound is extended to its own last tick, and then says so', () => {
+  const s = createSession();
+  const p = presets.find((x) => x.manifest && x.manifest.lawId === 'scm.e3.growth') || presets.find((x) => /^e3-/.test(x.id));
+  assert.ok(p, 'an E3 preset exists');
+  s.load(p);
+  let guard = 0;
+  let last = null;
+  while (guard++ < 400) {
+    const rec = s.advance([]);
+    if (!rec) break;
+    last = s.head;
+  }
+  assert.equal(last, 200, 'every tick the law allows is reached (it stopped at 192 before)');
+  assert.equal(s.horizon, 200);
+  assert.equal(s.error.code, 'E_PARAM');
+  assert.match(s.error.message, /this run is at the last tick its law allows \(200\)\. .*at most 200 ticks/);
+  assert.equal(s.verify().ok, true);
 });

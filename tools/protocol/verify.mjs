@@ -2,6 +2,35 @@
 // this file is in. It reads; it never writes, commits, fetches or pushes.
 //
 //   node tools/protocol/verify.mjs <protocol id>          exit 0 passed, 2 refused (the name of the refusal is printed)
+// A TOOLS FREEZE (a protocol that covers no law; kute-utility-v0.1 is the case it was made for). Such a protocol
+// has no lab plan and no statistic of a law, and its tools read and write files by design. Its record pins:
+// the protocol text; every file named with --tool (role "tool": the person says by name that this file may use
+// node: modules, import.meta and a computed import); the four gate tools; every file named with --pin; every
+// file a pinned code file imports; and every DATA FILE that a tool, or a code file a tool reaches, names
+// (dataNamedIn below: a whole text in quotes or backticks, with or without a leading "./", that is the
+// repository path of an existing file other than .js/.mjs, outside experiments/reports/ and
+// experiments/ledger/; a name with no folder counts when it holds a "." and is a file at the top of the
+// repository), with the role "pin". So a file read is not refused there; the file that is read is
+// pinned by digest, and check 9 refuses the record by name (pinned-changed) when one byte of it changes.
+// The record holds no plan pin and an empty list of statistics. The role "tool" is refused for a protocol
+// that covers a law (tool-pin-with-law): there the rule "a plan and what it reaches read no file" stands.
+// LIMITS of a tools freeze. THE SCAN IS A READING AID, NOT A SANDBOX. A frozen tool can still read a file that
+// no pin holds, and verify then says "verified" while the tool runs on content that changed. Known ways, none
+// of them seen by the scan; each such file must be named with --pin by the person who freezes:
+//   - a path built from pieces, or held in a template text with ${ };
+//   - every file of a folder, read by listing the folder (readdir, opendir);
+//   - a path that stands inside a pinned data file;
+//   - a path with a space or a backslash in it;
+//   - a path under experiments/reports/ or experiments/ledger/ (left out on purpose: a run writes there);
+//   - a path taken from the environment or the command line;
+//   - a path that leaves the repository at run time (ROOT/../x);
+//   - a file reached only by a computed import (name it with --tool or --pin).
+// A file that is not UTF-8 text is refused ('not-text'), as a pin and wherever the gate reads it: the gate
+// digests text, and bytes that are not text would all read alike. A pin is a file's own path: another letter
+// case, or a path through a link, is refused ('not-own-name'). Line ends are made LF before a digest is taken,
+// so CRLF against LF in a pinned file is not noticed, by design. The lab runner and the spend tool make no pass for such a
+// protocol (guard: no-plan-pass): its own tools ask verify and the door asks for its two grants.
+//
 //   node tools/protocol/verify.mjs <protocol id> --require-signature      as above, and the freeze record must carry a
 //                             signature of a trusted key (<record>.sig; docs/SIGNING.md). Without the flag the record
 //                             is reported as "unsigned" or "signed by <handle>"; the checks below do not change.
@@ -27,6 +56,11 @@
 //                             tools and the record's own `pin` files, and every file of it must be pinned; the fixed
 //                             tools must carry their roles
 //       play-import, computed-import, hidden-read, outside-import     the refusals of closureOf, repeated
+//       tool-pin-with-law     a pin with the role "tool" in the record of a protocol that covers a law
+//       freeze-incomplete     also: a protocol that covers no law whose record has no "tool" pin, and a data
+//                             file a tool names that the record does not pin
+//       not-text              a pinned file, or any file the gate reads, holds bytes that are not UTF-8 text
+//       not-own-name          a pinned path is another letter case of the file's name, or goes through a link
 //       statistic-not-in-text every statistic of the record stands in the protocol text in backticks, for a law of the protocol
 //   11. unpinned-imports      the files left unpinned on purpose (the two grant lists) hold no import
 //   12. data-before-freeze    no commit the freeze commit can reach (every side of every merge) touches a path under
@@ -44,7 +78,8 @@
 // record's statistics are the ones the plan exports is checked by freeze.mjs only.
 
 import { execFileSync } from 'node:child_process';
-import { existsSync, readFileSync, statSync } from 'node:fs';
+import { isUtf8 } from 'node:buffer';
+import { existsSync, readFileSync, realpathSync, statSync } from 'node:fs';
 import { dirname, join, resolve, posix } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
@@ -55,7 +90,7 @@ import { PROTOCOLS } from '../../src/kernel/protocols/index.js';
 export const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
 
 export const FREEZE_SCHEMA = 'scm/protocol-freeze/0.1';
-export const PIN_ROLES = Object.freeze(['protocol', 'plan', 'runner', 'analysis', 'gate', 'pin', 'import']);
+export const PIN_ROLES = Object.freeze(['protocol', 'plan', 'runner', 'analysis', 'gate', 'pin', 'import', 'tool']);
 /** The tools every freeze pins, by role. */
 export const RUNNER = Object.freeze(['tools/lab/runner.mjs']);
 export const ANALYSIS = Object.freeze(['tools/lab/stats.mjs', 'tools/lab/gates.mjs', 'tools/lab/report.mjs']);
@@ -95,13 +130,23 @@ export function git(args) {
 export function gitOk(args) {
   try { git(args); return true; } catch (err) { return false; }
 }
+/**
+ * Bytes as text. Refuses 'not-text' for bytes that are not UTF-8: node reads every such byte as the same
+ * replacement character, so two different files would get one digest and a changed pinned file would pass.
+ */
+export function asText(buf, file) {
+  if (!isUtf8(buf)) refuse('not-text', file + ' holds bytes that are not UTF-8 text; the gate digests text, so a file that is not text is not pinned and not read (keep such data as text, for example JSON or hex)');
+  return buf.toString('utf8');
+}
 /** The text of a file in a commit, or null when the commit does not hold it. */
 export function gitBlob(commit, file) {
+  let buf;
   try {
-    return execFileSync('git', ['show', commit + ':' + file], { cwd: ROOT, encoding: 'utf8', maxBuffer: 256 * 1024 * 1024, windowsHide: true, stdio: ['ignore', 'pipe', 'pipe'] });
+    buf = execFileSync('git', ['show', commit + ':' + file], { cwd: ROOT, maxBuffer: 256 * 1024 * 1024, windowsHide: true, stdio: ['ignore', 'pipe', 'pipe'] });
   } catch (err) {
     return null;
   }
+  return asText(buf, file + ' at commit ' + String(commit).slice(0, 12));
 }
 /** The texts of many files in one commit, by one call of git: file -> text, or null when the commit does not hold it. */
 export function gitBlobs(commit, files) {
@@ -115,7 +160,7 @@ export function gitBlobs(commit, files) {
     at = end + 1;
     if (header[1] !== 'blob') { out.set(file, null); continue; }
     const size = Number(header[2]);
-    out.set(file, buf.subarray(at, at + size).toString('utf8'));
+    out.set(file, asText(buf.subarray(at, at + size), file + ' at commit ' + String(commit).slice(0, 12)));
     at += size + 1;
   }
   return out;
@@ -123,7 +168,20 @@ export function gitBlobs(commit, files) {
 /** The text of a file of the working tree, or null. */
 export function readRepo(file) {
   const p = join(ROOT, file);
-  return existsSync(p) && statSync(p).isFile() ? readFileSync(p, 'utf8') : null;
+  return existsSync(p) && statSync(p).isFile() ? asText(readFileSync(p), file) : null;
+}
+/**
+ * Is this repository path the file's own name? False for a path in another letter case (a file system that
+ * does not tell cases apart would open it) and for a path that goes through a link.
+ */
+export function ownName(file) {
+  try {
+    const base = realpathSync.native(ROOT);
+    const real = realpathSync.native(join(ROOT, file));
+    return real.slice(base.length + 1).replace(/\\/g, '/') === file && real.slice(0, base.length) === base;
+  } catch (err) {
+    return false;
+  }
 }
 export const isAncestor = (a, b) => gitOk(['merge-base', '--is-ancestor', a, b]);
 /**
@@ -197,12 +255,13 @@ export function stripComments(text, mask) {
  * files it reaches read no file, so nothing they use can stay unpinned).
  * @param {string} file repository path
  * @param {string} text its text
+ * @param {boolean} [free] true for a file a tools freeze pins with the role "tool": it is read like one of the eight fixed tools
  * @returns {string[]}
  */
-export function importsOf(file, text) {
+export function importsOf(file, text, free) {
   const kept = stripComments(text);
   const code = stripComments(text, true);          // the same length; patterns are looked for here, paths are read from `kept`
-  const tool = TOOLS.indexOf(file) >= 0;
+  const tool = free === true || TOOLS.indexOf(file) >= 0;
   const found = [];
   for (const m of code.matchAll(/(?<![.\w$])(?:import|export)\s*(?:[\w$*\s,{}]*?)\bfrom\s*['"](\u0001+)['"]/g)) found.push(kept.slice(m.index + m[0].length - 1 - m[1].length, m.index + m[0].length - 1));
   for (const m of code.matchAll(/(?<![.\w$])import\s*['"](\u0001+)['"]/g)) found.push(kept.slice(m.index + m[0].length - 1 - m[1].length, m.index + m[0].length - 1));
@@ -230,24 +289,52 @@ export function importsOf(file, text) {
 }
 
 /**
+ * The data files a tool names: every whole text in '...' or "..." that is the repository path of a file that
+ * exists and is not code (.js, .mjs: code is reached by its imports), not one of the two grant lists, and not
+ * under experiments/reports/ or experiments/ledger/ (what a run writes; verify check 12 is about those).
+ * Comments are taken out first. The text may stand in backticks (with no ${ } in it) and may begin with "./".
+ * A name with no folder in it counts when it has a "." and is a file at the top of the repository.
+ * A path built from pieces is not found: that file is named with --pin. The other ways a tool can reach a
+ * file that this scan does not see are listed in the header under LIMITS.
+ * @returns {string[]} repository paths, in the order they stand
+ */
+export function dataNamedIn(text) {
+  const out = [];
+  for (const m of stripComments(text).matchAll(/(['"`])(?:\.\/)?([A-Za-z0-9_][A-Za-z0-9._-]*(?:\/[A-Za-z0-9_][A-Za-z0-9._-]*)*)\1/g)) {
+    const f = m[2];
+    if (f.indexOf('/') < 0 && f.indexOf('.') < 0) continue;      // one bare word is a word, not a file
+    if (/\.(js|mjs)$/.test(f) || UNPINNED.indexOf(f) >= 0 || /^experiments\/(reports|ledger)\//.test(f) || f.split('/').indexOf('..') >= 0) continue;
+    if (out.indexOf(f) < 0 && readRepo(f) !== null) out.push(f);
+  }
+  return out;
+}
+
+/**
  * Every file a freeze must pin: the given files and everything they import, and so on, read from the
  * working tree. Refuses 'no-such-file', 'play-import' (a file under src/play/: play is never cited, so no
- * plan, runner or analysis may reach it) and the refusals of importsOf.
+ * plan, runner or analysis may reach it) and the refusals of importsOf. A file with the role 'tool' (a tools
+ * freeze, see the header) is read as a fixed tool is, and every data file it names is added with the role 'pin'.
  * @param {Map<string, string>} roots file -> role
  * @returns {Map<string, string>} file -> role ('import' for a file that is only reached)
  */
 export function closureOf(roots) {
   const roles = new Map(roots);
   const queue = [...roles.keys()];
+  const toolsFreeze = [...roles.values()].indexOf('tool') >= 0;
   while (queue.length) {
     const file = queue.shift();
     const text = readRepo(file);
     if (text === null) refuse('no-such-file', file + ' does not exist');
+    if (!ownName(file)) refuse('not-own-name', file + ' is not the file\'s own name: it is written in another letter case, or it goes through a link. A pin names a file by its own path');
     if (file.startsWith('src/play/')) refuse('play-import', file + ' is play; nothing made in play is cited, so a protocol that reaches it is not frozen');
     if (!/\.(js|mjs)$/.test(file)) continue;
-    for (const target of importsOf(file, text)) {
+    const free = roles.get(file) === 'tool';
+    for (const target of importsOf(file, text, free)) {
       if (!roles.has(target)) { roles.set(target, 'import'); queue.push(target); }
     }
+    // In a tools freeze the data names of every code file are read, not only those of the files named with
+    // --tool: a path constant held in a module that a tool imports is found too.
+    if (toolsFreeze) for (const data of dataNamedIn(text)) if (!roles.has(data)) { roles.set(data, 'pin'); queue.push(data); }
   }
   return roles;
 }
@@ -280,9 +367,12 @@ export function checkRecord(record, id) {
     if (seen.has(p.file)) bad(p.file + ' is pinned twice');
     seen.add(p.file);
   }
-  for (const role of ['protocol', 'plan']) if (record.pins.filter((p) => p.role === role).length !== 1) bad('exactly one pin has the role ' + role);
+  // A record with a pin of the role "tool" is a tools freeze (a protocol that covers no law): no plan, no statistic.
+  const tools = record.pins.some((p) => p.role === 'tool');
+  if (record.pins.filter((p) => p.role === 'protocol').length !== 1) bad('exactly one pin has the role protocol');
+  if (record.pins.filter((p) => p.role === 'plan').length !== (tools ? 0 : 1)) bad(tools ? 'a record with a pin of the role tool holds no plan' : 'exactly one pin has the role plan');
   if (!Array.isArray(record.unpinned) || record.unpinned.some((f) => UNPINNED.indexOf(f) < 0 || seen.has(f))) bad('unpinned may hold only ' + UNPINNED.join(' and ') + ', and no pinned file');
-  if (!Array.isArray(record.statistics) || record.statistics.length === 0) bad('statistics must name at least one statistic');
+  if (!Array.isArray(record.statistics) || (record.statistics.length === 0) !== tools) bad(tools ? 'a record with a pin of the role tool names no statistic' : 'statistics must name at least one statistic');
   for (const s of record.statistics) {
     if (!s || Object.keys(s).sort().join(',') !== 'law,statistic' || typeof s.law !== 'string' || typeof s.statistic !== 'string') bad('a statistic holds exactly law and statistic');
   }
@@ -361,12 +451,15 @@ function checkAll(id) {
   const pinned = new Map(record.pins.map((p) => [p.file, p.role]));                                    // 10
   const incomplete = (m) => refuse('freeze-incomplete', 'the freeze record of ' + id + ' does not pin what a freeze pins: ' + m);
   if (pinned.get(proto.file) !== 'protocol') incomplete(proto.file + ' is not pinned as the protocol text');
-  for (const [files, role] of [[RUNNER, 'runner'], [ANALYSIS, 'analysis'], [GATE, 'gate']]) {
+  const tools = record.pins.some((p) => p.role === 'tool');
+  if (tools && proto.laws.length > 0) refuse('tool-pin-with-law', 'the freeze record of ' + id + ' holds a pin with the role "tool", and ' + id + ' covers a law: its plan and what the plan reaches read no file');
+  if (!tools && proto.laws.length === 0) incomplete(id + ' covers no law, so its record is a tools freeze, and no file is pinned with the role tool');
+  for (const [files, role] of tools ? [[GATE, 'gate']] : [[RUNNER, 'runner'], [ANALYSIS, 'analysis'], [GATE, 'gate']]) {
     for (const f of files) if (pinned.get(f) !== role) incomplete(f + ' is not pinned with the role ' + role);
   }
   const roots = new Map(record.pins.filter((p) => p.role !== 'import').map((p) => [p.file, p.role]));
   for (const file of closureOf(roots).keys()) {
-    if (!pinned.has(file) && record.unpinned.indexOf(file) < 0) incomplete(file + ' is imported and not pinned');
+    if (!pinned.has(file) && record.unpinned.indexOf(file) < 0) incomplete(file + (/\.(js|mjs)$/.test(file) ? ' is imported and not pinned' : ' is named as data by a tool and not pinned'));
   }
   for (const s of record.statistics) {
     if (!proto.laws.some((l) => l.id === s.law) || protocolText.indexOf('`' + s.statistic + '`') < 0) refuse('statistic-not-in-text', 'the protocol text of ' + id + ' does not name `' + s.statistic.slice(0, 80) + '` for ' + s.law.slice(0, 80));

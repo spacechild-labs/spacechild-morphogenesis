@@ -35,7 +35,7 @@ export function readRepo(file) {
 /**
  * The git questions, asked of the repository in `root`. A test hands in a throwaway repository; the tools use GIT.
  * @param {string} root a folder inside a git work tree
- * @returns {{head, dirtyFiles, isAncestor, gitBlob, upstream, unpushed}}
+ * @returns {{head, dirtyFiles, isAncestor, gitBlob, parents, filesAt, upstream, unpushed}}
  */
 export function gitAt(root) {
   const opt = { cwd: root, encoding: 'utf8', maxBuffer: 256 * 1024 * 1024, windowsHide: true, stdio: ['ignore', 'pipe', 'pipe'], env: Object.assign({}, process.env, { GIT_TERMINAL_PROMPT: '0' }) };
@@ -60,6 +60,14 @@ export function gitAt(root) {
     isAncestor: (a, b) => ok(['merge-base', '--is-ancestor', String(a), String(b)]),
     /** The text of a file in a commit, or null when the commit does not hold it. */
     gitBlob(commit, file) { try { return git(['show', commit + ':' + file]); } catch (err) { return null; } },
+    /** The full ids of the parents of a commit: [] for a commit with none, null when git cannot say. */
+    parents(commit) {
+      try { return git(['rev-list', '--parents', '-n', '1', String(commit)]).trim().split(/\s+/).slice(1); } catch (err) { return null; }
+    },
+    /** The paths of every file a commit holds under a folder: [] when it holds none, null when git cannot say. */
+    filesAt(commit, folder) {
+      try { return lines(git(['ls-tree', '-r', '--name-only', String(commit), '--', folder])); } catch (err) { return null; }
+    },
     /** The remote branch of the current branch, as 'origin/main', or null when the branch has none. */
     upstream() {
       try { return git(['rev-parse', '--symbolic-full-name', '@{u}']).trim().replace(/^refs\/remotes\//, '') || null; } catch (err) { return null; }

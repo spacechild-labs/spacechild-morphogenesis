@@ -12,8 +12,9 @@
 //!   4. unknown law or law version                                                E_UNKNOWN_LAW
 //!      numericMode or featureSchema not the law's                                E_MANIFEST
 //!   5. bad seed, maxTicks outside 0..10000, bad or misplaced dt                  E_PARAM
-//!      a held-out seed, for a law that is not bit-exact                          E_HELD_OUT_SEED
-//!      a round-two training seed, for a law that is not bit-exact                E_SEED_NOT_RELEASED
+//!      a held-out seed of a protocol that covers or reserves the law             E_HELD_OUT_SEED
+//!      an unspent training seed of such a protocol                               E_SEED_NOT_RELEASED
+//!      (the JavaScript door refuses the seeds of the later protocols before step 1)
 //!   6. topology parameters (E_PARAM), then the declared topologyDigest           E_DIGEST_MISMATCH
 //!   7. the law's own parameters                                                  E_PARAM
 //!   8. inputs (E_INPUT, E_INPUT_SIZE, E_NON_FINITE), then the declared inputDigest  E_DIGEST_MISMATCH
@@ -330,13 +331,11 @@ pub fn check_with_law<L: LawSpec>(law: &L, manifest: &Value, inputs: Option<&Val
         return fail(code::PARAM, "seed must be 8 lower-case hex digits");
     }
     let exact = law.numeric_mode() == "bit-exact";
-    // The twenty held-out seeds and the twenty round-two training seeds are not run here, through
-    // any door, whatever digest the manifest carries. No grant is read: there is no way to release
-    // one in this core. The exact law is exhaustive and has no held-out split.
-    if !exact {
-        if let Some((refusal, words)) = reserved_seed_refusal(seed) {
-            return fail(refusal, words);
-        }
+    // A seed a protocol reserves for this law is not run here, through any door, whatever digest the
+    // manifest carries. No grant is read: there is no way to release one in this core. For the exact
+    // law that is the corpus seeds of kute-utility-v0.1; it has no held-out split of its own.
+    if let Some((refusal, words)) = reserved_seed_refusal(law.id(), seed) {
+        return fail(refusal, words);
     }
     let max_ticks = manifest.get("maxTicks").and_then(Value::as_f64).unwrap_or(f64::NAN);
     if !(max_ticks.fract() == 0.0 && (0.0..=MAX_TICKS).contains(&max_ticks)) {

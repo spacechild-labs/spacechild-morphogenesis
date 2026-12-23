@@ -1,0 +1,265 @@
+{
+ "arms": {
+  "direct": {
+   "cells": {
+    "line3/f0": {
+     "answers": "sha256:fda2442242fda17d1d654a8331256e318c0c3854c79d76c79224ce9aca0fb826",
+     "recovered": 0,
+     "total": 112
+    },
+    "line3/f1": {
+     "answers": "sha256:da2e580c1e2fabd923e24de237de444058efc2f70a760dd9c6016383915736f6",
+     "recovered": 0,
+     "total": 448
+    },
+    "none/f0": {
+     "answers": "sha256:9f9f5111f7b27a781f1f1ddde5ebc2dd2b796bfc7365c9c28b548e564176929f",
+     "recovered": 16,
+     "total": 16
+    },
+    "none/f1": {
+     "answers": "sha256:1d26bd3379d46b8855cd9c75b32916e88463191b445931c7f7754c82da1d58a9",
+     "recovered": 48,
+     "total": 112
+    },
+    "r1/f0": {
+     "answers": "sha256:7c0ceed3c845e16af4aa771eeeabedcba5af1f40b3a5528b7903f5ad0104861e",
+     "recovered": 48,
+     "total": 112
+    },
+    "r1/f1": {
+     "answers": "sha256:05bf2496b71fd4f5b79c718f8619d318bb4bbdaf237b0ac9399cebad6be4ea52",
+     "recovered": 96,
+     "total": 672
+    },
+    "r2/f0": {
+     "answers": "sha256:5f1c36b463ce742f68e2b09c716e631ce6af7157373db19e6f3fd6b9e85b70cf",
+     "recovered": 48,
+     "total": 336
+    },
+    "r2/f1": {
+     "answers": "sha256:c2bffbb66815e4b311d2cd81660c754dda776f728b7463ad476eca30591431a5",
+     "recovered": 48,
+     "total": 1680
+    },
+    "r3/f0": {
+     "answers": "sha256:dc201084326259e991ce334c537d311e1baf94e0a817557d013e12f1230af8ca",
+     "recovered": 16,
+     "total": 560
+    },
+    "r3/f1": {
+     "answers": "sha256:f69d5d12b93133199f26ad55aca5e27481d87bdf33eaee910824b9ba0677ea5d",
+     "recovered": 0,
+     "total": 2240
+    }
+   },
+   "codebook": [
+    "0000000",
+    "0001000",
+    "0010000",
+    "0011000",
+    "0100000",
+    "0101000",
+    "0110000",
+    "0111000",
+    "1000000",
+    "1001000",
+    "1010000",
+    "1011000",
+    "1100000",
+    "1101000",
+    "1110000",
+    "1111000"
+   ],
+   "minDistance": 1
+  },
+  "hamming": {
+   "cells": {
+    "line3/f0": {
+     "answers": "sha256:fda2442242fda17d1d654a8331256e318c0c3854c79d76c79224ce9aca0fb826",
+     "recovered": 0,
+     "total": 112
+    },
+    "line3/f1": {
+     "answers": "sha256:da2e580c1e2fabd923e24de237de444058efc2f70a760dd9c6016383915736f6",
+     "recovered": 0,
+     "total": 448
+    },
+    "none/f0": {
+     "answers": "sha256:9f9f5111f7b27a781f1f1ddde5ebc2dd2b796bfc7365c9c28b548e564176929f",
+     "recovered": 16,
+     "total": 16
+    },
+    "none/f1": {
+     "answers": "sha256:f5d963777207b1d550a999a2bec24e00905a71358ecaa8c1d11a28c999816708",
+     "recovered": 112,
+     "total": 112
+    },
+    "r1/f0": {
+     "answers": "sha256:f5d963777207b1d550a999a2bec24e00905a71358ecaa8c1d11a28c999816708",
+     "recovered": 112,
+     "total": 112
+    },
+    "r1/f1": {
+     "answers": "sha256:a42f55289081e718d2e27f621b51e7bdac69bd65a58693cfebaf3126f2f34b0f",
+     "recovered": 0,
+     "total": 672
+    },
+    "r2/f0": {
+     "answers": "sha256:d421a89af447197e80f100701ed6d117929daeb040e3f5832dcce0b7462221a9",
+     "recovered": 336,
+     "total": 336
+    },
+    "r2/f1": {
+     "answers": "sha256:a56a3d9aa9e67feb858231fa116ed45cf94fe229b33e13b459ba400f7a3d7d02",
+     "recovered": 0,
+     "total": 1680
+    },
+    "r3/f0": {
+     "answers": "sha256:6706983a73f91a319c366f7491bf4b4dcc2d31e21bbfb1c6111286d8f57b51a6",
+     "recovered": 448,
+     "total": 560
+    },
+    "r3/f1": {
+     "answers": "sha256:14bedadc888eaa3dec1bec220a00e1de680246702eda4051eef91aa30a8c002f",
+     "recovered": 0,
+     "total": 2240
+    }
+   },
+   "codebook": [
+    "0000000",
+    "0001111",
+    "0010110",
+    "0011001",
+    "0100101",
+    "0101010",
+    "0110011",
+    "0111100",
+    "1000011",
+    "1001100",
+    "1010101",
+    "1011010",
+    "1100110",
+    "1101001",
+    "1110000",
+    "1111111"
+   ],
+   "minDistance": 3
+  },
+  "repetition": {
+   "cells": {
+    "line3/f0": {
+     "answers": "sha256:a871efaa8837ceb7c3e1613d61057565b99331cd18cda55e3cf51d07e6cf47bc",
+     "recovered": 64,
+     "total": 112
+    },
+    "line3/f1": {
+     "answers": "sha256:a3da1cce2d6e5f2c8717021a66f76c6a65417350089302656750bfef39507f39",
+     "recovered": 0,
+     "total": 448
+    },
+    "none/f0": {
+     "answers": "sha256:9f9f5111f7b27a781f1f1ddde5ebc2dd2b796bfc7365c9c28b548e564176929f",
+     "recovered": 16,
+     "total": 16
+    },
+    "none/f1": {
+     "answers": "sha256:bf33e3cb99040a14299ae68cbdba0b9fd6c7734c3a32a54f1962f4f1374f6a2c",
+     "recovered": 0,
+     "total": 112
+    },
+    "r1/f0": {
+     "answers": "sha256:9d7c86b91f8ca21ed8b699f92eac43d9903c761f4e911eaa1046fb93f0243655",
+     "recovered": 96,
+     "total": 112
+    },
+    "r1/f1": {
+     "answers": "sha256:1a7e40d0591e78125124242c349f984d2a218d3b02eb4f3df337dbff85643b9d",
+     "recovered": 0,
+     "total": 672
+    },
+    "r2/f0": {
+     "answers": "sha256:d75640d56c3e884445b9b4edc0792e722a5ffdc8d30982fca5f998abb3902ac0",
+     "recovered": 192,
+     "total": 336
+    },
+    "r2/f1": {
+     "answers": "sha256:6d912b46c8c3f215ce21b4f07765ae1a1f135661569a668b9187f93c5b6b05d9",
+     "recovered": 0,
+     "total": 1680
+    },
+    "r3/f0": {
+     "answers": "sha256:0413b09bd81c78df966d127788b82ffcdd7f7b19e380a5dd2f4aa5173c5b08d6",
+     "recovered": 128,
+     "total": 560
+    },
+    "r3/f1": {
+     "answers": "sha256:f7682a55edb84c0110a9dec95ab0ab8154217ce76a99694d0e7fcb8fdda6913f",
+     "recovered": 0,
+     "total": 2240
+    }
+   },
+   "codebook": [
+    "0000000",
+    "0001000",
+    "0010001",
+    "0011001",
+    "0100010",
+    "0101010",
+    "0110011",
+    "0111011",
+    "1000100",
+    "1001100",
+    "1010101",
+    "1011101",
+    "1100110",
+    "1101110",
+    "1110111",
+    "1111111"
+   ],
+   "minDistance": 1
+  }
+ },
+ "generator": "tools/oracle/e4_ref.py",
+ "generatorDigest": "sha256:2eb7fea23b981ce2d36b91fbf06dd096a06aada232fb331f8f0eaecaeee70c91",
+ "hammingWeight3WordsAreTheLines": true,
+ "lines": [
+  [
+   1,
+   2,
+   3
+  ],
+  [
+   1,
+   4,
+   5
+  ],
+  [
+   1,
+   6,
+   7
+  ],
+  [
+   2,
+   4,
+   6
+  ],
+  [
+   2,
+   5,
+   7
+  ],
+  [
+   3,
+   4,
+   7
+  ],
+  [
+   3,
+   5,
+   6
+  ]
+ ],
+ "order": "arms direct, repetition, hamming; cells in the order of the keys; messages 0 to 15; masks in lexicographic order of the erased sites (line3: the lines in order); flipped site rising",
+ "schema": "scm/oracle/e4-codes/0.1"
+}

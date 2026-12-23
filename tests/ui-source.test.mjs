@@ -36,6 +36,7 @@ test('ui source: only the imports the contract allows', () => {
     /^\.\.\/projection\.js$/,
     /^\.\.\/overlay\/(schema|compile)\.js$/, // artist overlays: the pane hands them a layout and the finished witness, never a run
     /^\.\.\/play\/(catalog|seeds|play|notebook)\.js$/, // play mode: its own laws, seeds and notebook lines
+    /^\.\.\/surface\/(verbs|hosts)\.js$/, // the shared surface: the Compose and Candidates panes act through its verbs only
   ];
   for (const rel of uiFiles) {
     const text = read(rel);
@@ -122,4 +123,10 @@ test('ui source: play is one pane behind a marked switch, and holds no protocol,
   assert.match(app, /id: 'mode-play', 'aria-pressed': 'false'/);
   assert.match(app, /if \(app\.mode === 'play'\) return;/, 'the keys of the studio are off in play');
   assert.match(app, /for \(const part of studioParts\) part\.hidden = playing;/);
+});
+
+test('ui source, repair: the feature list keeps a least width for its labels and lets a long value wrap', () => {
+  const css = readFileSync(new URL('../styles/main.css', import.meta.url), 'utf8');
+  assert.match(css, /\.desc \{ display: grid; grid-template-columns: minmax\(9rem, max-content\) minmax\(0, 1fr\);/);
+  assert.match(css, /\.desc dd \{[^}]*overflow-wrap: anywhere;/);
 });

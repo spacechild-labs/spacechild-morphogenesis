@@ -1,0 +1,13 @@
+[package]
+name = "scm-wasm"
+description = "The continuous laws E1 and E2 of the Rust core as a small WebAssembly module: validate, init, step, serialise. No imports. Standard library only."
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+scm-model = { path = "../scm-model" }
+scm-kernel = { path = "../scm-kernel" }

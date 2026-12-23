@@ -32,7 +32,7 @@ import {
   PROTOCOL, LAWS, TRAIN_SEEDS, HELD_OUT_SEEDS, DEV_SEEDS, CONTROL_SEEDS, CONTROL_NAMES, E1_GRID, E1_BITS_GRID, E2_GRID, STEPPER_TICKS, BOOTSTRAP, LEVELS,
   MIN_SEEDS_PER_CELL, MIN_E1_PRIMARY_CELLS, MAX_BAD_FRACTION, QUARTER_PI, unitSpecs, manifestOf, bitsOf, releaseFor,
 } from '../tools/round2/plan.mjs';
-import { KERNEL_PINNED, TOOL_PINNED, PINNED, RELEASE_FILE, LINE_SCHEMA, STEPS, refuseSeed, stepRun, countingFloor, experimentOf, passLines, recompute, sampleOf, gitChecks, records } from '../tools/round2/run.mjs';
+import { KERNEL_PINNED, TOOL_PINNED, PINNED, RELEASE_FILE, LINE_SCHEMA, STEPS, refuseSeed, stepRun, countingFloor, experimentOf, passLines, recompute, sampleOf, gitChecks, passChecks, dataFolder, tallyGroup, energyRose, records } from '../tools/round2/run.mjs';
 import { ANALYSIS_SCHEMA, LIMIT, analyzeResults, stepAgreement, confirmation, checkLines, checkRecords, sealedTraining, reportOf, matchedControls } from '../tools/round2/analyze.mjs';
 import { validate, manifestFor } from '../tools/round2/laws.mjs';
 import * as ownStats from '../tools/round2/stats.mjs';
@@ -286,6 +286,100 @@ test('runner: the git checks of section 14, with stand-in git functions and gran
     assert.equal(refusalOf(() => gitChecks(split, grant, git({ unpushed: () => null }))), 'not-pushed', 'git cannot say: fail closed');
   }
   assert.equal(refusalOf(() => gitChecks('held-out', held, git({ upstream: () => null, gitBlob: () => null }))), 'no-upstream', 'the push is asked before the sealed files');
+});
+
+test('runner: a pass is made from the commit of its grant, and once (readings 13 and 12), with stand-in git functions', () => {
+  const HEAD = 'a'.repeat(40);
+  const PARENT = 'b'.repeat(40);
+  const OTHER = 'c'.repeat(40);
+  const git = (over) => Object.assign({ parents: () => [PARENT], gitBlob: (c, f) => (f !== RELEASE_FILE ? null : c === HEAD ? 'the grant\n' : 'no grant\n'), filesAt: () => ['experiments/reports/e1-e2-v0.1-train/e1.jsonl', 'experiments/reports/e1-e2-v0.1-train.md'] }, over);
+  for (const split of ['train', 'held-out']) {
+    assert.equal(refusalOf(() => passChecks(split, HEAD, git())), 'no-refusal', 'the commit changes the release file and holds round-one data only');
+    // reading 13: the commit this runs from is the one that adds the grant
+    assert.equal(refusalOf(() => passChecks(split, HEAD, git({ gitBlob: () => 'the grant\n' }))), 'not-grant-commit', 'a later commit: the release file is as in its parent');
+    assert.equal(refusalOf(() => passChecks(split, HEAD, git({ parents: () => [PARENT, OTHER], gitBlob: (c) => (c === PARENT ? 'no grant\n' : 'the grant\n') }))), 'not-grant-commit', 'a merge that takes the grant from one side does not add it');
+    assert.equal(refusalOf(() => passChecks(split, HEAD, git({ parents: () => [] }))), 'not-grant-commit', 'a commit with no parent');
+    assert.equal(refusalOf(() => passChecks(split, HEAD, git({ parents: () => null }))), 'not-grant-commit', 'git cannot say: fail closed');
+    assert.equal(refusalOf(() => passChecks(split, HEAD, git({ gitBlob: () => null }))), 'not-grant-commit', 'no release file in the commit');
+    // reading 12: one pass
+    assert.equal(refusalOf(() => passChecks(split, HEAD, git({ filesAt: () => [dataFolder(split) + '/e1a-0of1.jsonl'] }))), 'pass-exists');
+    assert.equal(refusalOf(() => passChecks(split, HEAD, git({ filesAt: () => ['experiments/reports/x/' + PROTOCOL.id + '/' + split + '/data.jsonl'] }))), 'pass-exists', 'another folder that names the protocol and the split');
+    assert.equal(refusalOf(() => passChecks(split, HEAD, git({ filesAt: () => null }))), 'pass-exists', 'git cannot say: fail closed');
+    assert.equal(refusalOf(() => passChecks(split, HEAD, git({ filesAt: () => [dataFolder(split) + '/report.md', dataFolder(split) + '/analysis.json'] }))), 'no-refusal', 'only data lines are the record of a pass');
+  }
+  assert.equal(refusalOf(() => passChecks('held-out', HEAD, git({ filesAt: () => [dataFolder('train') + '/e1a-0of1.jsonl', dataFolder('train') + '/analysis.json'] }))), 'no-refusal', 'the sealed training data does not stop the held-out pass');
+  assert.equal(refusalOf(() => passChecks('train', HEAD, git({ filesAt: () => [dataFolder('held-out') + '/e2-0of1.jsonl'] }))), 'no-refusal');
+  assert.deepEqual([dataFolder('train'), dataFolder('held-out')], ['experiments/reports/e1-e2-v0.2-train', 'experiments/reports/e1-e2-v0.2-held-out']);
+});
+
+test('part B: an energy rise is counted for every run, whatever its status, by the rule of part A (N2: "any E1 run")', () => {
+  const m = (o) => Object.assign({ monotonicityViolations: 0, energyMaxIncrease: 1e-15, settlingTick: 300, finalSignPattern: 'ppppppp' }, o);
+  assert.deepEqual([energyRose(m({})), energyRose(m({ monotonicityViolations: 1 })), energyRose(m({ energyMaxIncrease: 2e-9 })), energyRose(m({ energyMaxIncrease: 1e-9 })), energyRose(m({ energyMaxIncrease: null }))], [false, true, true, false, false]);
+  // made-up runs of patterns 0, 8, 127 and 5: no seed, no law
+  const runs = new Map([
+    [0, { status: 'complete', metrics: m({ finalSignPattern: 'mmmmmmm' }) }],                                    // kept, checked
+    [8, { status: 'complete', metrics: m({ energyMaxIncrease: 3e-9, finalSignPattern: 'mmmpmmm' }) }],           // a rise; fails the stepper check
+    [127, { status: 'invalid', metrics: m({ monotonicityViolations: 2, energyMaxIncrease: 0.5, settlingTick: null, finalSignPattern: null }) }],   // invalid AND a rise
+    [5, { status: 'complete', metrics: m({ settlingTick: null, finalSignPattern: 'pmpmmmz' }) }],                // not settled; 6 of 7 sites
+  ]);
+  const asked = [];
+  const t = tallyGroup([0, 8, 127, 5], (p) => runs.get(p), (p) => { asked.push(p); return p !== 8; });
+  assert.deepEqual(asked, [0, 8], 'the stepper check is asked for every eighth pattern number of a complete run');
+  assert.deepEqual([t.runs, t.invalid, t.checked, t.checkFailed, t.counted], [4, 1, 2, 1, 2]);
+  assert.equal(t.energyRises, 2, 'the rise of the invalid run is counted, and so is the rise of the run that failed its stepper check');
+  assert.equal(t.maxEnergyIncrease, 0.5, 'the largest rise is taken over every run');
+  assert.deepEqual([t.notSettled, t.patternsKept, t.distinctFinals], [1, 1, 2]);
+  assert.equal(t.retention, (1 + 6 / 7) / 2);
+  // and the analysis fails N2 on it
+  const group = (condition, seed, over) => Object.assign({ part: 'e1b', i: 0, cell: 'b0.1-g0.6', beta: 0.1, gamma: 0.6, condition, seed, runs: 128, invalid: 0, checked: 16, checkFailed: 0, counted: 128, energyRises: 0, maxEnergyIncrease: 1e-15, notSettled: 0, retention: 1, patternsKept: 128, distinctFinals: 128 }, over);
+  const groups = ['fano', ...CONTROL_NAMES].flatMap((c) => SYN.map((s) => group(c, s, c === 'fano' && s === 'syn03' ? { energyRises: 1, invalid: 1, counted: 127 } : {})));
+  const a = analyzeResults(groups.map((g, i) => Object.assign(g, { i })), { split: 'dev', seeds: SYN });
+  assert.deepEqual([a.e1.numerics.N2.partB, a.e1.numerics.N2.failed], [1, true]);
+});
+
+test('part B table: each of the eight controls is tabled, per gamma (section 10.3, reading 17), on made-up groups', () => {
+  const groups = [];
+  for (const gamma of [0.3, 0.6]) for (const [c, condition] of ['fano', ...CONTROL_NAMES].entries()) for (const [k, seed] of SYN.entries()) {
+    // syn20 has no value for control 3 at gamma 0.6: that seed is left out of the row, for every condition
+    const empty = gamma === 0.6 && c === 3 && k === 19;
+    groups.push({ part: 'e1b', i: groups.length, cell: 'b0.1-g' + gamma, beta: 0.1, gamma, condition, seed, runs: 128, invalid: empty ? 128 : 0, checked: 16, checkFailed: 0, counted: empty ? 0 : 128, energyRises: 0, maxEnergyIncrease: 1e-15,
+      notSettled: empty ? null : 0, retention: empty ? null : (c === 0 ? 0.9 : 0.5 + c / 100) + (k === 19 ? 0.05 : 0), patternsKept: empty ? null : 100 - c, distinctFinals: empty ? null : 128 - c });
+  }
+  const a = analyzeResults(groups, { split: 'dev', seeds: SYN });
+  const row = (name, gamma) => a.e1.partB.find((b) => b.name === name && b.gamma === gamma);
+  const kept = row('patternsKept', 0.3);
+  assert.deepEqual(kept.perControl, CONTROL_NAMES.map((condition, k) => ({ condition, mean: 100 - (k + 1) })));
+  assert.deepEqual([kept.n, kept.fano, kept.controls], [20, 100, 95.5]);
+  assert.ok(Math.abs(ownStats.mean(kept.perControl.map((c) => c.mean)) - kept.controls) < 1e-12, 'the mean of the eight rows is the column the difference is taken against');
+  const ret = row('retention', 0.6);
+  assert.equal(ret.n, 19, 'a seed without all nine values is left out');
+  assert.ok(Math.abs(ret.perControl[4].mean - 0.55) < 1e-12 && Math.abs(ret.fano - 0.9) < 1e-12, 'each condition is the mean over the 19 seeds counted (syn20 would have raised it)');
+  const report = reportOf(a, { lines: 1, dataDigest: 'sha256:' + '0'.repeat(64), commits: [], pinned: PINNED.length, release: 'sha256:' + '1'.repeat(64) });
+  assert.ok(report.includes('| Measure | gamma | Seeds | Seven lines | ' + CONTROL_NAMES.join(' | ') + ' |'), 'one column for each of the eight controls');
+  assert.ok(report.includes('| patternsKept | 0.3 | 20 | 100.0000 | 99.0000 | 98.0000 | 97.0000 | 96.0000 | 95.0000 | 94.0000 | 93.0000 | 92.0000 |'));
+  assert.equal(report.split('\n').filter((l) => /^\| (retention|patternsKept|distinctFinals|notSettled) \| 0\.[36] \| \d+ \| /.test(l)).length, 8, 'four measures at two strengths');
+});
+
+test('handedness: the 15-seed rule of section 10 is applied to C and Z, each cell with its own count (reading 3), on made-up rows', () => {
+  const chiral = ({ delta, condition }) => (condition === 'fano' ? { chirality: delta === 'dplus' ? 1 : delta === 'dminus' ? -1 : 0.25 } : {});
+  // in one cell six seeds have no chirality at +PI/4 on the seven lines: 14 usable seeds for C there, 20 for Z
+  const few = analyse(e2Rows((x) => Object.assign(chiral(x), x.pair === 'k0.1-t0.3' && x.delta === 'dplus' && x.c === 0 && x.k < 6 ? { chirality: null } : x.pair === 'k0.1-t0.3' && x.c === 0 && x.delta === 'dminus' ? { chirality: -5 } : {})));
+  const C = few.e2.handedness.C;
+  const Z = few.e2.handedness.Z;
+  assert.deepEqual(C.table.find((t) => t.cell === 'k0.1-t0.3'), { cell: 'k0.1-t0.3', usable: 14, evaluable: false });
+  assert.deepEqual([C.steps.dt.cellsUsed, C.steps.dt.cells, C.steps.dt.n, C.steps.dt.mean], [8, 9, 20, 2], 'the cell is left out for every seed: its 14 differences of 6 do not enter');
+  assert.deepEqual([Z.steps.dt.cellsUsed, Z.steps.dt.cells, Z.steps.dt.n, Z.steps.dt.mean], [9, 9, 20, 0.25]);
+  assert.ok(Z.table.every((t) => t.usable === 20 && t.evaluable));
+  const report = reportOf(few, { lines: 1, dataDigest: 'sha256:' + '0'.repeat(64), commits: [], pinned: PINNED.length, release: 'sha256:' + '1'.repeat(64) });
+  assert.match(report, /Usable seeds per cell at dt: k0-t0\.1 20, .*k0\.1-t0\.3 14 \(left out\), /);
+  assert.match(report, /\*\*C\*\*\n\n\| Step \| Seeds \| Cells used \|[^\n]*\n[^\n]*\n\| dt \| 20 \| 8 of 9 \|/);
+  // fourteen seeds in every cell: C and Z are not evaluable, and are classed nowhere (not printed as a null result)
+  const none = analyse(e2Rows((x) => Object.assign(chiral(x), x.c === 0 && x.k < 6 ? { chirality: null } : {})));
+  assert.deepEqual([none.e2.handedness.C.steps.dt.verdict, none.e2.handedness.C.steps.dt.cellsUsed, none.e2.handedness.Z.steps.dt.verdict], ['not evaluable', 0, 'not evaluable']);
+  assert.equal(none.notClassed.filter((s) => s.startsWith('Handedness C: not evaluable') || s.startsWith('Handedness Z: not evaluable')).length, 2);
+  for (const key of Object.keys(none.lists)) assert.ok(!none.lists[key].some((s) => s.includes('Handedness')), key);
+  // before this rule the 14 seeds would have given an interval that excludes 0
+  assert.equal(none.e2.handedness.C.table.every((t) => t.usable === 14 && !t.evaluable), true);
 });
 
 test('analysis: the records of the lines are held to the committed files (section 12, P3), with stand-in git functions', () => {

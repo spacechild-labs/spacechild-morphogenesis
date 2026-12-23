@@ -1,6 +1,7 @@
 //! The project's own pseudo-random generator, as docs/FOLD.md ("The shuffled control") states it.
-//! All arithmetic is on unsigned 32-bit whole numbers, wrapping. The only use in the exact part is
-//! drawing a shuffled control topology.
+//! All arithmetic is on unsigned 32-bit whole numbers, wrapping. The exact part uses it to draw a
+//! shuffled control topology; the continuous laws draw their weights, starts and frequencies from it
+//! (docs/LAWS.md, sections 3 and 6).
 
 /// FNV-1a hash of a text to a u32, over its UTF-16 code units.
 pub fn hash_string(s: &str) -> u32 {
@@ -70,6 +71,10 @@ impl Rng {
     /// A double in [0, 1).
     pub fn next(&mut self) -> f64 {
         self.uint32() as f64 / 4294967296.0
+    }
+    /// `lo + (hi - lo) * next()`: the difference, the product, the sum, in that order.
+    pub fn range(&mut self, lo: f64, hi: f64) -> f64 {
+        lo + (hi - lo) * self.next()
     }
     /// A whole number in 0..n-1: the whole part of next() * n, in double precision.
     pub fn int(&mut self, n: u32) -> u32 {

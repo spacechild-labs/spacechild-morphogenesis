@@ -16,12 +16,12 @@
 //
 // WHO MAY WRITE WHAT. propose, revise and counterexample need no role: a person or an agent may write them.
 // The four other kinds need the handle of a curator listed in config/curators.json. This file checks the
-// handle; it cannot see who typed it. The review tool of tools/registry is the one writer of those kinds, and a line
+// handle; it cannot see who typed it. The review tool of the registry is the one writer of those kinds, and a line
 // without a signature of a trusted key is shown everywhere as "unsigned, not final".
 //
 // LIMITS. The chain shows an edit, a removal or a reorder of any line but the last; the last line is held by
 // git and by a signed ARTIFACTS.json that records the head (docs/SIGNING.md). parseLog checks the chain and the
-// order of acts; it does not make the runs again (tools/registry/verify.mjs does).
+// order of acts; it does not make the runs again (the verify tool of the registry does).
 
 import { ScmError } from '../kernel/errors.js';
 import { canonicalJson, digestText, isDigest } from '../kernel/digest.js';

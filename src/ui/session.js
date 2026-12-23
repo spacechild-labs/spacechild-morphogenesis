@@ -533,20 +533,41 @@ export function createSession() {
         this.error = { code: exp.code, message: exp.message };
         return false;
       }
-      const more = Math.min(LIMITS.MAX_TICKS, Math.max(tick * 2, tick + 16));
+      const wanted = Math.min(LIMITS.MAX_TICKS, Math.max(tick * 2, tick + 16));
       const inputs = inputsOf(exp.value.inputs);
-      const made = attempt(() => {
+      const make = (ticks) => attempt(() => {
         const partial = partialOf(exp.value.manifest);
-        partial.maxTicks = more;
+        partial.maxTicks = ticks;
         return makeManifest(partial, inputs);
       });
+      let more = wanted;
+      let made = make(more);
+      if (!made.ok && made.code === 'E_PARAM') {
+        // A law may run fewer ticks than the general bound (E3 stops at 200) and says so by refusing. The
+        // longest horizon it takes is looked for between the present one and the one asked for.
+        const refusal = made;
+        let lo = this.sim.manifest.maxTicks;
+        let hi = more;
+        let best = null;
+        while (hi - lo > 1) {
+          const mid = Math.floor((lo + hi) / 2);
+          const tried = make(mid);
+          if (tried.ok) { lo = mid; best = tried; } else { hi = mid; }
+        }
+        if (best === null) {
+          this.error = { code: refusal.code, message: 'this run is at the last tick its law allows (' + this.sim.manifest.maxTicks + '). ' + refusal.message };
+          return false;
+        }
+        more = lo;
+        made = best;
+      }
       if (!made.ok) {
         this.error = { code: made.code, message: made.message };
         return false;
       }
       const ok = this._build(made.value, inputs, tick);
       if (ok) {
-        this.note = 'Horizon extended to ' + more + ' ticks. The run so far was replayed by the kernel.';
+        this.note = 'Horizon extended to ' + more + ' ticks' + (more < wanted ? ' (the most this law runs)' : '') + '. The run so far was replayed by the kernel.';
       }
       return ok;
     },

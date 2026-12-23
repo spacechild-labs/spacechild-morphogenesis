@@ -25,6 +25,7 @@ test('bundle: one self-contained file', () => {
   assert.ok(res.modules.includes('src/main.js'));
   assert.ok(res.modules.includes('src/kernel/contracts.js'));
   assert.ok(res.styles.length >= 1);
+  assert.deepEqual(res.modules.filter((m) => !m.startsWith('src/')), [], 'every bundled module is under src/: no tool, no script, no test');
   assert.doesNotMatch(html, /<script\b[^>]*\bsrc\s*=/i, 'no script with src');
   assert.doesNotMatch(html, /<link\b[^>]*stylesheet/i, 'no stylesheet link');
   assert.doesNotMatch(html, /type\s*=\s*["']module["']/i, 'no module script');
@@ -75,4 +76,32 @@ test('bundle: the checked-in dist/index.html is the bundle of the sources as the
   const fresh = lf(bundle({ write: false }).html);
   const checkedIn = lf(readFileSync(join(ROOT, 'dist', 'index.html'), 'utf8'));
   assert.ok(fresh === checkedIn, 'dist/index.html is stale (' + checkedIn.length + ' characters checked in, ' + fresh.length + ' from the sources): run node scripts/bundle.mjs');
+});
+
+test('bundle: two builds of the same sources are the same bytes', () => {
+  assert.ok(bundle({ write: false }).html === bundle({ write: false }).html);
+});
+
+test('bundle: the shared surface inside dist/index.html answers the vectors with the same bytes as the sources', async () => {
+  // The checked-in file is loaded as text; its last statement, which starts the studio, is swapped for one
+  // that hands out the module loader, so the modules run exactly as bundled and no page is needed.
+  const { VECTORS, HANDLE, runVectors } = await import('./surface-vectors.mjs');
+  const { call } = await import('../src/surface/verbs.js');
+  const { memoryHost } = await import('../src/surface/hosts.js');
+  const { canonicalJson } = await import('../src/kernel/digest.js');
+  const js = /<script>([\s\S]*?)<\/script>/.exec(readFileSync(join(ROOT, 'dist', 'index.html'), 'utf8').replace(/\r\n/g, '\n'))[1];
+  const tail = '\n__req("src/main.js");\n})();\n';
+  assert.ok(js.endsWith(tail), 'the bundle ends by starting the studio');
+  const context = vm.createContext({ console, Math });
+  const req = vm.runInContext(js.slice(0, -tail.length) + '\nreturn __req;\n})();\n', context);
+  const inside = { verbs: req('src/surface/verbs.js'), hosts: req('src/surface/hosts.js') };
+  // arguments are made inside the bundle's own realm, as a page would make them
+  const own = vm.runInContext('(text) => JSON.parse(text)', context);
+  const fromBundle = runVectors((host, verb, args) => inside.verbs.call(host, verb, own(JSON.stringify(args))), inside.hosts.memoryHost(own(JSON.stringify({ role: 'agent', handle: HANDLE }))));
+  const fromSource = runVectors(call, memoryHost({ role: 'agent', handle: HANDLE }));
+  assert.equal(fromBundle.length, VECTORS.length);
+  fromSource.forEach((want, i) => {
+    assert.ok(canonicalJson(JSON.parse(JSON.stringify(fromBundle[i]))) === canonicalJson(want), 'vector ' + i + ' (' + VECTORS[i][0] + ') differs between the bundle and the sources');
+  });
+  assert.ok(fromBundle.filter((a) => a.ok).length >= 15, 'and they are answers, not one refusal repeated');
 });

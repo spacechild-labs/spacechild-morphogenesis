@@ -3,6 +3,8 @@
 //
 // guard(id, {split}) passes when, in this order (the first failure is the answer, by name):
 //   every check of verify.mjs passes;
+//   no-plan-pass           the freeze record pins a plan. A tools freeze (a protocol that covers no law) has none:
+//                          the lab runner makes no pass for it; its own tools ask verify and the door asks for its grants
 //   split 'train':
 //     dirty-tree           the working tree is clean, untracked files included
 //     data-exists          no training data of the protocol exists yet: a training pass is made once
@@ -54,6 +56,8 @@ export function guard(id, o) {
   if (split !== 'train' && split !== 'held-out') refuse('split', 'the guard is asked for the split "train" or "held-out"; a development run needs no pass and is never cited');
   const proto = protocolOf(id);
   const v = check(id);
+  const planPin = v.record.pins.find((p) => p.role === 'plan');
+  if (!planPin) refuse('no-plan-pass', id + ' was frozen with its tools and has no plan; the lab runner makes no pass for it');
   let ledgerText = null;
   if (split === 'held-out') {
     if (proto.standing !== 'pre-registered') refuse('standing-not-pre-registered', id + ' has standing "' + proto.standing + '"; only a pre-registered protocol is spent');
@@ -87,7 +91,7 @@ export function guard(id, o) {
   const pass = Object.freeze({
     schema: PROVENANCE_SCHEMA, protocol: id, standing: proto.standing, split,
     protocolDigest: v.protocolDigest, freezeDigest: v.freezeDigest, freezeCommit: v.freezeCommit, commit: v.head, treeClean: true,
-    plan: v.record.pins.find((p) => p.role === 'plan').file,
+    plan: planPin.file,
   });
   PASSES.add(pass);
   return pass;

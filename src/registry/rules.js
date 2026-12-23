@@ -1,5 +1,5 @@
 // The rules a motif candidate must pass before it is written into the registry. Contract: docs/REGISTRY.md.
-// Runs in node and in a browser: no file is read here. The tools hand in the texts (tools/registry/).
+// Runs in node and in a browser: no file is read here. The registry tools hand in the texts.
 //
 // A candidate is a proposal. Its record (spec/motif-candidate-0.2.schema.json) always says status "proposed";
 // what became of it is in the registry log (./log.js), never in the record.

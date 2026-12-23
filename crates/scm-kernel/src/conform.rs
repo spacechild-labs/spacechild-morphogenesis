@@ -692,7 +692,6 @@ pub fn check_js_conformance(path: &Path) -> Result<Vec<Check>, String> {
     let mut problems = Vec::new();
     let cases = list(&f, "manifest");
     let mut refused = 0;
-    let mut not_built = 0;
     for c in cases {
         let name = text(c, "name");
         let inputs_text = match (c.get("inputsText"), c.get("inputsRecipe")) {
@@ -715,15 +714,8 @@ pub fn check_js_conformance(path: &Path) -> Result<Vec<Check>, String> {
         if want.is_some() {
             refused += 1;
         }
-        // A continuous law is not built here. Where JavaScript accepts such a manifest, the one
-        // right answer of this core is E_NOT_IMPLEMENTED, after every general check has passed.
-        let continuous = parse_json_strict(text(c, "manifestText"))
-            .ok()
-            .and_then(|m| m.get("lawId").and_then(Value::as_str).map(|id| id == crate::registry::LAW_E1 || id == crate::registry::LAW_E2))
-            .unwrap_or(false);
         match (&got, &want) {
             (Err(e), Some(w)) if e.code == w => {}
-            (Err(e), None) if continuous && e.code == scm_model::error::code::NOT_IMPLEMENTED => not_built += 1,
             (Ok(v), None) => {
                 let a = c.get("accepted").cloned().unwrap_or(Value::Null);
                 let m = v.manifest();
@@ -740,11 +732,10 @@ pub fn check_js_conformance(path: &Path) -> Result<Vec<Check>, String> {
         }
     }
     out.push(check("js-manifest-and-inputs", problems, format!(
-            "{} manifests with inputs: {} refused with the same code, {} accepted with the same digests, {} of a continuous law accepted by JavaScript and stopped here as not built",
+            "{} manifests with inputs: {} refused with the same code, {} accepted with the same digests (the continuous laws included: their parameters are checked here now)",
             cases.len(),
             refused,
-            cases.len() - refused - not_built,
-            not_built
+            cases.len() - refused
         )));
     Ok(out)
 }

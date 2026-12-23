@@ -44,6 +44,7 @@ const LOOKALIKE = Object.freeze({
   0x0131: 'i', 0x0269: 'i', 0x026a: 'i', 0x0138: 'k', 0x0261: 'g', 0x0262: 'g', 0x029f: 'l', 0x0274: 'n', 0xa731: 's', 0x1d0b: 'k', 0x1d00: 'a', 0x01c0: 'l',
   0x0251: 'a', 0x0578: 'n', 0x049b: 'k', 0x2c95: 'k',
   0x30: 'o', 0x31: 'i', 0x33: 'e', 0x34: 'a', 0x35: 's', 0x37: 't', 0x24: 's', 0x7c: 'l', 0x21: 'i',
+  0x39: 'g', 0x36: 'g', 0x40: 'a',
 });
 
 /**
@@ -52,7 +53,8 @@ const LOOKALIKE = Object.freeze({
  */
 export function skeletonOf(text) {
   let out = '';
-  for (const ch of text.normalize('NFKD').replace(/[\p{M}\p{Cf}]/gu, '').toLowerCase()) {
+  // Two-character forms that read as one letter are folded first: |< as k, /\ as a.
+  for (const ch of text.normalize('NFKD').replace(/[\p{M}\p{Cf}]/gu, '').toLowerCase().replace(/\|</g, 'k').replace(/\/\\/g, 'a')) {
     const cp = ch.codePointAt(0);
     out += LOOKALIKE[cp] !== undefined ? LOOKALIKE[cp] : ch;
   }

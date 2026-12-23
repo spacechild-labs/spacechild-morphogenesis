@@ -20,6 +20,9 @@ fn read(name: &str) -> Value {
     let path = manifests().join(name);
     parse_json_strict(&std::fs::read_to_string(&path).unwrap_or_else(|_| panic!("{} not found", path.display()))).unwrap()
 }
+fn text_of<'a>(manifest: &'a Value, key: &str) -> &'a str {
+    manifest.get(key).and_then(Value::as_str).unwrap_or("")
+}
 fn with(manifest: &Value, key: &str, value: Value) -> Value {
     let mut pairs = manifest.as_object().unwrap().clone();
     match pairs.iter_mut().find(|(k, _)| k == key) {
@@ -50,11 +53,16 @@ fn held_out_seeds_are_refused_for_both_continuous_laws_and_nothing_runs() {
             let odd = with(&with(&m, "maxTicks", Value::int(-1)), "dt", Value::Num(9.0));
             assert_eq!(validate_manifest(&odd, None).unwrap_err().code, "E_HELD_OUT_SEED");
         }
-        // The seeds next to the list are not held out; the law is simply not built here.
+        // The seeds next to the list are not on it. Only the decision is asked: now that the
+        // continuous laws are built, validating would prepare a model, and nothing is prepared
+        // here on a seed of these families.
         for seed in ["bb000000", "bb000015", "aa000001", "a2000000", "a2000015"] {
-            let m = with(&base, "seed", Value::str(seed));
-            assert_eq!(validate_manifest(&m, None).unwrap_err().code, "E_NOT_IMPLEMENTED", "{} with seed {}", file, seed);
+            assert!(scm_model::protocol::reserved_seed_refusal(text_of(&base, "lawId"), seed).is_none(), "{} with seed {}", file, seed);
         }
+        // On its own development seed the manifest is valid. A whole run of a continuous law is
+        // still not made here (its observer is not built).
+        assert!(validate_manifest(&base, None).is_ok(), "{}", file);
+        assert_eq!(run_manifest(&base, None).unwrap_err().code, "E_NOT_IMPLEMENTED", "{}", file);
     }
     // The exact law is exhaustive and has no held-out split: as in the JavaScript kernel, the seed
     // (which it does not use) is not refused. Checked by validation only; nothing is run here.
@@ -108,6 +116,7 @@ fn a_sim_steps_takes_extra_events_and_refuses_without_changing() {
     let idle = read("fano-idle.json");
     let checked = match validate_manifest(&idle, None).unwrap() {
         Validated::E0(c) => c,
+        other => panic!("fano-idle.json is a manifest of {}", other.law_id()),
     };
     let law = E0Law;
     let mut sim = Sim::new(&law, checked).unwrap();

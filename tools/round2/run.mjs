@@ -15,6 +15,7 @@
 //     is convergenceCheck on the manifest cut to the first 2 time units.
 //   E1 part B (one group of bit patterns): every pattern at dt by the engine; every eighth pattern number has
 //     the stepper check. A run that failed it is left out of the counts of its group, and the line says how many.
+//     An energy rise (N2) is counted for every pattern, whatever the status of its run, as in part A.
 // Every manifest of a call is validated before the first unit runs (passLines). Every line carries the records
 // of P-e: `provenance` = {protocolDigest, split, reduced, commit, treeClean, pinned, release}; `pinned` holds the
 // SHA-256 (of the text with LF line ends) of every file of PINNED below, `release` that of
@@ -40,6 +41,10 @@
 //   not-pushed            the commit the grant names is not on the remote branch; or a pinned file or the protocol
 //                         text, as it is here, is in no commit that is on the remote branch
 //   sealed-changed        held-out: a sealed file, in the commit the grant names, does not have the digest the grant records
+//   not-grant-commit      a pass that writes: the commit this runs from does not itself change the release file, so it is
+//                         not the commit that adds the grant (P-f, P-g, 10.4: "from that commit"). Not asked of --verify-only
+//   pass-exists           a pass that writes: the commit this runs from already holds a *.jsonl file of this split under
+//                         experiments/reports/ (P-g, 10.4: one pass). Not asked of --verify-only
 //   held-out-seed         a held-out seed outside the held-out split, or for a law the grant does not name
 //   seed-not-of-split     a seed that is not on the seed list of the split
 //   seed-not-released     a training seed, and no training grant
@@ -52,8 +57,10 @@
 //
 // WHAT THIS FILE DOES NOT CHECK. The push check reads the remote branch as this clone last saw it; it does not
 // contact the remote (run `git fetch` first), and a remote branch written by hand in this clone is not seen.
-// That the commit a training grant names holds the protocol file; that no other run was made on these seeds;
-// that a pass is made once. docs/ROUND-TWO.md and docs/ROUND-TWO-DECISIONS.md list them.
+// That the commit a training grant names holds the protocol file; that no other run was made on these seeds.
+// That a pass is made once is checked only against data the commit it runs from holds (pass-exists): a pass
+// whose data was never committed, or was committed under another path, is not seen.
+// docs/ROUND-TWO.md and docs/ROUND-TWO-DECISIONS.md list them.
 
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
@@ -92,6 +99,10 @@ export const PINNED = Object.freeze(KERNEL_PINNED.concat(TOOL_PINNED).sort());
 
 /** The steps a whole run is made at: the step of the manifest divided by 1, 2 and 4. */
 export const STEPS = Object.freeze([{ name: 'dt', factor: 1 }, { name: 'dt/2', factor: 2 }, { name: 'dt/4', factor: 4 }]);
+/** N2 (section 12): an energy rise of more than this in a step that applied no input. */
+export const ENERGY_TOLERANCE = 1e-9;
+/** Did the energy of an E1 run rise by more than the tolerance in a step with no input? One rule for part A (the analysis) and part B (the runner). */
+export const energyRose = (metrics) => metrics.monotonicityViolations > 0 || (metrics.energyMaxIncrease !== null && metrics.energyMaxIncrease > ENERGY_TOLERANCE);
 
 const NO_EVENTS = Object.freeze([]);
 
@@ -206,7 +217,13 @@ function runWhole(unit) {
   return out;
 }
 
-function runGroup(unit) {
+/**
+ * The counts of one part B group. Pure: it is handed the run of a pattern and its stepper check as functions.
+ * @param {number[]} patterns pattern numbers 0..127
+ * @param {(pattern: number) => {status: string, metrics: Object}} finOf the run of a pattern at dt
+ * @param {(pattern: number) => boolean} checkOf the stepper check of a pattern; asked for every eighth pattern number of a complete run
+ */
+export function tallyGroup(patterns, finOf, checkOf) {
   const finals = [];
   let invalid = 0;
   let checked = 0;
@@ -217,17 +234,15 @@ function runGroup(unit) {
   let notSettled = 0;
   let retentionSum = 0;
   let kept = 0;
-  let model = null;
-  for (const pattern of unit.patterns) {
-    const manifest = manifestOf(unit, pattern);
-    if (model === null) model = validate(manifest).model;
-    const fin = finalOf({ manifest });
-    if (fin.status !== 'complete') { invalid += 1; finals.push(null); continue; }
-    if (fin.metrics.monotonicityViolations > 0) energyRises += 1;
+  for (const pattern of patterns) {
+    const fin = finOf(pattern);
+    // N2 says "any E1 run": an energy rise is counted whatever the status of the run, by the rule part A is read with.
+    if (energyRose(fin.metrics)) energyRises += 1;
     if (fin.metrics.energyMaxIncrease !== null && (maxEnergyIncrease === null || fin.metrics.energyMaxIncrease > maxEnergyIncrease)) maxEnergyIncrease = fin.metrics.energyMaxIncrease;
+    if (fin.status !== 'complete') { invalid += 1; finals.push(null); continue; }
     if (pattern % E1_BITS_GRID.checkEvery === 0) {
       checked += 1;
-      if (!stepperCheck(manifest).pass) { checkFailed += 1; finals.push(null); continue; }
+      if (!checkOf(pattern)) { checkFailed += 1; finals.push(null); continue; }
     }
     counted += 1;
     if (fin.metrics.settlingTick === null) notSettled += 1;
@@ -239,14 +254,21 @@ function runGroup(unit) {
     if (hit === 7) kept += 1;
     finals.push(end);
   }
-  const coupled = model.triples.length > 0;
   return {
-    part: 'e1b', i: unit.i, cell: unit.cell, beta: unit.beta, gamma: unit.gamma, condition: unit.condition, seed: unit.seed,
-    weights: coupled ? model.weights.join(',') : null,
-    runs: unit.patterns.length, invalid, checked, checkFailed, counted, energyRises, maxEnergyIncrease,
+    runs: patterns.length, invalid, checked, checkFailed, counted, energyRises, maxEnergyIncrease,
     notSettled: counted ? notSettled : null, retention: counted ? retentionSum / counted : null, patternsKept: counted ? kept : null,
     distinctFinals: counted ? new Set(finals.filter((f) => f !== null)).size : null, finalsDigest: digestOf(finals),
   };
+}
+
+function runGroup(unit) {
+  const model = validate(manifestOf(unit, unit.patterns[0])).model;
+  const coupled = model.triples.length > 0;
+  const head = {
+    part: 'e1b', i: unit.i, cell: unit.cell, beta: unit.beta, gamma: unit.gamma, condition: unit.condition, seed: unit.seed,
+    weights: coupled ? model.weights.join(',') : null,
+  };
+  return Object.assign(head, tallyGroup(unit.patterns, (pattern) => finalOf({ manifest: manifestOf(unit, pattern) }), (pattern) => stepperCheck(manifestOf(unit, pattern)).pass));
 }
 
 /**
@@ -342,10 +364,53 @@ export function gitChecks(split, grant, g) {
   return head;
 }
 
-/** The guard of a pass: the grant of the split, then the git checks. Returns {commit, grant, laws}. */
-export function guard(split) {
+/**
+ * The folder of the repository a pass's data is committed into, and the test for "data of that split": a
+ * *.jsonl file under experiments/reports/ whose path names this protocol and, after it, the split.
+ */
+export const dataFolder = (split) => 'experiments/reports/' + PROTOCOL.id + '-' + split;
+const isDataOf = (split, file) => {
+  const at = file.indexOf(PROTOCOL.id);
+  return file.endsWith('.jsonl') && at >= 0 && file.indexOf(split, at + PROTOCOL.id.length) >= 0;
+};
+
+/**
+ * Two further refusals of a pass that writes data. They change no number and are not asked of --verify-only
+ * (which runs after the data is committed, from a later commit).
+ *   not-grant-commit   P-f, P-g and 10.4: a pass is made "from that commit", the one that adds the grant. The
+ *                      commit this runs from must itself change the release file: its text there differs from
+ *                      the text in every parent. A commit with no parent, or one git cannot read, is refused.
+ *   pass-exists        P-g and 10.4: "run once", "there is one pass". The commit this runs from already holds
+ *                      data of this split under experiments/reports/. The committed data files are the record
+ *                      of a pass; data that was never committed, or was committed elsewhere, is not seen.
+ * @param {'train'|'held-out'} split
+ * @param {string} head the commit this runs from (what gitChecks returned)
+ * @param {Object} [g] git functions {gitBlob, parents, filesAt}; a test hands in its own
+ */
+export function passChecks(split, head, g) {
+  const use = g || GIT;
+  const parents = use.parents(head);
+  const here = use.gitBlob(head, RELEASE_FILE);
+  if (!Array.isArray(parents) || parents.length === 0 || here === null || parents.some((p) => use.gitBlob(p, RELEASE_FILE) === here)) {
+    refuse('not-grant-commit', 'the commit this runs from (' + String(head).slice(0, 12) + ') is not the commit that adds the ' + split + ' grant: it does not change ' + RELEASE_FILE + '. A pass is made from the commit of its grant (P-f, P-g, section 10.4)');
+  }
+  const files = use.filesAt(head, 'experiments/reports');
+  if (!Array.isArray(files)) refuse('pass-exists', 'git cannot list experiments/reports/ in the commit this runs from; nothing is run');
+  const data = files.filter((f) => isDataOf(split, f));
+  if (data.length) refuse('pass-exists', 'the commit this runs from already holds data of the ' + split + ' split (' + data[0] + (data.length > 1 ? ' and ' + (data.length - 1) + ' more' : '') + '). A pass is made once (P-g, section 10.4)');
+}
+
+/**
+ * The guard of a pass: the grant of the split, then the git checks, then, for a pass that writes data, the
+ * two refusals of passChecks. Returns {commit, grant, laws}.
+ * @param {'train'|'held-out'} split
+ * @param {{verifyOnly?: boolean}} [o] verifyOnly: a recomputation, which writes nothing
+ */
+export function guard(split, o) {
   const { grant, laws } = releaseFor(split);
-  return { commit: gitChecks(split, grant), grant, laws };
+  const commit = gitChecks(split, grant);
+  if (!(o && o.verifyOnly)) passChecks(split, commit);
+  return { commit, grant, laws };
 }
 
 /**
@@ -423,7 +488,7 @@ function main(argv) {
   if (!wellFormed) { console.error(USAGE); return 3; }
   const split = a.split;
   if (a.reduced && split !== 'dev') refuse('reduced-not-citable', 'the reduced grid is for trying the tools on development seeds; it is not run for ' + split);
-  const pass = split === 'dev' ? { commit: null, grant: null, laws: releaseFor('dev').laws } : guard(split);
+  const pass = split === 'dev' ? { commit: null, grant: null, laws: releaseFor('dev').laws } : guard(split, { verifyOnly: verify });
   if (verify) {
     const r = recompute(readLines(resolve(a.data)), { split, reduced: a.reduced, laws: pass.laws, part: a.part, sample, sampleSeed: a['sample-seed'] });
     console.log((r.different.length ? 'DIFFERENT' : 'identical') + ': ' + r.recomputed + ' of ' + r.stored + ' stored unit(s) of ' + PROTOCOL.id + ' ' + split + (a.reduced ? ' (REDUCED GRID)' : '') + ' made again'

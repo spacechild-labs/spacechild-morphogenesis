@@ -168,15 +168,29 @@ fn refusals_and_usage_have_their_exit_codes() {
 }
 
 #[test]
-fn a_continuous_law_cannot_run_here() {
-    // A manifest of a continuous law with a development seed passes every general check and then
-    // stops: the law is not built in the Rust core. Nothing is stepped and nothing is written.
+fn a_continuous_law_gives_states_and_no_run_folder() {
+    // A manifest of a continuous law with a development seed is valid. A run folder is not made:
+    // the observer of the law is not built in the Rust core. Nothing is written.
     let dir = scratch("continuous");
     let (code, out) = rs(&["run", "--manifest", &s(&manifests().join("e1-fano.json")), "--out", &s(&dir)]);
     assert_eq!(code, EXIT_REJECTED, "{}", out);
     assert!(out.contains("E_NOT_IMPLEMENTED"), "{}", out);
     assert!(!dir.exists());
     let (code, out) = rs(&["validate", &s(&manifests().join("e2-fano-symmetric.json"))]);
+    assert_eq!(code, EXIT_OK, "{}", out);
+    assert!(out.starts_with("valid") && out.contains("scm.e2.phase 0.1.0 (f64-reference)"), "{}", out);
+    // States: one line for each tick 0..maxTicks and a closing line. The digests are compared with
+    // the JavaScript kernel in scm-kernel/tests/laws.rs.
+    let (code, out) = rs(&["states", &s(&manifests().join("e1-fano.json"))]);
+    assert_eq!(code, EXIT_OK, "{}", out.lines().last().unwrap_or(""));
+    let lines: Vec<&str> = out.lines().collect();
+    assert_eq!(lines.len(), 2002);
+    assert!(lines[0].starts_with("{\"stateDigest\":\"sha256:") && lines[0].contains("\"tick\":0,") && lines[0].contains("\"x\":[\""), "{}", lines[0]);
+    assert!(lines[2001].contains("\"status\":\"complete\"") && lines[2001].contains("\"ticks\":2000") && lines[2001].contains("states only"), "{}", lines[2001]);
+    let (code, out) = rs(&["states", "--summary", &s(&manifests().join("e2-fano-symmetric.json"))]);
+    assert_eq!((code, out.lines().count()), (EXIT_OK, 1), "{}", out);
+    // The exact law is run whole; states is not for it.
+    let (code, out) = rs(&["states", &s(&manifests().join("fano-idle.json"))]);
     assert_eq!(code, EXIT_REJECTED, "{}", out);
     assert!(out.contains("E_NOT_IMPLEMENTED"), "{}", out);
 }

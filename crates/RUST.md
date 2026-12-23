@@ -16,23 +16,55 @@
    written program reaches the same bytes from the same manifest. It does not add a run, a seed, or
    weight to any claim, and it is never reported as a replication of a finding.
 
-4. **Reserved seeds are refused here too**, from the same two lists of
-   `src/kernel/laws/protocol.js`: the held-out seeds (`bb000001` to `bb000014`, `E_HELD_OUT_SEED`)
-   and the round-two training seeds (`a2000001` to `a2000014`, `E_SEED_NOT_RELEASED`), for every
-   law that is not bit-exact. A test reads that source file and fails if a recipe changes, so the
-   lists cannot drift apart silently.
+4. **Reserved seeds are refused here too.** Every seed that a protocol in
+   `src/kernel/protocols/index.js` reserves is refused for the laws that protocol covers or
+   reserves, with the code the JavaScript door gives: a held-out seed `E_HELD_OUT_SEED`, a training
+   seed that is not spent `E_SEED_NOT_RELEASED`. Today that is:
 
-   The JavaScript kernel can release seeds through grants in `src/kernel/protocols/release.js`.
-   **The Rust core reads no grant and has no switch.** It always refuses both lists. While the
-   grant list is empty the two sides give the same answer for every reserved seed. On the day a
-   grant is committed, the JavaScript kernel runs seeds that the Rust core still refuses; the
-   cargo test that reads `release.js` then fails on purpose, and the difference is to be written
-   here. The Rust lists are never narrowed to let a seed through.
+   | protocol | laws | held out | training, not spent |
+   |---|---|---|---|
+   | `e1-e2-v0.1`, `e1-e2-v0.2` | E1, E2 | `bb000001` to `bb000014` (20) | `a2000001` to `a2000014` (20) |
+   | `calibration-v0.1` | E1, E2 | none | `ca000001` to `ca000064` (100) |
+   | `kute-utility-v0.1` | E0, E1, E2 | its 96 evaluation seeds (`c8`, group 0 to 2, `e`) | its 108 fit and select seeds (`c8`, group, `a` or `b`) |
+   | `e3-growth-v0.1` | E3 (not built here) | `b3000001` to `b3000014` (20) | `a3000001` to `a3000014` (20) |
+   | `e4-v0.1` | E1 | `b4000001` to `b4000014` and `b4100001` to `b4100014` (40) | `a4000001` to `a4000014` and `a4100001` to `a4100014` (40) |
+
+   `e4-v0.1` is in the list of `index.js`, so the JavaScript door refuses its seeds as this core
+   does. The fixture as it stands: 8 protocols, none pending, 648 seeds asked. (A protocol whose
+   entry file exists and is not yet listed would be recorded as "pending", and the cargo test would
+   print how many pairs are refused here ahead of the door.) The bootstrap seed `c4000001` of
+   `e4-v0.1` is a control seed and is refused on neither side.
+
+   The recipes are in `scm-model/src/protocol.rs`. `fixtures/reserved-seeds.json` is written from
+   the reference by `tools/gen-laws-fixtures.mjs`: the lists, the door's decision for each listed
+   seed (648) and four laws, and the digests of the source files the lists come from. A cargo test
+   compares the recipes with it seed for seed and fails when one of those source files changed, when
+   a file was added to `src/kernel/protocols/`, or when a grant exists. So the lists cannot drift
+   apart silently: adding a protocol to the reference breaks `cargo test` until the fixture is
+   written again and the new family is added here.
+
+   Not refused, on either side: the pattern seeds and control seeds of `e3-growth-v0.1` (`a31`,
+   `b31`, `cc31`, `cc32`, `cc300001`). They are seeds of stimulus files of a law this core does
+   not build, never run seeds, and the reference door does not guard them. The round-one seeds
+   `aa000001` to `aa000014` are spent and are not refused, as in the reference.
+
+   The JavaScript kernel can release seeds through grants in `src/kernel/protocols/release.js` and
+   `src/kernel/protocols/grants.js`. **The Rust core reads no grant and has no switch.** It always
+   refuses every list. While both grant lists are empty the two sides give the same answer for
+   every reserved seed. On the day a grant is committed, the JavaScript kernel runs seeds that the
+   Rust core still refuses; the cargo tests that read the two files then fail on purpose, and the
+   difference is to be written here. The Rust lists are never narrowed to let a seed through.
+
+   One difference in order: the JavaScript door refuses a seed of the later protocols before it
+   looks at the shape of the manifest; this core refuses it after the shape, the law and the form
+   of the seed are checked. A manifest with one fault gets the same code on both sides.
 
 ## What is covered today
 
-The exact part only: the model (topology, manifest, inputs), canonical JSON and digests, the exact
-law E0 and its run loop, and verification of a run folder.
+Two parts. The exact part, whole: the model (topology, manifest, inputs), canonical JSON and
+digests, the exact law E0 and its run loop, and verification of a run folder. And the continuous
+laws E1 and E2 **as far as their states**: parameters, starts, the stepper and every state of a
+run, written from `docs/LAWS.md` (next section).
 
 Checked by `cargo test` in `crates/`:
 
@@ -45,25 +77,109 @@ Checked by `cargo test` in `crates/`:
 - the oracle's fixture files rewritten byte for byte, and their digests in `MANIFEST.json`;
 - the text of numbers against the JavaScript engine on the vector file;
 - the JavaScript kernel's answers for reading, canonical text, topology and manifest validation,
-  including both reserved seed lists for both continuous laws (validation only; nothing is run);
+  including the two reserved seed lists of e1-e2 for both continuous laws (validation only;
+  nothing is run);
 - that the answer file is whole: it states how many cases each part holds, and an empty or
   cut-down file is a failure, never an agreement on no cases;
 - for every E0 manifest under `experiments/manifests`: the five run digests, the metrics, and the
   digest of every file of the run folder, as the JavaScript command line gives them;
 - the shuffled controls of the table in `docs/FOLD.md`.
 
-Checked by `tests/rust-conformance.test.mjs` when the built programs are named: a folder written by
-either kernel verifies with the other, the files are the same bytes, a changed folder is a mismatch
-on both sides, both refuse each held-out seed and each round-two training seed with the same code,
-and the stated differences of the next section are what they are said to be.
+Checked by `crates/tests/rust-conformance.test.mjs` when the built programs are named: a folder
+written by either kernel verifies with the other, the files are the same bytes, a changed folder is
+a mismatch on both sides, both refuse each held-out seed and each round-two training seed with the
+same code, and the twelve hand-edited folders of the section after next are a mismatch here.
+
+## The continuous laws: states only
+
+`scm-kernel/src/e1.rs`, `e2.rs` and `flow.rs` were written from `docs/LAWS.md` (sections 3 to 10)
+and `docs/CONTRACTS.md`, not from `src/kernel/laws/`. The sine is the fixed polynomial of that
+text; no fused multiply-add is used and no platform sine. What exists:
+
+- validation of a manifest of E1 or E2 with the law's own parameter and input checks;
+- the start, the frequencies and the weights from the seed; the stepper; one step with its inputs;
+  the two ways a run ends invalid (a value above 1000 in size is kept and ends the run; a value
+  that is not finite rejects the step);
+- every state of a run, its state digest, the final state digest, and the trace digest of a run
+  that had no numeric event. `scm-rs states <manifest.json>` prints them.
+
+What does not exist: the measures of `docs/LAWS.md`, section 11 (the observer), the symbols, and so
+the observations, events and annotations of a run. Three of the five digests of a run cannot be
+made here. `scm-rs run` and both verifications still answer `E_NOT_IMPLEMENTED` for a manifest of
+E1 or E2: a run folder of a continuous law is made and verified by the JavaScript kernel only. The
+trace digest of a run that ended invalid is not made either, because the words of a numeric event
+are not in the specification text.
+
+Checked by `cargo test` (`scm-kernel/tests/laws.rs`), on development seeds `dd0000xx` only:
+
+- the worked examples of `docs/LAWS.md`, section 12, copied from the text: the generator and its
+  streams, the weights, the starts and frequencies, 15 values of the sine, the wrap, the first
+  derivative of E1 and of E2 (chiral), and the state of tick 1 on control `cc000001` and with
+  delta PI/4;
+- against the JavaScript kernel (`fixtures/laws-ref.json`): 44 cases made for this (20 of E1, 24
+  of E2; every start mode, weight mode, topology choice, mirror, shift, offset, inputs, both ends
+  of the step size, and two runs the kernel ends invalid by overflow) and the 13 checked-in
+  manifests of E1 and E2. Every state of every tick has the kernel's recorded bits: 22,759 and
+  26,013 states. The final state digests are equal, and the 55 trace digests of the runs that
+  completed. "Recorded" matters in one case, found by a reviewer and added as the 44th: a start
+  of exactly 0 on a 0 bit is 0 times -1, a minus zero. The kernel records the state of a tick in
+  its canonical form, which has one zero, so it shows plus zero; `scm-rs states` and the
+  WebAssembly readers printed the raw minus zero until the repair of pass four. They now show a
+  zero as the kernel records it (`flow::recorded`); stepping keeps the sign, and every digest was
+  equal before and after;
+- 125 manifests with one parameter or one input event moved: 91 refused with the kernel's code, 34
+  accepted on both sides.
+
+Checked by `crates/tests/rust-laws.test.mjs` when the built programs are named: for the 13
+checked-in manifests, the ten cases of `docs/LAWS.md`, section 13, and the start of exactly 0, the
+kernel is stepped in the same process and compared tick for tick with `scm-rs states` and with the
+WebAssembly module (24 units, 28,074 states each). A difference would be reported with its first tick, site and size; none was
+found. No bound is used anywhere: equal bits or a finding.
+
+What this agreement is worth: `docs/LAWS.md` was written by reading the kernel and follows its
+order of operations, so equal bits are what one expects from a program that follows the text. It
+shows the text is enough to rebuild the states, and it would catch a later drift. It does not show
+the laws are right, and it is not the second implementation that protocol `e1-e2-v0.2`, section 14,
+asks for (that one is `tools/oracle/laws_ref.py`).
+
+## The WebAssembly module
+
+`scm-wasm/` is the same code behind 13 exported functions (validate, init, step, serialise and the
+readers around them; the list is at the top of `scm-wasm/src/lib.rs`). Built offline with
+
+```
+cargo build --offline --release --target wasm32-unknown-unknown -p scm-wasm
+```
+
+it is one file of about 257 KiB (263,286 bytes when last built) with **no imports**: no clock, no random source, no network, no
+file, nothing from the page. Bytes go in and come out one at a time and no pointer crosses the
+boundary. It steps E1 and E2 only (E0 validates and is not stepped), keeps one run at a time, and
+refuses every reserved seed in `validate` and `init` as the native programs do: the Node test
+hands it every (law, reserved seed) pair the door refuses for E0, E1 and E2 (892 pairs; 932 entries,
+because the two e1-e2 versions share a held-out list) and checks the code and that nothing steps.
+
+**It is not wired into anything.** The studio does not load it, `dist/index.html` does not name it,
+`scripts/serve.mjs` does not serve it, and there is no `src/ui/engine.js`. The one-file studio keeps
+the JavaScript kernel. The file is a build product under `target/` and is not checked in.
+
+About `unsafe`: no crate here has an `unsafe` block, function or impl. `scm-wasm` marks its
+exported functions `#[no_mangle]`, which is how a module exports a name; the compiler's
+`unsafe_code` lint counts that attribute, so that crate cannot carry `forbid(unsafe_code)`.
 
 ## The Rust verification is the stricter one
 
-`node scripts/scm.mjs replay --verify` compares the digests that `result.json` names with a rerun
-and with the four list files. It does not look at `artifacts`, and it skips a digest that is absent.
-So it prints "verified" for a folder whose `manifest.json` or `inputs.json` was rewritten (indented,
-keys in another order, a byte-order mark, no final line feed), whose `artifacts` records are wrong,
-or whose `result.json` lost a digest.
+When this core was written, `node scripts/scm.mjs replay --verify` compared the digests that
+`result.json` names with a rerun and with the four list files, did not look at `artifacts`, and
+skipped a digest that was absent. It printed "verified" for a folder whose `manifest.json` or
+`inputs.json` was rewritten (indented, keys in another order, a byte-order mark, no final line
+feed), whose `artifacts` records were wrong, or whose `result.json` had lost a digest.
+
+**That gap is closed on the JavaScript side.** The JavaScript replay now prints MISMATCH on each of
+the twelve hand-edited folder kinds; `tests/replay-strict.test.mjs` holds it to that.
+`crates/tests/rust-conformance.test.mjs` still makes the twelve folders, requires MISMATCH from
+both Rust programs, and prints what the JavaScript replay says (MISMATCH for all twelve when last
+run). The title of this section is kept because other files point to it; on these twelve kinds the
+two sides now agree.
 
 The decision for the Rust side: **`scm-verify` and `scm-rs replay --verify` both apply the stricter
 check, and they are the same check.** A folder is verified only when
@@ -78,10 +194,9 @@ A file that is missing, is a link, a folder or a device, or is larger than 64 Mi
 whatever `result.json` holds for it. No name from `result.json` is ever opened: only the six fixed
 names are. `result.json` itself may be 1 MiB at most (JavaScript: 64 MiB).
 
-What follows from this: everything the Rust side verifies, the JavaScript replay verifies too. Not
-the other way round. Twelve such folders are in `tests/rust-conformance.test.mjs` and in
-`scm-cli/tests/cli.rs`; the Node test prints what the JavaScript replay says for each. The
-JavaScript replay is not changed from here; the gap is reported to its owner.
+Everything the Rust side verifies, the JavaScript replay verifies too (checked on every E0
+manifest). Whether the JavaScript replay now applies every one of the four conditions above in
+every case was not checked from here; only the twelve folder kinds were. The sizes differ as said.
 
 `scm-verify --files-only` makes no rerun. It checks the form of the records and the six files
 against them, and it says in two lines what it did not check: the rerun, and the summary fields of
@@ -119,13 +234,20 @@ to the manifest.
 
 - A link inside a run folder is refused by code that is tested only on Unix (making a link on
   Windows needs a privilege a test cannot assume).
-- The continuous laws E1 and E2 are not built. The Rust core cannot run them and says
-  `E_NOT_IMPLEMENTED`. No statement about them rests on this code.
-- The two ways a run ends `invalid` (overflow, a step that is not finite) are tested against the
-  words of `docs/CONTRACTS.md` with a toy law. They have no cross-check against the JavaScript
-  kernel yet, because the exact law cannot reach them.
-- Number text is proven on the vector file, not for every number. The exact law writes whole
-  numbers only; this matters when the continuous laws arrive.
+- The measures, observations, events and annotations of E1 and E2 are not built. The Rust core
+  makes no run folder of a continuous law and verifies none (`E_NOT_IMPLEMENTED`); for such a
+  folder `scm-verify --files-only` is still the only check here. No statement about a measure
+  rests on this code.
+- Overflow has a cross-check against the JavaScript kernel now (two runs, states and the tick it
+  ends at). A step that is not finite has none: no manifest inside the parameter bounds was found
+  that reaches one, so that path is tested against the words of `docs/CONTRACTS.md` with a toy law
+  only. The numeric event records of the two sides were not compared.
+- Number text is proven on the vector file, not for every number. For the continuous laws it is
+  also exercised by every state digest and trace digest that came out equal (about 48,700 states
+  of seven fractions each); that is evidence on those numbers, not a proof.
+- The WebAssembly module was run under Node only. No browser loaded it.
+- States were compared on one machine (x86-64, Windows) and in WebAssembly under Node. Another
+  processor was not tried.
 - Compare, export, witness, the studio, and making a manifest from a recipe exist only in
   JavaScript.
 

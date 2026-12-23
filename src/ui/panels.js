@@ -228,7 +228,7 @@ export function createExperimentPanel(app) {
       if (!/^\d{1,6}$/.test(horizon.value.trim())) return refuse(horizon, 'The horizon needs a whole number of ticks written in digits, 0 to ' + LIMITS.MAX_TICKS + '.', show(m.maxTicks), back);
       return edit(horizon, () => app.actions.setField('maxTicks', Number(horizon.value.trim())), show(m.maxTicks), back);
     });
-    form.append(field('Horizon (ticks)', horizon, 'Run stops here. At most ' + LIMITS.MAX_TICKS + '.'));
+    form.append(field('Horizon (ticks)', horizon, 'Run stops here. At most ' + LIMITS.MAX_TICKS + '; a law may allow fewer (the growth law E3: 200) and refuses more.'));
 
     for (const spec of (Array.isArray(law.paramSpec) ? law.paramSpec : [])) {
       const value = Object.prototype.hasOwnProperty.call(m.parameters, spec.key) ? m.parameters[spec.key] : spec.default;
@@ -779,6 +779,7 @@ export function createClaimsPanel() {
           el('li', { text: 'The fold is not a discovery. It is designed calibration, class A or B, built in by hand.' }),
           el('li', { text: 'Nothing in the two continuous laws is called emergent here, and there is no evidence about them yet. Round one, the sweep under protocol 0.1, is a DRY RUN: it is excluded from evidence, it selected no hypothesis, and nothing from it is carried forward as a lead. It was used to find faults in the plan.' }),
           el('li', { text: 'Round two has a written protocol (0.2) and no run. No round-two run may be made before its digest is in a pushed commit, and this page cannot see commits: when it says a manifest is a planned run of protocol 0.2 it means only that the manifest is on the plan. A round-two training seed run here by hand is void and spent; this page refuses those seeds until the training grant of the protocol is committed, and after that it cannot tell. The held-out seeds have not been run, and this page refuses them.' }),
+          el('li', { text: 'The growth law E3 is designed: what a rule table builds is authored (class A), and no run on the seeds of its protocol exists. Nothing it grows is a finding.' }),
           el('li', { text: 'A run you make here is not a protocol run unless the evidence pane says so. The presets use development seeds: they show what the measures look like and count neither for nor against anything.' }),
           el('li', { text: 'Positions, distances, angles and the round shape of one line carry no information. They are a hand-made layout of which point lies on which line.' }),
           el('li', { text: 'No claim about consciousness, quantum computing, holography or physics. A winding number or an order value is a descriptor of this small model and nothing more.' }),

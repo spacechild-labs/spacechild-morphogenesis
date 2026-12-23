@@ -6,7 +6,7 @@
 // What the door does NOT guard: the pattern seeds (the seeds of the stimulus files). A stimulus is an input
 // file, and the door never sees the seed it was made from. They are listed here so that the tools of the
 // protocol and its tests read one list; keeping them unused until the pass is a rule of the protocol text,
-// held by the people and the runner, not by code.
+// held by the plan module (stimulusOf in tools/lab/protocols/e3-growth-v0.1/plan.mjs), not by the door.
 //
 // The digest is digestFileText of the file (line ends made LF); the registry test fails when they disagree.
 
@@ -16,7 +16,7 @@ const NONE = Object.freeze([]);
 const family = (prefix, count) => Object.freeze(Array.from({ length: count }, (unused, i) => prefix + (i + 1).toString(16).padStart(8 - prefix.length, '0')));
 
 export const E3_GROWTH_ID = 'e3-growth-v0.1';
-export const E3_GROWTH_DIGEST = 'sha256:931e12462a8183b880e4272f92fa5a06498b0544521d364cc8661cbca2302e15';
+export const E3_GROWTH_DIGEST = 'sha256:316d9c8ada0b398d4c878f7e52a299b5507cd53a79e85f3f3a0cc4e55f7d7640';
 
 /** Run seeds: 20 for training, 20 held out. */
 export const E3_TRAIN_SEEDS = family('a3', 20);
@@ -80,7 +80,7 @@ export const E3_GROWTH_V01 = Object.freeze({
   /**
    * No blocks. A block (./blocks.js) is a grid of parameters with empty inputs; a unit of this protocol is
    * a seed with a stimulus file, and one arm takes two parameters from the result of another run. The plan
-   * is section 7 of the text; a plan module that builds the manifests does not exist yet.
+   * is section 7 of the text; the plan module is tools/lab/protocols/e3-growth-v0.1/plan.mjs.
    */
   blocks() {
     return NONE;

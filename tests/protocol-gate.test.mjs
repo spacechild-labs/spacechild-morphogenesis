@@ -130,7 +130,6 @@ test('gate: the freeze record of the toy fits spec/protocol-freeze.schema.json, 
   const record = JSON.parse(RECORD_TEXT);
   assert.equal(schema.$id, FREEZE_SCHEMA);
   assert.equal(misfit(schema, record), null);
-  assert.deepEqual(schema.properties.pins.items.properties.role.enum, [...PIN_ROLES]);
   assert.deepEqual(schema.properties.unpinned.items.enum, [...UNPINNED]);
   assert.deepEqual(Object.keys(record).sort(), [...schema.required].sort());
   checkRecord(record, TOY);
@@ -142,6 +141,10 @@ test('gate: the freeze record of the toy fits spec/protocol-freeze.schema.json, 
   assert.equal(wrong((r) => { r.unpinned = ['src/kernel/manifest2.js']; }), 'freeze-malformed');
   assert.equal(wrong((r) => { r.protocol = 'another'; }), 'freeze-malformed');
   assert.equal(misfit(schema, Object.assign({}, record, { extra: 1 })), 'value holds the unknown field extra');
+  // Last, so that everything above is still checked while it fails: the schema lists every role the gate knows.
+  // The role "tool" (a tools freeze, tests/protocol-tools-freeze.test.mjs) was added to PIN_ROLES by a builder who
+  // may not edit spec/; until the schema lists it too, this line fails, on purpose.
+  assert.deepEqual(schema.properties.pins.items.properties.role.enum, [...PIN_ROLES], 'spec/protocol-freeze.schema.json must list the pin role "tool" (and allow an empty list of statistics): a registration the integrator applies');
 });
 
 test('gate: what the record pins: text, plan, runner, analysis, gate tools, and everything they import; the grant lists are left out', () => {
@@ -380,8 +383,15 @@ test('gate: verify does not trust the record: one made by hand that pins less, o
   assert.equal(r.refusal, 'freeze-incomplete', 'a fixed tool without its role');
   r = made((rec) => { rec.statistics.push({ law: 'scm.toy.ring3', statistic: 'finalMax' }); });
   assert.equal(r.refusal, 'statistic-not-in-text');
+  // The role "tool" (a file that may read files) is for a protocol that covers no law: tests/protocol-tools-freeze.test.mjs.
+  // The toy covers a law, so a record that hands its plan that role is refused, whatever else it holds.
+  r = made((rec) => { rec.pins.find((p) => p.role === 'plan').role = 'tool'; rec.statistics = []; });
+  assert.equal(r.refusal, 'tool-pin-with-law');
   // And the stats code edited after such a "freeze" is seen, because it has to be pinned.
   assert.equal(made(() => {}).ok, true, 'the record the tool wrote verifies');
+  // A protocol with a plan gets its held-out grant from the spend tool and from nothing else.
+  assert.equal(refusalIn(repo.node(FREEZE, 'grant-held-out', TOY)), 'held-out-by-spend');
+  assert.equal(repo.git('status', '--porcelain'), '', 'nothing was written');
 });
 
 test('gate: imports are found wherever they stand; a computed import, a file read and a way into play are refused, by freeze and again by verify', () => {

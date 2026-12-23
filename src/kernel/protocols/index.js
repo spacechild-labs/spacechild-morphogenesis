@@ -28,9 +28,10 @@ import { COMPOSE_V01 } from './compose-v0.1.js';
 import { E3_GROWTH_V01 } from './e3-growth-v0.1.js';
 import { KUTE_UTILITY_V01 } from './kute-utility-v0.1.js';
 import { CALIBRATION_V01 } from './calibration-v0.1.js';
+import { E4_V01 } from './e4-v0.1.js';
 
 /** Every protocol this checkout can name. Protocols of one law are in order, oldest first. */
-export const PROTOCOLS = Object.freeze([E0_V01, E1_E2_V01, E1_E2_V02, COMPOSE_V01, E3_GROWTH_V01, KUTE_UTILITY_V01, CALIBRATION_V01]);
+export const PROTOCOLS = Object.freeze([E0_V01, E1_E2_V01, E1_E2_V02, COMPOSE_V01, E3_GROWTH_V01, KUTE_UTILITY_V01, CALIBRATION_V01, E4_V01]);
 
 export const STANDINGS = Object.freeze(['calibration', 'dry-run', 'pre-registered']);
 

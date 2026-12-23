@@ -196,9 +196,11 @@ fn held_out_seeds_are_the_list_of_the_javascript_kernel() {
     assert_eq!(train.len(), 20);
     assert_eq!((train[0].as_str(), train[19].as_str()), ("a2000001", "a2000014"));
     assert!(is_round_two_train_seed("a200000a") && !is_round_two_train_seed("a2000015") && !is_round_two_train_seed("a2000000") && !is_round_two_train_seed("A2000001"));
-    assert_eq!(reserved_seed_refusal("bb000001").unwrap().0, "E_HELD_OUT_SEED");
-    assert_eq!(reserved_seed_refusal("a2000001").unwrap().0, "E_SEED_NOT_RELEASED");
-    assert!(reserved_seed_refusal("aa000001").is_none() && reserved_seed_refusal("cc000001").is_none());
+    assert_eq!(reserved_seed_refusal("scm.e1.dissipative", "bb000001").unwrap().0, "E_HELD_OUT_SEED");
+    assert_eq!(reserved_seed_refusal("scm.e2.phase", "a2000001").unwrap().0, "E_SEED_NOT_RELEASED");
+    assert!(reserved_seed_refusal("scm.e1.dissipative", "aa000001").is_none() && reserved_seed_refusal("scm.e1.dissipative", "cc000001").is_none());
+    // The exact law has no held-out split of e1-e2; these two lists are not refused for it.
+    assert!(reserved_seed_refusal("scm.e0.fano-fold", "bb000001").is_none() && reserved_seed_refusal("scm.e0.fano-fold", "a2000001").is_none());
     assert!(source.contains("export const PROTOCOL_V02_TRAIN_SEEDS = seedList('a2');"), "the round-two training list of the reference is no longer seedList('a2')");
     assert!(source.contains("export const PROTOCOL_V02_HELD_OUT_SEEDS = PROTOCOL_HELD_OUT_SEEDS;"), "round two of the reference has another held-out list");
     assert!(source.contains("return PROTOCOL_V02_TRAIN_SEEDS.indexOf(seed) >= 0;"), "isRoundTwoTrainSeed of the reference changed");
@@ -267,4 +269,109 @@ fn the_reader_stops_at_its_stated_depth_and_value_count() {
     let err = parse_json_strict(&numbers(MAX_VALUES)).unwrap_err();
     assert_eq!(err.code, "E_MANIFEST");
     assert!(err.message.contains("more values"), "{}", err.message);
+}
+
+// Every reserved family of every protocol in src/kernel/protocols/index.js, seed for seed, against
+// what the one door of the reference answered (crates/fixtures/reserved-seeds.json, written by
+// crates/tools/gen-laws-fixtures.mjs). The fixture also holds the digests of the files the lists
+// come from: when a protocol is added or a list changes, this fails until the fixture is written
+// again and the recipes in src/protocol.rs are brought in line. A list is never narrowed.
+#[test]
+fn reserved_seeds_of_every_protocol_are_refused_as_the_door_refuses_them() {
+    use scm_model::protocol::reserved_lists;
+    let path = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("..").join("fixtures").join("reserved-seeds.json");
+    let fixture = parse_json_strict(&std::fs::read_to_string(&path).unwrap_or_else(|_| panic!("{} not found", path.display()))).unwrap();
+    let list = |v: &Value, k: &str| v.get(k).and_then(Value::as_array).cloned().unwrap_or_else(|| panic!("the fixture has no list {}", k));
+    let text = |v: &Value| v.as_str().expect("text").to_string();
+
+    // 1. The sources are the ones the fixture was written from, and no file was added or removed.
+    let sources = list(&fixture, "sources");
+    assert!(sources.len() >= 11, "the fixture names {} source files", sources.len());
+    for s in &sources {
+        let file = text(s.get("file").unwrap());
+        let on_disk = std::fs::read_to_string(repo().join(&file)).unwrap_or_else(|_| panic!("reference source missing: {}", file));
+        assert_eq!(digest_file_text(&on_disk), text(s.get("digest").unwrap()), "{} changed since crates/fixtures/reserved-seeds.json was written: run node crates/tools/gen-laws-fixtures.mjs and look at the difference", file);
+    }
+    let mut named: Vec<String> = sources.iter().map(|s| text(s.get("file").unwrap())).filter(|f| f.starts_with("src/kernel/protocols/")).collect();
+    let mut present: Vec<String> = std::fs::read_dir(repo().join("src").join("kernel").join("protocols"))
+        .expect("src/kernel/protocols")
+        .map(|e| format!("src/kernel/protocols/{}", e.unwrap().file_name().to_string_lossy()))
+        .collect();
+    named.sort();
+    present.sort();
+    assert_eq!(named, present, "the files of src/kernel/protocols are not the ones the fixture was written from");
+
+    // 2. No grant on either side of the reference; this core reads none.
+    assert_eq!(fixture.get("grantsEmpty").and_then(Value::as_bool), Some(true), "a grant exists in the reference: the two sides now differ on reserved seeds");
+    let grants = std::fs::read_to_string(repo().join("src").join("kernel").join("protocols").join("grants.js")).expect("grants.js");
+    assert!(grants.contains("export const PROTOCOL_GRANTS = Object.freeze([]);"), "the grant list of the later protocols is no longer empty");
+
+    // 3. Seed for seed and law for law: the same code, or no refusal on both sides.
+    let laws = list(&fixture, "lawsAsked");
+    let seeds = list(&fixture, "seedsAsked");
+    assert_eq!(laws.len(), 4);
+    assert!(seeds.len() >= 559, "the fixture asks about {} seeds only", seeds.len());
+    let refusals = fixture.get("refusals").expect("refusals");
+    // A protocol whose file exists and that index.js does not list yet: the door says nothing
+    // about its seeds, this core refuses them already. Stated, counted, and never the other way.
+    let pending = list(&fixture, "pending");
+    let pending_code = |law: &str, seed: &str| -> Option<&'static str> {
+        for p in &pending {
+            if !list(p, "laws").iter().any(|l| l.as_str() == Some(law)) {
+                continue;
+            }
+            if list(p, "heldOut").iter().any(|s| s.as_str() == Some(seed)) {
+                return Some("E_HELD_OUT_SEED");
+            }
+            if list(p, "unspentTrain").iter().any(|s| s.as_str() == Some(seed)) {
+                return Some("E_SEED_NOT_RELEASED");
+            }
+        }
+        None
+    };
+    let mut refused = 0;
+    let mut ahead = 0;
+    let mut free = 0;
+    for law in &laws {
+        let law = text(law);
+        let by_seed = refusals.get(&law).unwrap_or_else(|| panic!("no answers for law {}", law));
+        for seed in &seeds {
+            let seed = text(seed);
+            let door = by_seed.get(&seed).and_then(Value::as_str);
+            let want = door.or_else(|| pending_code(&law, &seed));
+            let got = reserved_seed_refusal(&law, &seed).map(|r| r.0);
+            assert_eq!(got, want, "law {} seed {}", law, seed);
+            match (door, want) {
+                (Some(_), _) => refused += 1,
+                (None, Some(_)) => ahead += 1,
+                _ => free += 1,
+            }
+        }
+    }
+    // 932 pairs with every protocol of today registered and e4-v0.1 pending (80 more, all "ahead");
+    // once index.js lists e4-v0.1 the door refuses those 80 too and "ahead" is 0.
+    assert_eq!(refused + ahead, 204 + 344 + 344 + 40 + 80, "the number of refused (law, seed) pairs changed: {} by the door, {} here ahead of the door", refused, ahead);
+    assert!(free > 0);
+    println!("reserved seeds: {} (law, seed) pairs refused as the door refuses them, {} refused here ahead of the door (pending protocols: {}), {} not refused on either side", refused, ahead, pending.len(), free);
+
+    // 4. This core refuses nothing the fixture did not ask about, and every list of the reference
+    //    that is refused for some law has an entry here.
+    let asked: Vec<String> = seeds.iter().map(text).collect();
+    for r in reserved_lists() {
+        for seed in r.held_out.iter().chain(r.train.iter()) {
+            assert!(asked.contains(seed), "{} of {} is refused here and the fixture never asked about it", seed, r.protocol);
+        }
+    }
+    for p in list(&fixture, "protocols").into_iter().chain(pending.clone()) {
+        let id = text(p.get("id").unwrap());
+        let reserves = !list(&p, "heldOut").is_empty() || !list(&p, "unspentTrain").is_empty();
+        let here = reserved_lists().into_iter().find(|r| r.protocol == id);
+        if !reserves || id == "e1-e2-v0.1" {
+            continue; // e1-e2-v0.1 shares its held-out list with e1-e2-v0.2, which has the entry
+        }
+        let here = here.unwrap_or_else(|| panic!("protocol {} reserves seeds and has no entry in protocol.rs", id));
+        assert_eq!(here.held_out, list(&p, "heldOut").iter().map(text).collect::<Vec<_>>(), "held-out list of {}", id);
+        assert_eq!(here.train, list(&p, "unspentTrain").iter().map(text).collect::<Vec<_>>(), "training list of {}", id);
+        assert_eq!(here.laws.iter().map(|l| l.to_string()).collect::<Vec<_>>(), list(&p, "laws").iter().map(text).collect::<Vec<_>>(), "laws of {}", id);
+    }
 }

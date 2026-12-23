@@ -37,13 +37,12 @@ import { canonicalJson, digestFileText, digestText } from '../../src/kernel/dige
 import { mean, bootstrapMean, pairedDifference } from './stats.mjs';
 import { ROOT, refuse, GIT, runMain, isMain } from './git.mjs';
 import { PROTOCOL, EXPERIMENT_ID, LAWS, CONTROL_NAMES, BOOTSTRAP, LEVELS, MIN_SEEDS_PER_CELL, MIN_E1_PRIMARY_CELLS, MAX_BAD_FRACTION, E1_GRID, seedsOf, unitSpecs, releaseFor, readArgs } from './plan.mjs';
-import { PINNED, RELEASE_FILE, STEPS } from './run.mjs';
+import { PINNED, RELEASE_FILE, STEPS, energyRose } from './run.mjs';
 
 export const ANALYSIS_SCHEMA = 'scm/round2-analysis/0.1';
 /** The limit of section 11, last paragraph. It stands in the first paragraph of every report and with every candidate. */
 export const LIMIT = 'Every difference in this report is a difference against these eight controls, not proof the seven lines are special: the controls break pair coverage and have a higher GF(2) rank, and they are eight triple systems out of many.';
 const STEP = STEPS.map((s) => s.name);
-const ENERGY_TOLERANCE = 1e-9;
 // READING (name of a statistic). The bootstrap stream is "bootstrap:" plus the statistic name. The text gives
 // no name to the two primaries; the names of the measures in their formulas are used.
 const NAME = Object.freeze({ e1Primary: 'unsatisfiedTriples', e2Primary: 'meanOrderR', counting: 'log2(minimisers)' });
@@ -196,6 +195,7 @@ function partBTable(groups, seeds) {
     const D = [];
     const fs = [];
     const cs = [];
+    const each = CONTROL_NAMES.map(() => []);
     for (const seed of seeds) {
       const of = (c) => groups.find((g) => g.gamma === gamma && g.condition === c && g.seed === seed);
       const f = of('fano');
@@ -205,9 +205,12 @@ function partBTable(groups, seeds) {
       D.push(f[field] - cm);
       fs.push(f[field]);
       cs.push(cm);
+      ctl.forEach((c, k) => each[k].push(c[field]));
     }
     // READING (part B). One interval per gamma, over the seeds whose nine groups all have a value; the text names no 15-seed rule here.
-    out.push(Object.assign({ name: field, gamma, level: LEVELS.partB, fano: mean(fs), controls: mean(cs) }, decide(bootstrapOf(D, field, LEVELS.partB), D.length > 0)));
+    // Section 10.3, "tabled per gamma and condition": perControl holds the mean of each of the eight controls over the same seeds.
+    out.push(Object.assign({ name: field, gamma, level: LEVELS.partB, fano: mean(fs), controls: mean(cs), perControl: CONTROL_NAMES.map((name, k) => ({ condition: name, mean: mean(each[k]) })) },
+      decide(bootstrapOf(D, field, LEVELS.partB), D.length > 0)));
   }
   return out;
 }
@@ -225,7 +228,7 @@ function analyzeE1(rowsA, groups, seeds) {
     let largest = null;
     for (const r of rowsA) {
       const m = metricsAt(r, step);
-      if (m.monotonicityViolations > 0 || (m.energyMaxIncrease !== null && m.energyMaxIncrease > ENERGY_TOLERANCE)) N2.runs += 1;
+      if (energyRose(m)) N2.runs += 1;
       if (m.energyMaxIncrease !== null && (largest === null || m.energyMaxIncrease > largest)) largest = m.energyMaxIncrease;
     }
     N2.largest[step] = largest;
@@ -276,24 +279,30 @@ function handedness(rows, seeds) {
   const Z = { name: 'Z', level: LEVELS.handedness, steps: {} };
   for (const step of STEP) {
     const chir = (r) => (r && readable(r, step) ? metricsAt(r, step).meanChirality : null);
-    const cs = [];
-    const zs = [];
-    for (const seed of seeds) {
-      const c = [];
-      const z = [];
+    // A cell enters for a seed by the rule of section 10.3; the 15-seed rule at the head of section 10 ("a cell with
+    // fewer than 15 usable seeds is not evaluable for that statistic and is left out for every seed") then applies
+    // to C and to Z, each with its own count of usable seeds, as it does to every statistic.
+    const collect = (S, valueOf) => {
+      const perSeed = new Map(seeds.map((s) => [s, []]));
+      const table = [];
       for (const pair of pairs) {
-        const plus = chir(by.get(pair + '|dplus|' + seed));
-        const minus = chir(by.get(pair + '|dminus|' + seed));
-        const zero = chir(by.get(pair + '|d0|' + seed));
-        if (plus !== null && minus !== null) c.push(plus - minus);
-        if (zero !== null) z.push(zero);
+        const got = [];
+        for (const seed of seeds) { const v = valueOf(pair, seed); if (v !== null) got.push({ seed, v }); }
+        const evaluable = got.length >= MIN_SEEDS_PER_CELL;
+        table.push({ cell: pair, usable: got.length, evaluable });
+        if (evaluable) for (const x of got) perSeed.get(x.seed).push(x.v);
       }
-      if (c.length) cs.push(mean(c));
-      if (z.length) zs.push(mean(z));
-    }
-    // READING (C and Z). A cell enters for a seed by the rule of section 10.3 alone; the 15-seed rule of the head of section 10 is not applied to them.
-    C.steps[step] = decide(bootstrapOf(cs, 'C', LEVELS.handedness), cs.length > 0);
-    Z.steps[step] = decide(bootstrapOf(zs, 'Z', LEVELS.handedness), zs.length > 0);
+      const values = [];
+      for (const s of seeds) if (perSeed.get(s).length) values.push(mean(perSeed.get(s)));
+      S.steps[step] = Object.assign(decide(bootstrapOf(values, S.name, LEVELS.handedness), values.length > 0), { cellsUsed: table.filter((t) => t.evaluable).length, cells: pairs.length });
+      if (step === STEP[0]) S.table = table;
+    };
+    collect(C, (pair, seed) => {
+      const plus = chir(by.get(pair + '|dplus|' + seed));
+      const minus = chir(by.get(pair + '|dminus|' + seed));
+      return plus !== null && minus !== null ? plus - minus : null;
+    });
+    collect(Z, (pair, seed) => chir(by.get(pair + '|d0|' + seed)));
   }
   C.stable = stableOf(C.steps);
   Z.stable = stableOf(Z.steps);
@@ -389,6 +398,7 @@ function classify(e1, e2) {
       } else lists.failed.push('H2. ' + intervalText(p, e2.primary.level, d) + ': contains 0. Nothing specific to the seven lines is shown in E2.');
       for (const s of e2.secondary) sortSecondary('E2 secondary', s, false);
       // READING (C and Z under the step, and the list of Z). The step rule for secondaries is applied to C and Z;
+      // a C or Z with no cell of 15 usable seeds is "not evaluable" and is classed nowhere, like any secondary;
       // Z with 0 inside its interval is listed with the statistics whose interval contains 0, as the text of the last list says.
       for (const h of [e2.handedness.C, e2.handedness.Z]) {
         const x = h.steps[STEP[0]];
@@ -506,6 +516,9 @@ export function reportOf(analysis, header) {
     for (const s of e.secondary) { md.push('**' + s.name + '**' + (s.stable ? '' : ' (not stable under the step)'), ''); decisionRows(md, s, dead.length > 0); cellRows(md, s); }
     md.push('### Part B, descriptive (no decision rests on it)', '', '| Measure | gamma | Seven lines | Mean of the controls | Seeds | Mean difference | 95% interval |', '|---|---|---|---|---|---|---|');
     for (const b of e.partB) md.push('| ' + b.name + ' | ' + b.gamma + ' | ' + num(b.fano) + ' | ' + num(b.controls) + ' | ' + b.n + ' | ' + num(b.mean) + ' | ' + num(b.lo) + ' to ' + num(b.hi) + ' |');
+    md.push('', 'Each condition (section 10.3: "tabled per gamma and condition"): the mean of the measure over the seeds counted in the row above, for the seven lines and for each of the eight controls.', '',
+      '| Measure | gamma | Seeds | Seven lines | ' + CONTROL_NAMES.join(' | ') + ' |', '|---|---|---|---|' + CONTROL_NAMES.map(() => '---|').join(''));
+    for (const b of e.partB) md.push('| ' + b.name + ' | ' + b.gamma + ' | ' + b.n + ' | ' + num(b.fano) + ' | ' + b.perControl.map((c) => num(c.mean)).join(' | ') + ' |');
     if (e.partBPairwise) md.push('', 'Pairwise-only group: retention ' + num(e.partBPairwise.retention) + ', patterns kept ' + e.partBPairwise.patternsKept + ', distinct finals ' + e.partBPairwise.distinctFinals + ', not settled ' + e.partBPairwise.notSettled + ' (of ' + e.partBPairwise.counted + ' counted runs).');
     md.push('');
   }
@@ -525,7 +538,12 @@ export function reportOf(analysis, header) {
     md.push('### Secondary statistics (section 10.3)', '');
     for (const s of e.secondary) { md.push('**' + s.name + '**' + (s.stable ? '' : ' (not stable under the step)'), ''); decisionRows(md, s, dead.length > 0); cellRows(md, s); }
     md.push('### Handedness check, on the seven lines only (section 10.3)', '');
-    for (const h of [e.handedness.C, e.handedness.Z]) { md.push('**' + h.name + '**' + (h.stable ? '' : ' (not stable under the step)'), ''); decisionRows(md, h, dead.length > 0); }
+    md.push('A cell is one (K2, K3) pair. A cell with fewer than ' + MIN_SEEDS_PER_CELL + ' usable seeds is left out for every seed (section 10, first paragraph); the number of usable seeds of each cell at dt is printed under each table.', '');
+    for (const h of [e.handedness.C, e.handedness.Z]) {
+      md.push('**' + h.name + '**' + (h.stable ? '' : ' (not stable under the step)'), '');
+      decisionRows(md, h, dead.length > 0);
+      md.push('Usable seeds per cell at dt: ' + h.table.map((t) => t.cell + ' ' + t.usable + (t.evaluable ? '' : ' (left out)')).join(', ') + '.', '');
+    }
   }
 
   md.push('## The five lists (section 11)', '');

@@ -37,7 +37,7 @@
 //
 // THE CHECKS, in order. The first one that fails is the answer; its name is printed.
 //    1. not-registered        the id is a protocol of src/kernel/protocols/index.js
-//    2. own-rules             it is not e0-v0.1, e1-e2-v0.1 or e1-e2-v0.2 (their rules are their own texts; this gate does not judge them)
+//    2. own-rules             it is not e0-v0.1, e1-e2-v0.1, e1-e2-v0.2 or e1-e2-v0.3 (their rules are their own texts; this gate does not judge them)
 //    3. no-git, shallow-clone the folder is a git work tree with its whole history (a shallow clone fails closed)
 //    4. no-freeze-record      experiments/protocols/freezes/<id>.json exists
 //    5. freeze-malformed      it has exactly the fields of spec/protocol-freeze.schema.json and names this protocol
@@ -99,7 +99,7 @@ const TOOLS = Object.freeze([...RUNNER, ...ANALYSIS, ...GATE]);
 /** Files a freeze leaves unpinned on purpose: the two grant lists, the only files that change between training and held-out. */
 export const UNPINNED = Object.freeze(['src/kernel/protocols/grants.js', 'src/kernel/protocols/release.js']);
 /** Protocols this gate does not judge: each is governed by its own text. */
-export const OWN_RULES = Object.freeze(['e0-v0.1', 'e1-e2-v0.1', 'e1-e2-v0.2']);
+export const OWN_RULES = Object.freeze(['e0-v0.1', 'e1-e2-v0.1', 'e1-e2-v0.2', 'e1-e2-v0.3']);
 
 const ID_RE = /^[a-z0-9]+([.-][a-z0-9]+)*$/;
 const FILE_RE = /^[A-Za-z0-9_][A-Za-z0-9._-]*(\/[A-Za-z0-9_][A-Za-z0-9._-]*)*$/;

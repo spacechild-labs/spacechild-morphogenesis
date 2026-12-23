@@ -28,12 +28,19 @@
    | `kute-utility-v0.1` | E0, E1, E2 | its 96 evaluation seeds (`c8`, group 0 to 2, `e`) | its 108 fit and select seeds (`c8`, group, `a` or `b`) |
    | `e3-growth-v0.1` | E3 (not built here) | `b3000001` to `b3000014` (20) | `a3000001` to `a3000014` (20) |
    | `e4-v0.1` | E1 | `b4000001` to `b4000014` and `b4100001` to `b4100014` (40) | `a4000001` to `a4000014` and `a4100001` to `a4100014` (40) |
+   | `e1-e2-v0.3` | E1, E2 | `b5000001` to `b5000014` (20) | `a5000001` to `a5000014` (20) |
 
    `e4-v0.1` is in the list of `index.js`, so the JavaScript door refuses its seeds as this core
-   does. The fixture as it stands: 8 protocols, none pending, 648 seeds asked. (A protocol whose
+   does. The fixture as it stands: 9 protocols, none pending, 697 seeds asked. (A protocol whose
    entry file exists and is not yet listed would be recorded as "pending", and the cargo test would
    print how many pairs are refused here ahead of the door.) The bootstrap seed `c4000001` of
    `e4-v0.1` is a control seed and is refused on neither side.
+
+   `e1-e2-v0.3` has its entry from the commit that lists it in `index.js`, as its text asks (section
+   14). Its eight control seeds (`cc000009` to `cc000010`, hex) and its bootstrap seed `c5000001` are
+   not seeds of a run and are refused on neither side. Its text retires the two families of
+   `e1-e2-v0.2`; they stay in the first row and stay refused. No run of that protocol is made by this
+   core.
 
    The recipes are in `scm-model/src/protocol.rs`. `fixtures/reserved-seeds.json` is written from
    the reference by `tools/gen-laws-fixtures.mjs`: the lists, the door's decision for each listed
@@ -151,12 +158,12 @@ readers around them; the list is at the top of `scm-wasm/src/lib.rs`). Built off
 cargo build --offline --release --target wasm32-unknown-unknown -p scm-wasm
 ```
 
-it is one file of about 257 KiB (263,286 bytes when last built) with **no imports**: no clock, no random source, no network, no
+it is one file of about 257 KiB (263,715 bytes when last built) with **no imports**: no clock, no random source, no network, no
 file, nothing from the page. Bytes go in and come out one at a time and no pointer crosses the
 boundary. It steps E1 and E2 only (E0 validates and is not stepped), keeps one run at a time, and
 refuses every reserved seed in `validate` and `init` as the native programs do: the Node test
-hands it every (law, reserved seed) pair the door refuses for E0, E1 and E2 (892 pairs; 932 entries,
-because the two e1-e2 versions share a held-out list) and checks the code and that nothing steps.
+hands it every (law, reserved seed) pair the door refuses for E0, E1 and E2 (1,052 pairs since `e1-e2-v0.3` is listed: 204 for E0, 464 for E1,
+384 for E2; the figure that stood here before, 892, was from before `e4-v0.1` was listed) and checks the code and that nothing steps.
 
 **It is not wired into anything.** The studio does not load it, `dist/index.html` does not name it,
 `scripts/serve.mjs` does not serve it, and there is no `src/ui/engine.js`. The one-file studio keeps

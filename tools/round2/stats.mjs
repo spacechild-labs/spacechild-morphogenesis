@@ -1,15 +1,33 @@
-// The statistics of the round-two analysis: the mean, the seeded percentile bootstrap, and the paired
-// difference (the seven lines minus the mean of the controls, per seed) with the rule for which cells count
-// (protocol e1-e2-v0.2, section 10).
+// The statistics of protocol e1-e2-v0.3, section 10.0: the mean, the percentile bootstrap over the seeds with a
+// stream of its own for every statistic and step, the fixed places of the interval ends, and the decision.
 //
-// The same code as tools/lab/stats.mjs, kept here as the round-two tools' own copy so that a change of the
-// lab library for another protocol cannot change a pinned file of round two (rule P-e).
-// tests/round2-tools.test.mjs holds the two copies to the same floats. Nothing here reads a clock or a file;
-// the only random draws come from the seed given.
+// Written for this version. It is not the lab library's code and is not held to it: the streams, the places and
+// the order of arithmetic are the ones the protocol text fixes, and tests/round2-tools.test.mjs holds them to the
+// text. Nothing here reads a clock or a file; the only random draws come from the generator of src/prng.js.
 
 import { createRng, hexToSeed } from '../../src/prng.js';
 
-/** The mean of a list of numbers, added in order; null for an empty list. */
+export const RESAMPLES = 10000;
+
+/**
+ * The places of the two ends in the sorted list of the 10,000 resample means, counted from 1 (the table of
+ * section 10.0). A level has no other meaning in these tools than its row here.
+ */
+export const PLACES = Object.freeze({
+  '95': Object.freeze({ level: 0.95, lower: 251, upper: 9750, words: '95 percent' }),
+  'e1-secondary': Object.freeze({ level: 1 - 0.05 / 6, lower: 42, upper: 9959, words: '1 - 0.05 / 6' }),
+  'e2-secondary': Object.freeze({ level: 1 - 0.05 / 3, lower: 84, upper: 9917, words: '1 - 0.05 / 3' }),
+});
+
+/** The steps, in order, with the divisor of dt. */
+export const STEPS = Object.freeze([{ name: 'dt', factor: 1 }, { name: 'dt/2', factor: 2 }, { name: 'dt/4', factor: 4 }]);
+
+/** The stream name of a statistic at a step: `bootstrap:<name>@<step>`. */
+export const streamOf = (statistic, step) => 'bootstrap:' + statistic + '@' + step;
+/** The stream name of a part B measure at a gamma: `bootstrap:<measure>@g<gamma>`. */
+export const streamOfGamma = (measure, gamma) => 'bootstrap:' + measure + '@g' + String(gamma);
+
+/** The sum of a list, added left to right, divided by its length; null for an empty list. */
 export function mean(list) {
   if (!list.length) return null;
   let s = 0;
@@ -18,87 +36,61 @@ export function mean(list) {
 }
 
 /**
- * Percentile bootstrap interval of the mean of a list, resampling its entries. The draws come from the
- * generator of src/prng.js, seeded by `seed` and forked by 'bootstrap:' + tag, so the same call gives the
- * same floats on every machine.
- * @param {number[]} values one number per independent seed
- * @param {{seed: string, tag: string, resamples: number, level: number}} o seed = 8 hex digits; level like 0.95
+ * The interval of section 10.0 for a list D (one number per seed, in seed order). From a fresh stream
+ * gen(S).fork(stream), 10,000 resamples one after the other; one resample is n draws of int(n), the values at
+ * those places added in the order drawn and divided by n; the means are sorted and the two ends are read at the
+ * fixed places.
+ * @param {number[]} D
+ * @param {{seed: string, stream: string, places: {lower: number, upper: number}}} o seed = 8 hex digits
  * @returns {{n: number, mean: number|null, lo: number|null, hi: number|null}}
  */
-export function bootstrapMean(values, o) {
-  const n = values.length;
+export function interval(D, o) {
+  const n = D.length;
   if (n === 0) return { n: 0, mean: null, lo: null, hi: null };
-  const rng = createRng(hexToSeed(o.seed)).fork('bootstrap:' + o.tag);
-  const means = [];
-  for (let b = 0; b < o.resamples; b++) {
+  if (typeof o.stream !== 'string' || !/^bootstrap:.+@.+$/.test(o.stream)) throw new Error('a bootstrap stream is named by the statistic and the step (or the measure and the gamma)');
+  const rng = createRng(hexToSeed(o.seed)).fork(o.stream);
+  const means = new Array(RESAMPLES);
+  for (let b = 0; b < RESAMPLES; b++) {
     let s = 0;
-    for (let i = 0; i < n; i++) s += values[rng.int(n)];
-    means.push(s / n);
+    for (let i = 0; i < n; i++) s += D[rng.int(n)];
+    means[b] = s / n;
   }
   means.sort((a, b) => a - b);
-  const alpha = (1 - o.level) / 2;
-  const lo = means[Math.floor(alpha * o.resamples)];
-  const hi = means[Math.min(o.resamples - 1, Math.ceil((1 - alpha) * o.resamples) - 1)];
-  return { n, mean: mean(values), lo, hi };
-}
-
-/** A cell counts when at least `minSeeds` seeds are usable in it. */
-export function cellEvaluable(usableSeeds, minSeeds) {
-  return usableSeeds >= minSeeds;
+  return { n, mean: mean(D), lo: means[o.places.lower - 1], hi: means[o.places.upper - 1] };
 }
 
 /**
- * The paired statistic. A row is one run: {cell, condition, seed, ...}. For every cell and seed the value of
- * the treatment row minus the mean of the values of the control rows is one difference. A seed is usable in a
- * cell when the treatment row and every control row exist, pass `usable`, and have a value that is not null.
- * A cell with fewer than `minSeeds` usable seeds is not evaluable and gives nothing to the statistic.
- * Each seed's differences are averaged over the evaluable cells; the interval is the bootstrap over seeds.
- * Cells are taken in the order they first appear among the treatment and control rows.
- *
- * @param {Object[]} rows
- * @param {{name: string, seeds: string[], treatment: string, controls: string[], usable: (row) => boolean,
- *          value: (row) => number|null, minSeeds: number, bootstrap: {seed: string, resamples: number}, level: number}} spec
- * @returns {{name, level, ci: {n, mean, lo, hi}, shown: boolean, evaluable: boolean,
- *            table: {cell, usable, evaluable, treatment, controls, diff}[], notEvaluable: string[], cellsUsed: number, cells: number,
- *            perSeed: number[]}}
- *   shown = the interval does not hold zero; evaluable = at least one seed entered the statistic;
- *   perSeed = one mean difference per seed that entered, in the order of spec.seeds (what the bootstrap resamples)
+ * The decision of section 10.0 for an evaluable statistic at a step. An end that is exactly 0 counts as containing 0.
+ * @returns {{verdict: 'difference'|'no difference'|'not evaluable', side: 'greater'|'less'|null, n, mean, lo, hi}}
  */
-export function pairedDifference(rows, spec) {
-  const byKey = new Map();
-  const cells = [];
-  for (const r of rows) {
-    if (r.condition !== spec.treatment && spec.controls.indexOf(r.condition) < 0) continue;
-    byKey.set(r.cell + '|' + r.condition + '|' + r.seed, r);
-    if (cells.indexOf(r.cell) < 0) cells.push(r.cell);
-  }
-  const perSeed = new Map(spec.seeds.map((s) => [s, []]));
-  const table = [];
-  const notEvaluable = [];
-  for (const cell of cells) {
-    const diffs = [];
-    const treated = [];
-    const controlled = [];
-    for (const seed of spec.seeds) {
-      const t = byKey.get(cell + '|' + spec.treatment + '|' + seed);
-      const ctl = spec.controls.map((c) => byKey.get(cell + '|' + c + '|' + seed));
-      if (!t || ctl.some((c) => !c) || !spec.usable(t) || ctl.some((c) => !spec.usable(c))) continue;
-      const tv = spec.value(t);
-      const cv = ctl.map(spec.value);
-      if (tv === null || cv.some((v) => v === null)) continue;
-      const cm = mean(cv);
-      diffs.push({ seed, d: tv - cm });
-      treated.push(tv);
-      controlled.push(cm);
-    }
-    const evaluable = cellEvaluable(diffs.length, spec.minSeeds);
-    table.push({ cell, usable: diffs.length, evaluable, treatment: mean(treated), controls: mean(controlled), diff: mean(diffs.map((x) => x.d)) });
-    if (!evaluable) { notEvaluable.push(cell); continue; }
-    for (const x of diffs) perSeed.get(x.seed).push(x.d);
-  }
-  const D = [];
-  for (const seed of spec.seeds) if (perSeed.get(seed).length) D.push(mean(perSeed.get(seed)));
-  const ci = bootstrapMean(D, { seed: spec.bootstrap.seed, tag: spec.name, resamples: spec.bootstrap.resamples, level: spec.level });
-  const shown = ci.n > 0 && (ci.lo > 0 || ci.hi < 0);
-  return { name: spec.name, level: spec.level, ci, shown, evaluable: ci.n > 0, table, notEvaluable, cellsUsed: cells.length - notEvaluable.length, cells: cells.length, perSeed: D };
+export function decide(ci, evaluable) {
+  if (!evaluable || ci.n === 0) return { verdict: 'not evaluable', side: null, n: ci.n, mean: null, lo: null, hi: null };
+  const side = ci.lo > 0 ? 'greater' : ci.hi < 0 ? 'less' : null;
+  return { verdict: side ? 'difference' : 'no difference', side, n: ci.n, mean: ci.mean, lo: ci.lo, hi: ci.hi };
+}
+
+const same = (a, b) => a.verdict === b.verdict && a.side === b.side;
+/** Stable under the step: the three decisions are the same (all not evaluable, all no difference, or a difference on one side). */
+export const stableOf = (steps) => same(steps[STEPS[0].name], steps[STEPS[1].name]) && same(steps[STEPS[0].name], steps[STEPS[2].name]);
+
+/**
+ * Step agreement of a primary statistic (section 6): the three decisions are the same and the means at dt/2 and
+ * dt/4 differ by no more than a quarter of the width of the dt/4 interval. Not judged when the statistic is not
+ * evaluable at dt; failed when it is evaluable at dt and not at a finer step.
+ */
+export function stepAgreement(steps) {
+  const a = steps[STEPS[0].name];
+  const h = steps[STEPS[1].name];
+  const q = steps[STEPS[2].name];
+  if (a.verdict === 'not evaluable') return { judged: false, passed: null, reason: 'not evaluable at dt: no step agreement is judged' };
+  if (h.verdict === 'not evaluable' || q.verdict === 'not evaluable') return { judged: true, passed: false, reason: 'evaluable at dt and not at dt/2 or dt/4' };
+  const stable = stableOf(steps);
+  const gap = Math.abs(h.mean - q.mean);
+  const limit = (q.hi - q.lo) / 4;
+  return { judged: true, passed: stable && gap <= limit, reason: !stable ? 'the three decisions are not the same' : gap <= limit ? 'the three decisions are the same and the means at dt/2 and dt/4 agree' : 'the means at dt/2 and dt/4 differ by more than a quarter of the width of the dt/4 interval', meanGap: gap, limit };
+}
+
+/** N1 in whole numbers (section 12): a share fails when 20 times its count is greater than its total. */
+export function shareOf(count, total) {
+  return { count, total, failed: 20 * count > total };
 }

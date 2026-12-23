@@ -20,6 +20,9 @@
 //! before index.js listed it. Until it is listed the reference door does not refuse its seeds and
 //! this core does; the fixture records such a protocol as "pending" and the test says so.
 //!
+//! e1-e2-v0.3 has its entry here from the commit that lists it in src/kernel/protocols/index.js, as its
+//! text asks (section 14). The families of e1-e2-v0.2 (a2, bb) are retired by that text and stay refused.
+//!
 //! Not guarded by the reference door and not refused here either: the pattern seeds and control
 //! seeds of e3-growth-v0.1 (families a31, b31, cc31, cc32, cc300001). They are seeds of stimulus
 //! files of law E3, which this core does not build; they are never run seeds.
@@ -117,6 +120,10 @@ pub fn reserved_lists() -> Vec<Reserved> {
             held_out: [family("b4", 20), family("b41", 20)].concat(),
             train: [family("a4", 20), family("a41", 20)].concat(),
         },
+        // e1-e2-v0.3: training a5000001..a5000014, held-out b5000001..b5000014 (hex; twenty each), for E1 and
+        // E2. Its control seeds (cc000009..cc000010) and its bootstrap seed are not run seeds and are not
+        // refused, here or by the reference door. No run of that protocol is made by this core.
+        Reserved { protocol: "e1-e2-v0.3", laws: vec![LAW_E1, LAW_E2], held_out: seed_list("b5"), train: seed_list("a5") },
     ]
 }
 

@@ -198,6 +198,15 @@ fn held_out_seeds_are_the_list_of_the_javascript_kernel() {
     assert!(is_round_two_train_seed("a200000a") && !is_round_two_train_seed("a2000015") && !is_round_two_train_seed("a2000000") && !is_round_two_train_seed("A2000001"));
     assert_eq!(reserved_seed_refusal("scm.e1.dissipative", "bb000001").unwrap().0, "E_HELD_OUT_SEED");
     assert_eq!(reserved_seed_refusal("scm.e2.phase", "a2000001").unwrap().0, "E_SEED_NOT_RELEASED");
+    // e1-e2-v0.3 (its section 14): the entry is here from the commit that registers the protocol.
+    for law in ["scm.e1.dissipative", "scm.e2.phase"] {
+        assert_eq!(reserved_seed_refusal(law, "a5000001").unwrap().0, "E_SEED_NOT_RELEASED");
+        assert_eq!(reserved_seed_refusal(law, "a5000014").unwrap().0, "E_SEED_NOT_RELEASED");
+        assert_eq!(reserved_seed_refusal(law, "b5000001").unwrap().0, "E_HELD_OUT_SEED");
+        assert_eq!(reserved_seed_refusal(law, "b5000014").unwrap().0, "E_HELD_OUT_SEED");
+        assert!(reserved_seed_refusal(law, "a5000015").is_none() && reserved_seed_refusal(law, "c5000001").is_none() && reserved_seed_refusal(law, "cc000009").is_none());
+    }
+    assert!(reserved_seed_refusal("scm.e0.fano-fold", "a5000001").is_none());
     assert!(reserved_seed_refusal("scm.e1.dissipative", "aa000001").is_none() && reserved_seed_refusal("scm.e1.dissipative", "cc000001").is_none());
     // The exact law has no held-out split of e1-e2; these two lists are not refused for it.
     assert!(reserved_seed_refusal("scm.e0.fano-fold", "bb000001").is_none() && reserved_seed_refusal("scm.e0.fano-fold", "a2000001").is_none());
@@ -348,9 +357,11 @@ fn reserved_seeds_of_every_protocol_are_refused_as_the_door_refuses_them() {
             }
         }
     }
-    // 932 pairs with every protocol of today registered and e4-v0.1 pending (80 more, all "ahead");
+    // 1,092 pairs with every protocol of today registered: 932 before e4-v0.1 was listed, its 80, and the 80
+    // of e1-e2-v0.3 (twenty training and twenty held-out seeds, for E1 and for E2). History of the comment:
+    // 932 pairs with every protocol of that day registered and e4-v0.1 pending (80 more, all "ahead");
     // once index.js lists e4-v0.1 the door refuses those 80 too and "ahead" is 0.
-    assert_eq!(refused + ahead, 204 + 344 + 344 + 40 + 80, "the number of refused (law, seed) pairs changed: {} by the door, {} here ahead of the door", refused, ahead);
+    assert_eq!(refused + ahead, 204 + 344 + 344 + 40 + 80 + 80, "the number of refused (law, seed) pairs changed: {} by the door, {} here ahead of the door", refused, ahead);
     assert!(free > 0);
     println!("reserved seeds: {} (law, seed) pairs refused as the door refuses them, {} refused here ahead of the door (pending protocols: {}), {} not refused on either side", refused, ahead, pending.len(), free);
 

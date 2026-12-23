@@ -212,17 +212,20 @@ test('ui: a trace keeps "not valid" apart from a number', () => {
 
 test('ui: the seed note says "refused" only for seeds the kernel refuses', () => {
   // E1 and E2: the kernel refuses both lists (no grant in this checkout). The words are the ones the page always showed.
-  // E2: the three protocols that cover it.
-  assert.equal(reservedSeedNote('scm.e2.phase'), ' The 20 held-out seeds of the protocols (bb000001 to bb000014) are refused: they are reserved.'
+  // E2: the four protocols that cover it. Protocol e1-e2-v0.3 (registered after pass four) adds 20 held-out seeds (b5) and
+  // 20 training seeds (a5); the held-out range is the first and the last seed of a sorted list, so it runs over b5 and bb.
+  assert.equal(reservedSeedNote('scm.e2.phase'), ' The 40 held-out seeds of the protocols (b5000001 to bb000014) are refused: they are reserved.'
     + ' The 20 training seeds of protocol e1-e2-v0.2 (a2000001 to a2000014) are refused until the training grant of that protocol is committed.'
-    + ' The 100 training seeds of protocol calibration-v0.1 (ca000001 to ca000064) are refused until the training grant of that protocol is committed.');
+    + ' The 100 training seeds of protocol calibration-v0.1 (ca000001 to ca000064) are refused until the training grant of that protocol is committed.'
+    + ' The 20 training seeds of protocol e1-e2-v0.3 (a5000001 to a5000014) are refused until the training grant of that protocol is committed.');
   // E1: protocol e4-v0.1 covers it too (registered in pass four). The note counts its seeds and gives the first and the
   // last seed of a sorted list, so a range can span two families: the held-out range runs over the families b4, b41 and bb,
   // the training range of e4-v0.1 over a4 (run seeds) and a41 (draw seeds). The counts are right; the wording is owed a repair.
-  assert.equal(reservedSeedNote('scm.e1.dissipative'), ' The 60 held-out seeds of the protocols (b4000001 to bb000014) are refused: they are reserved.'
+  assert.equal(reservedSeedNote('scm.e1.dissipative'), ' The 80 held-out seeds of the protocols (b4000001 to bb000014) are refused: they are reserved.'
     + ' The 20 training seeds of protocol e1-e2-v0.2 (a2000001 to a2000014) are refused until the training grant of that protocol is committed.'
     + ' The 100 training seeds of protocol calibration-v0.1 (ca000001 to ca000064) are refused until the training grant of that protocol is committed.'
-    + ' The 40 training seeds of protocol e4-v0.1 (a4000001 to a4100014) are refused until the training grant of that protocol is committed.');
+    + ' The 40 training seeds of protocol e4-v0.1 (a4000001 to a4100014) are refused until the training grant of that protocol is committed.'
+    + ' The 20 training seeds of protocol e1-e2-v0.3 (a5000001 to a5000014) are refused until the training grant of that protocol is committed.');
   assert.equal(reservedSeedNote('scm.e0.fano-fold'), '');
   assert.equal(reservedSeedNote('no.such.law'), '');
   // A protocol the kernel does not know (made up here; no seed is run): its reserved seeds are NOT refused by

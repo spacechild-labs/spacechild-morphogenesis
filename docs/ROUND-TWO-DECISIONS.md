@@ -1,5 +1,14 @@
 # Round two: the open readings, for the owner to rule on
 
+> **Head note, added when the readings were ruled on.** All 21 readings below, the section-14 point and the question of the secondary levels have been ruled on. The rulings are in `docs/V0.3-RULINGS.md`, one entry for each reading with its reason and the alternative not taken, and they are written in as rules in a new protocol text, `experiments/protocols/e1-e2-v0.3.md` (its section 15 lists the changes reading by reading).
+>
+> - **Who ruled.** The project lead, who by the task that ordered the new text holds the owner's delegation for research design. This file cannot check that statement. The owner can overturn a ruling until the new text is frozen.
+> - **By what rule.** The stricter choice each time: harder to obtain a positive result, fewer ways for a failure to drop out of sight, less freedom left to the analysis.
+> - **Where a recommendation of this sheet was NOT taken.** Readings 2 with 16 (a unit is invalid when any of its three runs is, and it counts in N1), 4 (retention word for word), 19 (a bootstrap stream for each step) and 21 (recomputation refused on the training and held-out splits). For the section-14 point alternative B was taken: a fresh writer redoes the reference. The secondary intervals are kept and called nominal.
+> - **What this means for version 0.2.** It stays in the repository unchanged, as the text of a protocol that was never run. Its seed families `a2000001` to `a2000014` and `bb000001` to `bb000014` are retired and are never run. Version 0.3 has new families and changes no file of the wall.
+> - **What this sheet is from here on.** A record of the questions as they were asked. Nothing below this note was changed when it was added; where the text below says that nothing is ruled, that "none is a decision", or that an item waits for the owner, read it as the state before the rulings. When the questions below were written, the tools under `tools/round2/` were the tools of version 0.2 and took the readings described below. They have since been rewritten for version 0.3: they take the rulings, not the readings, and they refuse version 0.2 by name (`protocol-retired`). Where the text below says what "the tools" do, read it as what the tools of version 0.2 did.
+> - **Still true.** Nothing has been run: no seed of version 0.2 and no seed of version 0.3 has been run, stepped or prepared.
+
 Protocol: `experiments/protocols/e1-e2-v0.2.md` (frozen; this file changes no word of it). Tools: `tools/round2/`. The numbering is that of `docs/ROUND-TWO.md`.
 
 **Nothing has been run.** No round-two training seed and no held-out seed has been run, stepped or prepared. Every ruling below can still be made before the first run.

@@ -73,7 +73,7 @@ fn the_exported_functions_step_as_the_kernel_crate_does_and_refuse_reserved_seed
             }
         }
     }
-    assert_eq!(refused, 204 + 344 + 344 + 80); // kute for E0; e1-e2, kute and calibration for E1 and E2; e4 for E1
+    assert_eq!(refused, 204 + 344 + 344 + 80 + 80); // kute for E0; e1-e2 (v0.2), kute and calibration for E1 and E2; e4 for E1; e1-e2-v0.3 for E1 and E2
 
     // The exact law validates and is not stepped by this module.
     scm_wasm::set_input(&base[0].1, None).unwrap();

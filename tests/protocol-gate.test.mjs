@@ -100,9 +100,11 @@ const gate = () => copyVerify(TOY);
 
 // ------------------------------------------------------------------------------------------ this repository
 
-test('gate, in this repository: the three first protocols are not judged, nothing is frozen, and no freeze record is made', async () => {
+test('gate, in this repository: the three first protocols and e1-e2-v0.3 are not judged, nothing is frozen, and no freeze record is made', async () => {
   const rows = status();
-  assert.deepEqual(rows.slice(0, 3).map((r) => [r.protocol, r.gate, r.ledger]), OWN_RULES.map((id) => [id, 'own-rules', 'none']));
+  assert.deepEqual([...OWN_RULES], ['e0-v0.1', 'e1-e2-v0.1', 'e1-e2-v0.2', 'e1-e2-v0.3'], 'e1-e2-v0.3 is governed by its own text (its section 14 asks for this entry)');
+  assert.deepEqual(rows.filter((r) => r.gate === 'own-rules').map((r) => [r.protocol, r.gate, r.ledger]), OWN_RULES.map((id) => [id, 'own-rules', 'none']));
+  assert.deepEqual(rows.slice(0, 3).map((r) => r.protocol), OWN_RULES.slice(0, 3));
   assert.ok(rows.every((r) => r.grants.train === false && r.grants.heldOut === false), 'this checkout holds no grant');
   assert.equal(statusText(rows).length >= 9, true);
   for (const id of OWN_RULES) assert.equal(verify(id).refusal, 'own-rules');
@@ -119,6 +121,14 @@ test('gate, in this repository: the three first protocols are not judged, nothin
   assert.equal(await scm(['protocol', 'verify', 'e1-e2-v0.2'], (l) => out.push(l), (l) => err.push(l)), 2);
   assert.match(err.join('\n'), /^refused: own-rules:/m);
   assert.equal(await scm(['protocol', 'freeze', 'e1-e2-v0.2', '--plan', 'tools/sweep/plan.mjs'], (l) => out.push(l), (l) => err.push(l)), 2, 'no freeze record for a protocol with its own rules');
+  // e1-e2-v0.3: the same answers. Its freeze is the commit of its own text (its P-a, P-b); the gate makes no record for it.
+  assert.match(out.join('\n'), /e1-e2-v0\.3 {2}\(pre-registered\)\n {2}gate {5}governed by its own text/);
+  const out3 = [];
+  const err3 = [];
+  assert.equal(await scm(['protocol', 'verify', 'e1-e2-v0.3'], (l) => out3.push(l), (l) => err3.push(l)), 2);
+  assert.match(err3.join('\n'), /^refused: own-rules:/m);
+  assert.equal(await scm(['protocol', 'freeze', 'e1-e2-v0.3', '--plan', 'tools/round2/plan.mjs'], (l) => out3.push(l), (l) => err3.push(l)), 2, 'no freeze record for e1-e2-v0.3');
+  assert.match(err3.join('\n'), /^refused: own-rules:[^\n]*\n[^]*^refused: own-rules:/m);
   assert.equal(await scm(['protocol'], () => {}, (l) => err.push(l)), 3);
   assert.match(err.join('\n'), /scm protocol status \[<protocol id>\]\n {2}scm protocol verify <protocol id>\n {2}scm protocol freeze /);
   assert.equal(await scm(['protocol', 'spend', TOY], () => {}, () => {}), 3, 'spending is not a verb of scm');

@@ -1,0 +1,407 @@
+{
+ "schema": "scm/e1-e2-v0.3/controls",
+ "protocol": "e1-e2-v0.3",
+ "note": "The eight control topologies of protocol e1-e2-v0.3, section 7, computed from the recipe of docs/FOLD.md by the kernel and by tools/oracle/controls_ref.py, which gave the same values. topologyDigest is the digest a manifest of the plan carries (pair edges k7 with this control); tripleDigest is the digest of the triple topology by itself. Written by tools/round2/section14.mjs.",
+ "controls": [
+  {
+   "seed": "cc000009",
+   "triples": [
+    [
+     1,
+     2,
+     4
+    ],
+    [
+     1,
+     3,
+     7
+    ],
+    [
+     1,
+     5,
+     6
+    ],
+    [
+     2,
+     3,
+     7
+    ],
+    [
+     2,
+     4,
+     5
+    ],
+    [
+     3,
+     5,
+     6
+    ],
+    [
+     4,
+     6,
+     7
+    ]
+   ],
+   "tries": 6,
+   "rank": 6,
+   "pairCoverage": [
+    3,
+    15,
+    3,
+    0
+   ],
+   "tripleDigest": "sha256:0ffaa861bb4358781a8743685f9866bd4511a58f83f794cfc70de3bc6b40799e",
+   "topologyDigest": "sha256:c073845d81be7bbb3e2fc2cdb46c4fc3cc61147705c27d5ee31841e0ef2cd718"
+  },
+  {
+   "seed": "cc00000a",
+   "triples": [
+    [
+     1,
+     2,
+     5
+    ],
+    [
+     1,
+     4,
+     5
+    ],
+    [
+     1,
+     5,
+     7
+    ],
+    [
+     2,
+     3,
+     6
+    ],
+    [
+     2,
+     6,
+     7
+    ],
+    [
+     3,
+     4,
+     6
+    ],
+    [
+     3,
+     4,
+     7
+    ]
+   ],
+   "tries": 12,
+   "rank": 6,
+   "pairCoverage": [
+    5,
+    12,
+    3,
+    1
+   ],
+   "tripleDigest": "sha256:b41ad1efb8e2bf049c6ddd1ce00b24c6a9907a0849bbc7cfbb2bd70b3f7ee33d",
+   "topologyDigest": "sha256:f9dc2a6b61ab1c7cb619d3657fd5feb3561e070a7b8942e1bcae4386e688d696"
+  },
+  {
+   "seed": "cc00000b",
+   "triples": [
+    [
+     1,
+     2,
+     3
+    ],
+    [
+     1,
+     2,
+     6
+    ],
+    [
+     1,
+     5,
+     7
+    ],
+    [
+     2,
+     5,
+     6
+    ],
+    [
+     3,
+     4,
+     6
+    ],
+    [
+     3,
+     4,
+     7
+    ],
+    [
+     4,
+     5,
+     7
+    ]
+   ],
+   "tries": 18,
+   "rank": 7,
+   "pairCoverage": [
+    5,
+    11,
+    5,
+    0
+   ],
+   "tripleDigest": "sha256:6eadd85ee07f1515b1fadbf94d74dd0c4afd648fb3a159a05b0c2c2d7ab789ed",
+   "topologyDigest": "sha256:868340acd63ecf7b777b25584905f0d8571904280893f551c0e8dac504bb5ac9"
+  },
+  {
+   "seed": "cc00000c",
+   "triples": [
+    [
+     1,
+     2,
+     6
+    ],
+    [
+     1,
+     4,
+     6
+    ],
+    [
+     1,
+     5,
+     7
+    ],
+    [
+     2,
+     3,
+     5
+    ],
+    [
+     2,
+     3,
+     7
+    ],
+    [
+     3,
+     4,
+     7
+    ],
+    [
+     4,
+     5,
+     6
+    ]
+   ],
+   "tries": 7,
+   "rank": 6,
+   "pairCoverage": [
+    4,
+    13,
+    4,
+    0
+   ],
+   "tripleDigest": "sha256:53d2fad405d4f25fd9a542ede3cc4c3862056c60550681a1f6c32eb382e553a4",
+   "topologyDigest": "sha256:076d72096d62b234161e4b00cbad03587f15e8c0d202837aca101d9885dbbcc8"
+  },
+  {
+   "seed": "cc00000d",
+   "triples": [
+    [
+     1,
+     3,
+     5
+    ],
+    [
+     1,
+     4,
+     7
+    ],
+    [
+     1,
+     6,
+     7
+    ],
+    [
+     2,
+     3,
+     4
+    ],
+    [
+     2,
+     3,
+     6
+    ],
+    [
+     2,
+     5,
+     6
+    ],
+    [
+     4,
+     5,
+     7
+    ]
+   ],
+   "tries": 9,
+   "rank": 6,
+   "pairCoverage": [
+    4,
+    13,
+    4,
+    0
+   ],
+   "tripleDigest": "sha256:722f9c6a277570a702bc62f81e17f07e0d94165fcfefed14a7a4a03c8aa1a0e3",
+   "topologyDigest": "sha256:e26da3a4d1e13718a09a2d3bf8f67337495fc7365b3d318a64ed330fd0297338"
+  },
+  {
+   "seed": "cc00000e",
+   "triples": [
+    [
+     1,
+     2,
+     3
+    ],
+    [
+     1,
+     2,
+     4
+    ],
+    [
+     1,
+     4,
+     7
+    ],
+    [
+     2,
+     5,
+     6
+    ],
+    [
+     3,
+     5,
+     6
+    ],
+    [
+     3,
+     5,
+     7
+    ],
+    [
+     4,
+     6,
+     7
+    ]
+   ],
+   "tries": 9,
+   "rank": 7,
+   "pairCoverage": [
+    5,
+    11,
+    5,
+    0
+   ],
+   "tripleDigest": "sha256:775115b7226f6f87eaf7705a94486fc1016fdc4b63ae6f461741287da007f464",
+   "topologyDigest": "sha256:1466acb967be2e067a8d069fd7e8186c13e4e0f374af2a3f327b93d16badc3fc"
+  },
+  {
+   "seed": "cc00000f",
+   "triples": [
+    [
+     1,
+     2,
+     3
+    ],
+    [
+     1,
+     3,
+     7
+    ],
+    [
+     1,
+     4,
+     5
+    ],
+    [
+     2,
+     4,
+     7
+    ],
+    [
+     2,
+     5,
+     6
+    ],
+    [
+     3,
+     4,
+     6
+    ],
+    [
+     5,
+     6,
+     7
+    ]
+   ],
+   "tries": 16,
+   "rank": 5,
+   "pairCoverage": [
+    2,
+    17,
+    2,
+    0
+   ],
+   "tripleDigest": "sha256:44ae081c02690618215f653154632f64d7a6d51ea22a35c28d0c71818d2fd381",
+   "topologyDigest": "sha256:d7019fdfd60811e9bd45c2cb3e25c36895638b18cefb6413db2bdc114735be4a"
+  },
+  {
+   "seed": "cc000010",
+   "triples": [
+    [
+     1,
+     2,
+     6
+    ],
+    [
+     1,
+     3,
+     7
+    ],
+    [
+     1,
+     5,
+     6
+    ],
+    [
+     2,
+     3,
+     4
+    ],
+    [
+     2,
+     4,
+     5
+    ],
+    [
+     3,
+     5,
+     7
+    ],
+    [
+     4,
+     6,
+     7
+    ]
+   ],
+   "tries": 1,
+   "rank": 6,
+   "pairCoverage": [
+    3,
+    15,
+    3,
+    0
+   ],
+   "tripleDigest": "sha256:71d692785ff45e72b5e88ac7e2e2ffd618a5e57b952bdda5f2c75f1bf2647659",
+   "topologyDigest": "sha256:5cd9daa7752e0b9f554441d65b5fa2b30bb282a15fdb59ef7d2b651893f9ca2c"
+  }
+ ]
+}

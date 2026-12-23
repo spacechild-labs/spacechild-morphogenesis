@@ -132,7 +132,7 @@ test('registry: the entries wrap the files that own the data; nothing is copied'
   assert.equal(E1_E2_V01.seeds.control, PROTOCOL_V01_CONTROL_SEEDS);
   assert.equal(E1_E2_V02.seeds.control, PROTOCOL_V02_CONTROL_SEEDS);
   // the registry knows exactly the E1/E2 protocols the pinned file knows
-  assert.deepEqual(protocolsForLaw(LAW.E1).map((p) => p.id), [...PROTOCOLS_E1_E2.map((p) => p.id), 'calibration-v0.1', 'e4-v0.1']);
+  assert.deepEqual(protocolsForLaw(LAW.E1).map((p) => p.id), [...PROTOCOLS_E1_E2.map((p) => p.id), 'calibration-v0.1', 'e4-v0.1', 'e1-e2-v0.3']);
   // the registry files do not import the release list and hold no refusal of their own
   for (const f of ['index.js', 'blocks.js', 'e0-v0.1.js', 'e1-e2.js']) {
     const src = read('src/kernel/protocols/' + f);
@@ -150,7 +150,7 @@ test('registry: every law a protocol names is a registered law with that version
   for (const law of LAWS) assert.equal(lawFor(law.id).version, getLaw(law.id).version, law.id + ': the catalog and the first list agree');
   for (const law of CATALOG) assert.ok(protocolsForLaw(law.id).length >= 1, law.id);
   assert.deepEqual(protocolsForLaw(LAW.E0).map((p) => p.id), ['e0-v0.1']);
-  assert.deepEqual(protocolsForLaw(LAW.E2).map((p) => p.id), ['e1-e2-v0.1', 'e1-e2-v0.2', 'calibration-v0.1']);
+  assert.deepEqual(protocolsForLaw(LAW.E2).map((p) => p.id), ['e1-e2-v0.1', 'e1-e2-v0.2', 'calibration-v0.1', 'e1-e2-v0.3']);
   assert.deepEqual(protocolsForLaw('scm.e9.none'), []);
   assert.equal(presetProtocolFor(LAW.E0).id, 'e0-v0.1');
   assert.equal(presetProtocolFor(LAW.E1).id, 'e1-e2-v0.1', 'the presets of E1 and E2 carry the measure definitions of round one');
@@ -160,7 +160,7 @@ test('registry: every law a protocol names is a registered law with that version
     assert.equal(protocolById(p.id), p);
     assert.equal(protocolByDigest(p.digest), p);
   }
-  assert.equal(protocolById('e1-e2-v0.3'), null);
+  assert.equal(protocolById('e1-e2-v0.9'), null);
   assert.equal(protocolByDigest('sha256:' + '0'.repeat(64)), null);
   assert.equal(protocolByDigest(null), null);
 });
@@ -257,7 +257,7 @@ test('registry: protocolStatusOf says none, unknown-digest, definitions-only or 
   assert.deepEqual(d.reason, plannedRunStatus(dev, EMPTY).reason, 'the reason is the one the pinned check gives');
   const unknown = protocolStatusOf(Object.assign({}, dev, { protocolDigest: 'sha256:' + '1'.repeat(64) }), EMPTY);
   assert.equal(unknown.state, 'unknown-digest');
-  assert.deepEqual([...unknown.expected], ['e1-e2-v0.1', 'e1-e2-v0.2', 'calibration-v0.1', 'e4-v0.1']);
+  assert.deepEqual([...unknown.expected], ['e1-e2-v0.1', 'e1-e2-v0.2', 'calibration-v0.1', 'e4-v0.1', 'e1-e2-v0.3']);
 
   // built, never run: one planned manifest of each round
   const one = expandBlock(E1_E2_V01.blocks()[0], plainManifest)[0];

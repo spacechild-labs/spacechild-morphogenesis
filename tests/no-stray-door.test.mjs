@@ -17,8 +17,8 @@
 // STEPPING LOOPS (added after the second review of pass two). A file that calls a law's init and step itself
 // holds its own stepping loop, past the run loop of src/kernel/run.js. There are FIVE such loops: run.js,
 // laws/convergence.js and tools/sweep/lib.mjs (behind the wall), src/kernel/lawkit/stepcheck.js, and stepRun
-// of tools/round2/run.mjs (the dt/2 and dt/4 runs of protocol e1-e2-v0.2, on a model it builds by hand; it
-// refuses every seed that is not of its split first). The scanner cannot tell law.step( from sim.step(, so
+// of tools/round2/run.mjs (the dt, dt/2 and dt/4 runs of protocol e1-e2-v0.3, on the model the door returned
+// with its step divided; it calls no prepare and refuses every seed that is not of its split first). The scanner cannot tell law.step( from sim.step(, so
 // every file that holds a .step( or .init( call is on the list with its count and what the call is; a sixth
 // loop, or a new call of any kind, fails the test until it is written down here.
 //
@@ -60,7 +60,6 @@ const ALLOWED = Object.freeze([
   { file: 'tools/sweep/run-sweep.mjs', door: 'runLaw', calls: 2, why: 'wall. the round-one sweep runner' },
   { file: 'tools/sweep/run-sweep.mjs', door: 'convergenceCheck', calls: 2, why: 'wall. the round-one sweep runner' },
   { file: 'src/kernel/lawkit/stepcheck.js', door: 'prepare', calls: 1, why: 'stage 0: the generic dt, dt/2, dt/4 check. One call site, used for the finer steps; it validates the manifest again first, so reserved seeds are refused before it' },
-  { file: 'tools/round2/run.mjs', door: 'convergenceCheck', calls: 1, why: 'the round-two runner: the stepper check of protocol e1-e2-v0.2, section 6, on a manifest validated by tools/round2/laws.mjs (the wall\'s validateManifest); the runner refuses every seed that is not of its split before anything is prepared' },
   { file: 'src/kernel/manifest2.js', door: 'prepare', calls: 1, why: 'the one door: builds the model of a law added to the catalog, after every check of the manifest has passed, the refusal of reserved seeds among them' },
   // The five stepping loops: a law's init and step called directly.
   { file: 'src/kernel/run.js', door: 'init', calls: 1, why: 'wall. loop 1, the run loop: simFromValidated' },
@@ -71,7 +70,7 @@ const ALLOWED = Object.freeze([
   { file: 'tools/sweep/lib.mjs', door: 'step', calls: 1, why: 'wall. loop 3: runLaw of the round-one sweep' },
   { file: 'src/kernel/lawkit/stepcheck.js', door: 'init', calls: 1, why: 'loop 4: stepCheck, after it validated the manifest through the door' },
   { file: 'src/kernel/lawkit/stepcheck.js', door: 'step', calls: 1, why: 'loop 4: stepCheck' },
-  { file: 'tools/round2/run.mjs', door: 'init', calls: 1, why: 'loop 5: stepRun, the dt, dt/2 and dt/4 runs of protocol e1-e2-v0.2 on a model with a finer dt built by hand; refuseSeed runs first' },
+  { file: 'tools/round2/run.mjs', door: 'init', calls: 1, why: 'loop 5: stepRun, the dt, dt/2 and dt/4 runs of protocol e1-e2-v0.3 (its rule P-f), on the model the door returned with its step divided; it calls no prepare, and refuseSeed runs first' },
   { file: 'tools/round2/run.mjs', door: 'step', calls: 1, why: 'loop 5: stepRun' },
   // Not loops over a law: calls of a Sim made through the door, of a play rule inside a play law, and of the studio's own action.
   { file: 'src/kernel/compose/system.js', door: 'step', calls: 2, why: 'sim.step of Sims made through the door (a coupled system and the replay of one instance)' },
@@ -87,7 +86,6 @@ const WALL_DOORS = Object.freeze(['validateManifest', 'makeManifest', 'createSim
 const WALL_DOOR_IMPORTS = Object.freeze([
   { file: 'src/kernel/manifest2.js', names: ['makeManifest', 'validateManifest'], why: 'the one door itself: it hands the three first laws to the wall unchanged' },
   { file: 'src/kernel/e0/presets.js', names: ['makeManifest'], why: 'the E0 presets, kept as they were: they build manifests of E0 on seed 00000000 only, which the wall validates as the door would' },
-  { file: 'tools/round2/laws.mjs', names: ['makeManifest', 'runManifest', 'validateManifest'], why: 'the round-two tools\' own lookup of E1 and E2: it takes the three from the wall so that the pinned list of round two holds no file a new law or protocol changes; it refuses every law but E1 and E2' },
 ]);
 
 const DOORS = Object.freeze({
@@ -242,7 +240,9 @@ test('one door: doorWith is called by no file under src/, scripts/ or tools/ but
   assert.deepEqual(callers, ['src/play/play.js'], 'doorWith is for tests, and for play: src/play/play.js hands it the play laws only, no protocol and no grant (tests/play.test.mjs holds that)');
 });
 
-test('one door: tools/round2/laws.mjs, the second way to the wall, is imported by the round-two tools only', () => {
+test('one door: tools/round2/laws.mjs takes nothing from the wall, and is imported by the round-two tools only', () => {
+  const own = stripComments(readFileSync(join(ROOT, 'tools/round2/laws.mjs'), 'utf8'));
+  assert.ok(/from\s*'\.\.\/\.\.\/src\/kernel\/manifest2\.js'/.test(own) && !/kernel\/(manifest|run)\.js|laws\/convergence\.js/.test(own), 'protocol e1-e2-v0.3, P-f: the tools of this version go through the one door');
   const importers = files.filter((f) => /round2\/laws\.mjs|['"`]\.\/laws\.mjs['"`]/.test(stripComments(readFileSync(join(ROOT, f), 'utf8'))) && f !== 'tools/round2/laws.mjs');
   assert.ok(importers.length >= 2, 'the scan finds the importers (plan.mjs and run.mjs at least)');
   for (const f of importers) assert.ok(f.startsWith('tools/round2/'), f + ' imports tools/round2/laws.mjs; only the round-two tools (and tests) may');

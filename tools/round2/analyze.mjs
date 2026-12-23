@@ -1,677 +1,771 @@
-// The round-two analysis: protocol e1-e2-v0.2, sections 9 (derived measures), 10 (statistics and the decision
-// rule, at the three steps), 11 (the five lists) and 12 (what counts as failure).
-// The output is a pure function of the data lines: running it again gives the same bytes.
+// The analysis of protocol e1-e2-v0.3: sections 9 (derived measures), 10 (statistics and the decision rule, at
+// the three steps), 11 (how a result is classed), 12 (what counts as failure) and 13 (the report).
+// The output is a pure function of the data lines, of resumes.jsonl and, in a held-out pass, of the sealed
+// training analysis: made again from the same files it gives the same bytes. Git is asked only for the checks of
+// section 10.0, which can refuse and change no number.
 //
 //   node tools/round2/analyze.mjs --split train --data <folder> --out <folder>
-//   node tools/round2/analyze.mjs --split held-out --data <folder> --out <folder> --training <analysis.json of the training pass>
+//   node tools/round2/analyze.mjs --split held-out --data <folder> --out <folder>
 //   node tools/round2/analyze.mjs --split dev --data <folder> --out <folder> [--reduced] [--laws e1,e2]
-// Without --split it does nothing. It reads every *.jsonl file of the data folder and writes analysis.json and
-// report.md into the out folder. It never commits.
+// Without --split it does nothing. It writes analysis.json and report.md into --out, or, when it refuses the data
+// of a train or held-out pass, void.md and nothing else (section 10.0, "a refusal leaves a record").
 //
-// REFUSALS, by name:
-//   reduced-not-citable   --reduced with train or held-out
-//   no-train-grant, no-held-out-grant     the grant of the split is not in this checkout (plan.mjs, releaseFor)
-//   training-not-sealed   held-out: the training analysis given is not a sealed file of the held-out grant, with its digest;
-//                         or it does not say split train, not reduced, and this protocol digest
-//   no-data               the data folder holds no line
-//   line-without-records  a line without the records of rule P-e (digest, split, commit and clean tree, every pinned file, the release file)
-//   wrong-split           a line of another split
-//   protocol-digest       a line that carries another protocol digest
-//   grid-differs          a line of the reduced grid among full ones, or the other way round
-//   pinned-differ         two lines whose pinned digests are not all the same
-//   release-differs       two lines whose record of src/kernel/protocols/release.js differs
-//   not-on-plan, duplicate-line, incomplete     the lines are not exactly the units of the plan for this split
-//   void-record-not-committed   train and held-out only (section 12, P3: "a record that does not match the committed
-//                         files"): a pinned digest or the release record of the lines is not the digest of that file in
-//                         the commit the lines name, or the commit the grant names is not an ancestor of that commit.
-//                         The pass is void. This compares records with git; it cannot show that the runner made a line.
+// REFUSALS, by name. Before the data is read (no void.md): protocol-retired, protocol, split,
+// reduced-not-citable, dev-seeds, seed-list (plan.mjs, entryChecks); no-train-grant, no-held-out-grant,
+// training-void, training-not-sealed, no-candidate (plan.mjs, releaseFor).
+// On the data (train and held-out: void.md says VOID, or INCOMPLETE for the two marked so):
+//   bad-line            a line of a data file that is not a data line, and is not the last line of its file
+//   line-not-complete   INCOMPLETE: the last line of a data file is not complete (the runner cuts it when it continues)
+//   protocol-retired    a line of protocol e1-e2-v0.2
+//   not-a-line          a line without the schema of a line of this version, or of another protocol
+//   other-split         a line of another split than the one asked for
+//   no-records          a line without the records of P-e
+//   protocol-digest     a line that carries another protocol digest
+//   reduced-mixed       a line of a reduced grid among whole ones, or the other way round
+//   not-on-plan         a line of a unit that is not on the plan of the split and the laws of the pass
+//   duplicate-line      a unit with two lines
+//   pinned-differ       the pinned digests are not the same in every line, or are not those of the pinned list
+//   grants-differ       the record of grants.js, or the grant entries, are not the same in every line
+//   commits-differ      the lines name more than one commit (dev: a line names a commit)
+//   records-differ      train, held-out: a pinned digest or the record of grants.js is not the digest of that file
+//                       in the commit the lines name; or the lines do not hold the grant of the split
+//   not-descended       train, held-out: the commit the lines name does not descend from the commit the grant names
+//   bad-resumes         resumes.jsonl holds a line that is not {file, kept, cut} for a data file that is there
+//   missing-units       INCOMPLETE: a unit of the plan has no line
+//   bad-result          a line whose result is not the result of its unit in the form the runner writes (its part,
+//                       cell, condition and seed; the three whole runs and the stepper check; the counts of a group)
+//   floors-differ       the counting floor of one seed and condition is not the same in every cell
+//   analysis-failed     the analysis could not be made from lines it had accepted; nothing is written but void.md
 //
-// WHERE THE PROTOCOL TEXT LEAVES A CHOICE OPEN, this file takes the reading marked "READING" in a comment at
-// that place and docs/ROUND-TWO.md lists them all. Each needs the owner's word (an erratum or a new version)
-// before the first round-two run; none was settled by the writer of this file.
+// THE STRICTER READINGS OF THIS VERSION, all in this file: a unit is readable only when all three of its whole
+// runs are valid and its stepper check passed, the same at all three steps; every statistic, C, Z and part B
+// included, needs 15 usable seeds in a cell; every statistic and step has a bootstrap stream of its own; N1 is
+// judged in whole numbers; N2 counts every observed E1 run; N3 is judged at all three steps and z counts as
+// wrong; a part B group with a run left out has no value for any of the four measures.
 
-import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { join, relative, resolve } from 'node:path';
+import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { join, resolve } from 'node:path';
 
 import { canonicalJson, digestFileText, digestText } from '../../src/kernel/digest.js';
-import { mean, bootstrapMean, pairedDifference } from './stats.mjs';
-import { ROOT, refuse, GIT, runMain, isMain } from './git.mjs';
-import { PROTOCOL, EXPERIMENT_ID, LAWS, CONTROL_NAMES, BOOTSTRAP, LEVELS, MIN_SEEDS_PER_CELL, MIN_E1_PRIMARY_CELLS, MAX_BAD_FRACTION, E1_GRID, seedsOf, unitSpecs, releaseFor, readArgs } from './plan.mjs';
-import { PINNED, RELEASE_FILE, STEPS, energyRose } from './run.mjs';
+import { refuse, GIT, Refusal, runMain, isMain } from './git.mjs';
+import { interval, decide, stableOf, stepAgreement, shareOf, streamOf, streamOfGamma, mean, PLACES, STEPS } from './stats.mjs';
+import {
+  PROTOCOL, PLAN, LAWS, RETIRED_PROTOCOL, LINE_SCHEMA, ANALYSIS_SCHEMA, BOOTSTRAP_SEED, CONTROL_NAMES, MIN_SEEDS_PER_CELL, MIN_E1_PRIMARY_CELLS,
+  seedsOf, unitSpecs, releaseFor, readArgs, entryChecks,
+} from './plan.mjs';
+import { PINNED, READ_PINNED, GRANTS_FILE, DATA_FILE, RESUMES_FILE, energyRise } from './run.mjs';
 
-export const ANALYSIS_SCHEMA = 'scm/round2-analysis/0.1';
-/** The limit of section 11, last paragraph. It stands in the first paragraph of every report and with every candidate. */
+/** Section 13, item 2: the first paragraph of every report, word for word. */
 export const LIMIT = 'Every difference in this report is a difference against these eight controls, not proof the seven lines are special: the controls break pair coverage and have a higher GF(2) rank, and they are eight triple systems out of many.';
-const STEP = STEPS.map((s) => s.name);
-// READING (name of a statistic). The bootstrap stream is "bootstrap:" plus the statistic name. The text gives
-// no name to the two primaries; the names of the measures in their formulas are used.
-const NAME = Object.freeze({ e1Primary: 'unsatisfiedTriples', e2Primary: 'meanOrderR', counting: 'log2(minimisers)' });
-const ENCODED_BY_COUNTING = Object.freeze(['allUnsatisfied', 'finalTripleActivation', 'finalEnergy']);
+/** Section 13, item 3: the second paragraph of every report, word for word. */
+export const NOMINAL = 'The levels of the intervals in this report are nominal. The secondary intervals split 0.05 over six statistics for E1 and over three for E2, and that does not make their family-wise error rate 5 percent. In a reviewer\'s trial on made-up rows that hold no difference, recorded in docs/CALIBRATION.md, four E1 secondaries were marked at rates of 0.019 to 0.025 where the nominal rate is 0.0083, and two E2 secondaries at 0.029 and 0.032 where it is 0.0167; a 95 percent interval of this kind marked a true null at rates of 0.056 to 0.081. In the trial on made-up rows one of 16 measured rates of a primary was 0.115. The two primaries are each read at a nominal 95 percent, with no correction for there being two laws. Those numbers are a reviewer\'s report on made-up numbers. No family-wise rate, and no rate on runs of the two laws, has been measured.';
+export const NOT_SUCCESS = 'What success would not mean: a candidate from this sweep is not a claim about physics, consciousness, holography or meaning. The most it can become under this protocol is a repeatable difference between one small triple system and eight others under two hand-written laws.';
+export const RESUME_LINE = 'one unit for each process that was running may have been made twice';
+export const NO_HELD_OUT_CANDIDATE = 'No candidate can arise in a held-out pass.';
+export const SCRIPT = 'tools/round2/analyze.mjs';
 
-// ------------------------------------------------------------------------------------------- small pieces
+/** The lists of section 11, in the order of section 13, item 9. The sixth is a heading, not a list of results. */
+export const LISTS = Object.freeze([
+  Object.freeze({ key: 'designed', heading: 'Designed' }),
+  Object.freeze({ key: 'encoded', heading: 'Encoded (class B)' }),
+  Object.freeze({ key: 'emerged', heading: 'Emerged, as a candidate only' }),
+  Object.freeze({ key: 'shown', heading: 'Shown, not classed' }),
+  Object.freeze({ key: 'failed', heading: 'Failed to emerge' }),
+  Object.freeze({ key: 'nowhere', heading: 'Classed nowhere' }),
+]);
 
-const metricsAt = (row, step) => row.steps[step].metrics;
-// READING (readable at a finer step). "Each version using its own measures throughout": the version at dt/2
-// takes the validity of the dt/2 run. The stepper check is one per run and is the same for all three.
-const readable = (row, step) => row.steps[step].status === 'complete' && row.stepper.pass === true;
-const settled = (row, step) => metricsAt(row, step).settlingTick !== null;
-const oneSign = (row, step) => { const p = metricsAt(row, step).finalSignPattern; return p === 'ppppppp' || p === 'mmmmmmm'; };
-const bootstrapOf = (values, name, level) => bootstrapMean(values, { seed: BOOTSTRAP.seed, tag: name, resamples: BOOTSTRAP.resamples, level });
+/** The names of the statistics (section 10.0, "the names"), and no other. */
+export const NAMES = Object.freeze({
+  e1Primary: 'unsatisfiedTriples', counting: 'log2(minimisers)',
+  e1Secondary: Object.freeze(['allUnsatisfied', 'finalTripleActivation', 'finalEnergy', 'settlingTick', 'oneSignRun', 'notSettledRun']),
+  e2Primary: 'meanOrderR', e2Secondary: Object.freeze(['lockedRun', 'cycleRun', 'finalFrequencySpread']),
+  handedness: Object.freeze(['C', 'Z']), partB: Object.freeze(['retention', 'patternsKept', 'distinctFinals', 'notSettled']),
+});
+const ENCODED_BY_FLOORS = Object.freeze(['allUnsatisfied', 'finalTripleActivation', 'finalEnergy']);
+const INCOMPLETE = Object.freeze(['missing-units', 'line-not-complete']);
+const DT = STEPS[0].name;
+const FANO = 'fano';
 
-/** The decision of section 10 for one interval. */
-function decide(ci, evaluable) {
-  if (!evaluable || ci.n === 0) return { verdict: 'not evaluable', side: null, n: ci.n, mean: null, lo: null, hi: null };
-  const shown = ci.lo > 0 || ci.hi < 0;
-  return { verdict: shown ? 'difference' : 'no difference', side: shown ? (ci.lo > 0 ? 'greater' : 'less') : null, n: ci.n, mean: ci.mean, lo: ci.lo, hi: ci.hi };
-}
-const sameDecision = (a, b) => a.verdict === b.verdict && a.side === b.side;
-const stableOf = (steps) => sameDecision(steps[STEP[0]], steps[STEP[1]]) && sameDecision(steps[STEP[0]], steps[STEP[2]]);
-
-/** Step agreement of a primary statistic (section 6). */
-export function stepAgreement(steps) {
-  const a = steps[STEP[0]];
-  const h = steps[STEP[1]];
-  const q = steps[STEP[2]];
-  if (a.verdict === 'not evaluable') return { judged: false, passed: null, reason: 'not evaluable at dt: no step agreement is judged' };
-  if (h.verdict === 'not evaluable' || q.verdict === 'not evaluable') return { judged: true, passed: false, reason: 'evaluable at dt and not at dt/2 or dt/4' };
-  const same = stableOf(steps);
-  const gap = Math.abs(h.mean - q.mean);
-  const limit = (q.hi - q.lo) / 4;
-  return { judged: true, passed: same && gap <= limit, reason: !same ? 'the three decisions are not the same' : gap <= limit ? 'the three decisions are the same and the means at dt/2 and dt/4 agree' : 'the means at dt/2 and dt/4 differ by more than a quarter of the dt/4 interval', meanGap: gap, limit };
-}
-
-/** A paired statistic against the mean of all eight controls, at the three steps (sections 10.2 and 10.3). */
-function pairedAtSteps(rows, seeds, name, level, usable, value) {
-  const steps = {};
-  let table = null;
-  for (const step of STEP) {
-    const p = pairedDifference(rows, { name, seeds, treatment: 'fano', controls: CONTROL_NAMES, usable: (r) => usable(r, step), value: (r) => value(r, step),
-      minSeeds: MIN_SEEDS_PER_CELL, bootstrap: BOOTSTRAP, level });
-    steps[step] = Object.assign(decide(p.ci, p.evaluable), { cellsUsed: p.cellsUsed, cells: p.cells });
-    if (step === STEP[0]) table = p.table;
-  }
-  return { name, level, steps, stable: stableOf(steps), table };
-}
-
-// --------------------------------------------------------------------------------------------- E1, part A
-
-/** M(s): the floor-matched controls of every seed, from the counting floors the runner wrote (section 9). */
-export function matchedControls(rows, seeds) {
-  const floors = new Map();
-  for (const r of rows) {
-    if (r.floor === null) continue;
-    const key = r.seed + '|' + r.condition;
-    if (floors.has(key) && floors.get(key) !== r.floor.minUnsatisfied) throw new Error('two lines give seed ' + r.seed + ', ' + r.condition + ' two counting floors');
-    floors.set(key, r.floor.minUnsatisfied);
-  }
-  const out = new Map();
-  for (const s of seeds) {
-    const own = floors.get(s + '|fano');
-    out.set(s, own === undefined ? [] : CONTROL_NAMES.filter((k) => floors.get(s + '|' + k) === own));
-  }
-  return out;
-}
+// ---------------------------------------------------------------------------------------------------------
+// Section 10.0: the data must be the plan, exactly.
 
 /**
- * The E1 primary of section 10.1 at one step, for one value (the count of unsatisfied triples; the counting
- * check of section 11 reads log2(minimisers) on the same units).
- * @returns {{ci, evaluable, cellsUsed, cells, table}} table: per cell, what happened to the 20 units
+ * Every data line of a folder (files named <part>-<i>of<n>.jsonl only, in the order of their names), and what
+ * resumes.jsonl holds. Nothing else in the folder is read.
+ * @returns {{stored: {file, text, line}[], resumes: Object[]|null}}
  */
-function floorMatchedAt(rows, seeds, matched, step, name, valueOf) {
-  const by = new Map(rows.map((r) => [r.cell + '|' + r.condition + '|' + r.seed, r]));
-  const cells = [];
-  for (const r of rows) if (cells.indexOf(r.cell) < 0) cells.push(r.cell);
-  const perSeed = new Map(seeds.map((s) => [s, []]));
-  const table = [];
-  for (const cell of cells) {
-    const row = { cell, noMatchedControl: 0, notReadable: 0, unsettled: 0, blind: 0, usable: 0, evaluable: false, fano: null, controls: null, diff: null };
-    const diffs = [];
-    const fs = [];
-    const cs = [];
-    for (const seed of seeds) {
-      const ks = matched.get(seed);
-      if (ks.length === 0) { row.noMatchedControl += 1; continue; }
-      const unit = ['fano'].concat(ks).map((c) => by.get(cell + '|' + c + '|' + seed));
-      if (unit.some((r) => !r || !readable(r, step))) { row.notReadable += 1; continue; }
-      if (unit.some((r) => !settled(r, step))) { row.unsettled += 1; continue; }
-      if (unit.every((r) => oneSign(r, step))) { row.blind += 1; continue; }
-      const f = valueOf(unit[0], step);
-      const c = mean(unit.slice(1).map((r) => valueOf(r, step)));
-      diffs.push({ seed, d: f - c });
-      fs.push(f);
-      cs.push(c);
-    }
-    row.usable = diffs.length;
-    row.evaluable = diffs.length >= MIN_SEEDS_PER_CELL;
-    row.fano = mean(fs); row.controls = mean(cs); row.diff = mean(diffs.map((x) => x.d));
-    table.push(row);
-    if (row.evaluable) for (const x of diffs) perSeed.get(x.seed).push(x.d);
-  }
-  const cellsUsed = table.filter((t) => t.evaluable).length;
-  const evaluable = cellsUsed >= MIN_E1_PRIMARY_CELLS;
-  const D = [];
-  if (evaluable) for (const s of seeds) if (perSeed.get(s).length) D.push(mean(perSeed.get(s)));
-  return { ci: bootstrapOf(D, name, LEVELS.primary), evaluable, cellsUsed, cells: cells.length, table };
-}
-
-function floorMatchedAtSteps(rows, seeds, matched, name, valueOf) {
-  const steps = {};
-  let table = null;
-  for (const step of STEP) {
-    const p = floorMatchedAt(rows, seeds, matched, step, name, valueOf);
-    steps[step] = Object.assign(decide(p.ci, p.evaluable), { cellsUsed: p.cellsUsed, cells: p.cells });
-    if (step === STEP[0]) table = p.table;
-  }
-  return { name, level: LEVELS.primary, steps, stable: stableOf(steps), table };
-}
-
-/** Per cell and condition, at dt: readable runs, how many are not settled, how many end on one sign and on which (section 10.1). */
-function endTable(rows) {
-  const out = [];
-  for (const r of rows) {
-    let t = out.find((x) => x.cell === r.cell && x.condition === r.condition);
-    if (!t) { t = { cell: r.cell, condition: r.condition, runs: 0, readable: 0, notSettled: 0, allPlus: 0, allMinus: 0 }; out.push(t); }
-    t.runs += 1;
-    if (!readable(r, STEP[0])) continue;
-    t.readable += 1;
-    if (!settled(r, STEP[0])) t.notSettled += 1;
-    const p = metricsAt(r, STEP[0]).finalSignPattern;
-    if (p === 'ppppppp') t.allPlus += 1;
-    if (p === 'mmmmmmm') t.allMinus += 1;
-  }
-  return out;
-}
-
-function shareOf(bad, total) {
-  return { bad, total, share: total ? bad / total : null, failed: total > 0 && bad / total > MAX_BAD_FRACTION };
-}
-const badRuns = (rows) => rows.filter((r) => r.steps[STEP[0]].status !== 'complete' || r.stepper.pass !== true).length;
-
-function partBTable(groups, seeds) {
-  const out = [];
-  const gammas = [];
-  for (const g of groups) if (g.gamma > 0 && gammas.indexOf(g.gamma) < 0) gammas.push(g.gamma);
-  for (const field of ['retention', 'patternsKept', 'distinctFinals', 'notSettled']) for (const gamma of gammas) {
-    const D = [];
-    const fs = [];
-    const cs = [];
-    const each = CONTROL_NAMES.map(() => []);
-    for (const seed of seeds) {
-      const of = (c) => groups.find((g) => g.gamma === gamma && g.condition === c && g.seed === seed);
-      const f = of('fano');
-      const ctl = CONTROL_NAMES.map(of);
-      if (!f || ctl.some((c) => !c) || f[field] === null || ctl.some((c) => c[field] === null)) continue;
-      const cm = mean(ctl.map((c) => c[field]));
-      D.push(f[field] - cm);
-      fs.push(f[field]);
-      cs.push(cm);
-      ctl.forEach((c, k) => each[k].push(c[field]));
-    }
-    // READING (part B). One interval per gamma, over the seeds whose nine groups all have a value; the text names no 15-seed rule here.
-    // Section 10.3, "tabled per gamma and condition": perControl holds the mean of each of the eight controls over the same seeds.
-    out.push(Object.assign({ name: field, gamma, level: LEVELS.partB, fano: mean(fs), controls: mean(cs), perControl: CONTROL_NAMES.map((name, k) => ({ condition: name, mean: mean(each[k]) })) },
-      decide(bootstrapOf(D, field, LEVELS.partB), D.length > 0)));
-  }
-  return out;
-}
-
-function analyzeE1(rowsA, groups, seeds) {
-  const coupled = rowsA.filter((r) => r.gamma > 0);
-  const matched = matchedControls(coupled, seeds);
-  // N1 to N3 (section 12).
-  const sumOf = (field) => groups.reduce((n, g) => n + g[field], 0);
-  const N1 = { partA: shareOf(badRuns(rowsA), rowsA.length), partBInvalid: shareOf(sumOf('invalid'), sumOf('runs')), partBChecked: shareOf(sumOf('checkFailed'), sumOf('checked')) };
-  N1.failed = N1.partA.failed || N1.partBInvalid.failed || N1.partBChecked.failed;
-  // READING (N2 and the finer runs). "Any E1 run": the whole runs at dt/2 and dt/4 are counted too.
-  const N2 = { runs: 0, partB: sumOf('energyRises'), largest: {} };
-  for (const step of STEP) {
-    let largest = null;
-    for (const r of rowsA) {
-      const m = metricsAt(r, step);
-      if (energyRose(m)) N2.runs += 1;
-      if (m.energyMaxIncrease !== null && (largest === null || m.energyMaxIncrease > largest)) largest = m.energyMaxIncrease;
-    }
-    N2.largest[step] = largest;
-  }
-  N2.largestPartB = groups.reduce((x, g) => (g.maxEnergyIncrease !== null && (x === null || g.maxEnergyIncrease > x) ? g.maxEnergyIncrease : x), null);
-  N2.failed = N2.runs > 0 || N2.partB > 0;
-  const N3 = { sitesChecked: 0, sitesWrong: 0 };
-  for (const r of rowsA) {
-    if (r.condition !== 'uncoupled' || r.steps[STEP[0]].status !== 'complete') continue;
-    const end = metricsAt(r, STEP[0]).finalSignPattern;
-    for (let i = 0; i < 7; i++) { N3.sitesChecked += 1; if (end[i] !== r.start[i]) N3.sitesWrong += 1; }
-  }
-  N3.failed = N3.sitesWrong > 0;
-
-  const primary = floorMatchedAtSteps(coupled, seeds, matched, NAME.e1Primary, (r, step) => metricsAt(r, step).unsatisfiedTriples);
-  primary.stepAgreement = stepAgreement(primary.steps);
-  const N4 = { failed: primary.stepAgreement.judged && !primary.stepAgreement.passed };
-  const both = (r, step) => readable(r, step) && settled(r, step);
-  const S = LEVELS.e1Secondary;
-  const secondary = [
-    pairedAtSteps(coupled, seeds, 'allUnsatisfied', S, both, (r, step) => metricsAt(r, step).unsatisfiedTriples),
-    pairedAtSteps(coupled, seeds, 'finalTripleActivation', S, both, (r, step) => metricsAt(r, step).finalTripleActivation),
-    pairedAtSteps(coupled, seeds, 'finalEnergy', S, both, (r, step) => metricsAt(r, step).finalEnergy),
-    pairedAtSteps(coupled, seeds, 'settlingTick', S, both, (r, step) => metricsAt(r, step).settlingTick),
-    pairedAtSteps(coupled, seeds, 'oneSignRun', S, readable, (r, step) => (oneSign(r, step) ? 1 : 0)),
-    pairedAtSteps(coupled, seeds, 'notSettledRun', S, readable, (r, step) => (settled(r, step) ? 0 : 1)),
-  ];
-  const counting = floorMatchedAtSteps(coupled, seeds, matched, NAME.counting, (r) => Math.log2(r.floor.minimisers));
-  const notSettledA = rowsA.filter((r) => readable(r, STEP[0]) && !settled(r, STEP[0])).length;
-  return {
-    law: LAWS.e1, runs: { partA: rowsA.length, partBGroups: groups.length, partB: sumOf('runs') },
-    numerics: { N1, N2, N3, N4, passed: !(N1.failed || N2.failed || N3.failed || N4.failed) },
-    matched: seeds.map((s) => ({ seed: s, controls: matched.get(s) })),
-    primary, counting, secondary, ends: endTable(coupled),
-    partB: partBTable(groups, seeds), partBPairwise: groups.find((g) => g.condition === 'pairwise-only') || null,
-    notSettled: { partA: notSettledA, partB: groups.reduce((n, g) => n + (g.notSettled || 0), 0) },
-  };
-}
-
-// --------------------------------------------------------------------------------------------------- E2
-
-function handedness(rows, seeds) {
-  const fano = rows.filter((r) => r.condition === 'fano' && r.K3 > 0);
-  const by = new Map(fano.map((r) => [r.pair + '|' + r.delta + '|' + r.seed, r]));
-  const pairs = [];
-  for (const r of fano) if (pairs.indexOf(r.pair) < 0) pairs.push(r.pair);
-  const C = { name: 'C', level: LEVELS.handedness, steps: {} };
-  const Z = { name: 'Z', level: LEVELS.handedness, steps: {} };
-  for (const step of STEP) {
-    const chir = (r) => (r && readable(r, step) ? metricsAt(r, step).meanChirality : null);
-    // A cell enters for a seed by the rule of section 10.3; the 15-seed rule at the head of section 10 ("a cell with
-    // fewer than 15 usable seeds is not evaluable for that statistic and is left out for every seed") then applies
-    // to C and to Z, each with its own count of usable seeds, as it does to every statistic.
-    const collect = (S, valueOf) => {
-      const perSeed = new Map(seeds.map((s) => [s, []]));
-      const table = [];
-      for (const pair of pairs) {
-        const got = [];
-        for (const seed of seeds) { const v = valueOf(pair, seed); if (v !== null) got.push({ seed, v }); }
-        const evaluable = got.length >= MIN_SEEDS_PER_CELL;
-        table.push({ cell: pair, usable: got.length, evaluable });
-        if (evaluable) for (const x of got) perSeed.get(x.seed).push(x.v);
+export function readFolder(folder) {
+  const stored = [];
+  const names = existsSync(folder) ? readdirSync(folder).filter((n) => DATA_FILE.test(n)).sort() : [];
+  let notComplete = 0;
+  for (const name of names) {
+    const parts = readFileSync(join(folder, name), 'utf8').replace(/\r\n/g, '\n').split('\n');
+    const tail = parts.pop();
+    if (tail !== '') parts.push(tail);
+    parts.forEach((text, k) => {
+      let line = null;
+      try { line = JSON.parse(text); } catch (err) { line = null; }
+      if (line === null || typeof line !== 'object' || Array.isArray(line)) {
+        if (k !== parts.length - 1) refuse('bad-line', 'line ' + (k + 1) + ' of ' + name + ' is not a data line', 1);
+        notComplete += 1;
+        return;
       }
-      const values = [];
-      for (const s of seeds) if (perSeed.get(s).length) values.push(mean(perSeed.get(s)));
-      S.steps[step] = Object.assign(decide(bootstrapOf(values, S.name, LEVELS.handedness), values.length > 0), { cellsUsed: table.filter((t) => t.evaluable).length, cells: pairs.length });
-      if (step === STEP[0]) S.table = table;
-    };
-    collect(C, (pair, seed) => {
-      const plus = chir(by.get(pair + '|dplus|' + seed));
-      const minus = chir(by.get(pair + '|dminus|' + seed));
-      return plus !== null && minus !== null ? plus - minus : null;
+      stored.push({ file: name, text, line });
     });
-    collect(Z, (pair, seed) => chir(by.get(pair + '|d0|' + seed)));
   }
-  C.stable = stableOf(C.steps);
-  Z.stable = stableOf(Z.steps);
-  return { C, Z };
-}
-
-function analyzeE2(rows, seeds) {
-  const coupled = rows.filter((r) => r.K3 > 0);
-  const N1 = shareOf(badRuns(rows), rows.length);
-  const N3 = { uncoupledRuns: rows.filter((r) => r.condition === 'uncoupled').length, uncoupledLocked: rows.filter((r) => r.condition === 'uncoupled' && metricsAt(r, STEP[0]).lockTick !== null).length };
-  N3.failed = N3.uncoupledLocked > 0;
-  const primary = pairedAtSteps(coupled, seeds, NAME.e2Primary, LEVELS.primary, readable, (r, step) => metricsAt(r, step).meanOrderR);
-  primary.stepAgreement = stepAgreement(primary.steps);
-  const N4 = { failed: primary.stepAgreement.judged && !primary.stepAgreement.passed };
-  const S = LEVELS.e2Secondary;
-  const secondary = [
-    pairedAtSteps(coupled, seeds, 'lockedRun', S, readable, (r, step) => (metricsAt(r, step).lockTick !== null ? 1 : 0)),
-    pairedAtSteps(coupled, seeds, 'cycleRun', S, readable, (r, step) => (metricsAt(r, step).cycleLengthTicks !== null ? 1 : 0)),
-    pairedAtSteps(coupled, seeds, 'finalFrequencySpread', S, readable, (r, step) => metricsAt(r, step).finalFrequencySpread),
-  ];
-  return { law: LAWS.e2, runs: { all: rows.length }, numerics: { N1, N3, N4, passed: !(N1.failed || N3.failed || N4.failed) }, primary, secondary, handedness: handedness(rows, seeds) };
-}
-
-// ------------------------------------------------------------------------------- sections 11 and 12: lists
-
-const pct = (level) => String(+(level * 100).toFixed(2)) + '%';
-const num = (v, digits) => (v === null || v === undefined ? 'n/a' : v.toFixed(digits === undefined ? 4 : digits));
-const intervalText = (name, level, d) => (d.verdict === 'not evaluable' ? name + ': not evaluable' : name + ': mean ' + num(d.mean) + ', ' + pct(level) + ' interval ' + num(d.lo) + ' to ' + num(d.hi) + ' (' + d.n + ' seeds)');
-const failedGates = (numerics) => ['N1', 'N2', 'N3', 'N4'].filter((k) => numerics[k] && numerics[k].failed);
-
-/**
- * Sort the statements of a training (or development) analysis into the five lists of section 11, and name
- * what may be carried to the held-out seeds. A statement that the text classes nowhere goes to `notClassed`.
- */
-function classify(e1, e2) {
-  const lists = { designed: [], encoded: [], candidate: [], shown: [], failed: [] };
-  const notClassed = [];
-  const candidates = [];
-  lists.designed.push('The two wells of E1, the form of both equations, the offset delta, the thresholds, the loop directions and the picture are built in by hand.');
-  lists.designed.push('Settling itself: a gradient flow of a potential bounded below must come to rest.');
-
-  // Secondary statistics: shown -> encoded or shown, not classed; contains 0 -> failed; unstable or not evaluable -> classed nowhere.
-  const sortSecondary = (label, s, encodedWhen) => {
-    const d = s.steps[STEP[0]];
-    const text = label + ' ' + intervalText(s.name, s.level, d);
-    if (!s.stable) notClassed.push(text + '. Not stable under the step (the three decisions differ): classed nowhere.');
-    // READING (a secondary that is not evaluable). The text names no list for it; it is reported here and classed nowhere.
-    else if (d.verdict === 'not evaluable') notClassed.push(text + ' at all three steps: nothing is read.');
-    else if (d.verdict === 'no difference') lists.failed.push(text + ': contains 0, no difference shown.');
-    else if (encodedWhen) lists.encoded.push(text + ': a difference, put down to the counting floors (the GF(2) rank of the incidence), because the E1 primary shows none.');
-    else lists.shown.push(text + ': a difference that fits no class. It is not a candidate and nothing is claimed from it.');
-  };
-
-  if (e1) {
-    const gates = failedGates(e1.numerics);
-    const d = e1.primary.steps[STEP[0]];
-    const p = 'E1 primary (unsatisfied triples on floor-matched units, ' + e1.primary.name + ')';
-    if (gates.filter((g) => g !== 'N4').length) lists.failed.push('E1: the numerics failed (' + gates.join(', ') + '). The E1 sweep is not interpreted at all; no E1 statistic is read.');
-    else if (d.verdict === 'not evaluable') lists.failed.push('H6. ' + p + ' is not evaluable: fewer than ' + MIN_E1_PRIMARY_CELLS + ' of ' + d.cells + ' cells have ' + MIN_SEEDS_PER_CELL + ' usable seeds (' + d.cellsUsed + '). This is a failure of the plan to ask its question, not a negative result about the seven lines.');
-    else if (gates.length) lists.failed.push('E1: N4, the primary fails step agreement (' + e1.primary.stepAgreement.reason + '). The E1 sweep is not interpreted at all.');
-    else {
-      const selection = e1.secondary.filter((s) => (s.name === 'oneSignRun' || s.name === 'notSettledRun') && s.steps[STEP[0]].verdict === 'difference').map((s) => s.name);
-      const labels = selection.length ? ['selection not excluded (' + selection.join(', ') + ' shows a difference at dt)'] : [];
-      if (d.verdict === 'difference') {
-        const c = e1.counting.steps[STEP[0]];
-        const fewer = d.side === 'less';
-        if (c.verdict === 'difference' && ((fewer && c.side === 'greater') || (!fewer && c.side === 'less'))) labels.unshift('counting not excluded');
-        lists.candidate.push(intervalText(p, e1.primary.level, d) + ': the interval excludes 0 (' + (fewer ? 'fewer' : 'more') + ' unsatisfied triples on the seven lines). A candidate for class C and nothing more; no motif, glyph or operation is named. '
-          + 'Counting check, ' + intervalText('paired difference of ' + e1.counting.name + ' on the same units', e1.counting.level, c) + '.'
-          + (labels.length ? ' Label: candidate, ' + labels.join('; ') + '.' : '') + ' ' + LIMIT);
-        candidates.push({ law: LAWS.e1, statistic: e1.primary.name, side: d.side, labels });
-      } else {
-        lists.failed.push('H1. ' + intervalText(p, e1.primary.level, d) + ': contains 0. Nothing specific to the seven lines is shown in E1 on floor-matched units.' + (labels.length ? ' Label: ' + labels.join('; ') + '.' : ''));
-      }
-      for (const s of e1.secondary) sortSecondary('E1 secondary', s, d.verdict === 'no difference' && ENCODED_BY_COUNTING.indexOf(s.name) >= 0);
-      lists.encoded.push('Retention of a bit pattern that was written into the start signs (E1 part B) is encoded: the start is a designed code. '
-        + e1.partB.filter((b) => b.name === 'retention').map((b) => 'gamma ' + b.gamma + ': seven lines ' + num(b.fano) + ', mean of the controls ' + num(b.controls)).join('; ') + '. No decision rests on part B.');
-    }
-    const ns = e1.notSettled;
-    if (ns.partA + ns.partB > 0) lists.failed.push('H5. E1 runs not settled at tick ' + E1_GRID.maxTicks + ': ' + ns.partA + ' readable part A runs and ' + ns.partB + ' counted part B runs. They are reported as "not settled". They are not cycles.');
-  }
-  if (e2) {
-    const gates = failedGates(e2.numerics);
-    const d = e2.primary.steps[STEP[0]];
-    const p = 'E2 primary (mean order parameter, ' + e2.primary.name + ')';
-    if (gates.filter((g) => g !== 'N4').length) lists.failed.push('E2: the numerics failed (' + gates.join(', ') + '). The E2 sweep is not interpreted at all; no E2 statistic is read.');
-    else if (d.verdict === 'not evaluable') lists.failed.push('H7. ' + p + ' is not evaluable: no evaluable cell, or no usable seed (' + d.cellsUsed + ' of ' + d.cells + ' cells evaluable). This is a failure of the plan to ask its question, not a negative result about the seven lines.');
-    else if (gates.length) lists.failed.push('E2: N4, the primary fails step agreement (' + e2.primary.stepAgreement.reason + '). The E2 sweep is not interpreted at all.');
-    else {
-      if (d.verdict === 'difference') {
-        lists.candidate.push(intervalText(p, e2.primary.level, d) + ': the interval excludes 0 (' + (d.side === 'greater' ? 'higher' : 'lower') + ' on the seven lines). A candidate for class C and nothing more; no motif, glyph or operation is named. ' + LIMIT);
-        candidates.push({ law: LAWS.e2, statistic: e2.primary.name, side: d.side, labels: [] });
-      } else lists.failed.push('H2. ' + intervalText(p, e2.primary.level, d) + ': contains 0. Nothing specific to the seven lines is shown in E2.');
-      for (const s of e2.secondary) sortSecondary('E2 secondary', s, false);
-      // READING (C and Z under the step, and the list of Z). The step rule for secondaries is applied to C and Z;
-      // a C or Z with no cell of 15 usable seeds is "not evaluable" and is classed nowhere, like any secondary;
-      // Z with 0 inside its interval is listed with the statistics whose interval contains 0, as the text of the last list says.
-      for (const h of [e2.handedness.C, e2.handedness.Z]) {
-        const x = h.steps[STEP[0]];
-        const text = 'Handedness ' + intervalText(h.name, h.level, x);
-        if (!h.stable) notClassed.push(text + '. Not stable under the step (the three decisions differ): classed nowhere.');
-        else if (x.verdict === 'not evaluable') notClassed.push(text + ' at all three steps: nothing is read.');
-        else if (h.name === 'C' && x.verdict === 'difference') lists.encoded.push(text + ': the handedness follows the sign of delta. The offset was put in by hand.');
-        else if (h.name === 'C') lists.failed.push('H4. ' + text + ': contains 0. The offset does not set a handedness at these strengths.');
-        else if (x.verdict === 'difference') lists.failed.push('H3. ' + text + ': excludes 0. The symmetric variant shows a handedness it should not have. An unexplained artefact to be investigated, never a discovery.');
-        else lists.failed.push(text + ': contains 0. The symmetric variant shows no handedness.');
-      }
+  if (notComplete) refuse('line-not-complete', 'the last line of ' + notComplete + ' data file(s) is not complete; the runner is called again with --continue', notComplete);
+  let resumes = null;
+  const rfile = join(folder, RESUMES_FILE);
+  if (existsSync(rfile)) {
+    resumes = [];
+    for (const text of readFileSync(rfile, 'utf8').replace(/\r\n/g, '\n').split('\n')) {
+      if (!text.trim()) continue;
+      let r = null;
+      try { r = JSON.parse(text); } catch (err) { r = null; }
+      const ok = r !== null && typeof r === 'object' && Object.keys(r).sort().join() === 'cut,file,kept' && typeof r.file === 'string' && names.indexOf(r.file) >= 0
+        && Number.isInteger(r.kept) && r.kept >= 0 && typeof r.cut === 'boolean';
+      if (!ok) refuse('bad-resumes', RESUMES_FILE + ' holds a line that is not {file, kept, cut} for a data file of this folder', 1);
+      resumes.push({ file: r.file, kept: r.kept, cut: r.cut });
     }
   }
-  return { lists, notClassed, candidates };
+  return { stored, resumes };
 }
 
+const countWhere = (list, f) => list.reduce((n, x) => n + (f(x) ? 1 : 0), 0);
+
 /**
- * The analysis of one split. Pure: it reads its arguments.
- * @param {Object[]} results the `result` of every data line
- * @param {{split: string, seeds: string[], reduced?: boolean}} o
+ * The first part of section 10.0: the stored lines are exactly the units of the plan, each once, all of this
+ * split, this grid and this protocol digest, with records that are the same in every line.
+ * @param {{file, text, line}[]} stored
+ * @param {{split, reduced, laws}} o
+ * @returns {{text, line}[]} the lines in plan order
  */
-export function analyzeResults(results, o) {
-  const rowsA = results.filter((r) => r.part === 'e1a').sort((a, b) => a.i - b.i);
-  const groups = results.filter((r) => r.part === 'e1b').sort((a, b) => a.i - b.i);
-  const rowsE = results.filter((r) => r.part === 'e2').sort((a, b) => a.i - b.i);
-  const e1 = rowsA.length || groups.length ? analyzeE1(rowsA, groups, o.seeds) : null;
-  const e2 = rowsE.length ? analyzeE2(rowsE, o.seeds) : null;
-  const sorted = classify(e1, e2);
-  return {
-    schema: ANALYSIS_SCHEMA, protocol: PROTOCOL.id, protocolDigest: PROTOCOL.digest, split: o.split, reduced: Boolean(o.reduced), seeds: o.seeds.length,
-    limit: LIMIT, e1, e2, lists: sorted.lists, notClassed: sorted.notClassed, candidates: sorted.candidates,
-  };
+export function checkLines(stored, o) {
+  const plan = unitSpecs(o.split, { laws: o.laws, reduced: Boolean(o.reduced) });
+  const bad = (name, f, words) => { const n = countWhere(stored, f); if (n) refuse(name, n + ' line(s) ' + words, n); };
+  bad('protocol-retired', (s) => s.line.protocol === RETIRED_PROTOCOL.id || (s.line.provenance && s.line.provenance.protocolDigest === RETIRED_PROTOCOL.digest), 'are of protocol ' + RETIRED_PROTOCOL.id + ', which is retired and is never read by these tools');
+  bad('not-a-line', (s) => s.line.schema !== LINE_SCHEMA || s.line.protocol !== PROTOCOL.id || typeof s.line.unit !== 'string' || s.line.result === null || typeof s.line.result !== 'object', 'are not data lines of ' + PROTOCOL.id);
+  bad('other-split', (s) => s.line.split !== o.split, 'are of another split than ' + o.split);
+  const isRecord = (p) => p !== null && typeof p === 'object' && typeof p.protocolDigest === 'string' && p.pinned !== null && typeof p.pinned === 'object'
+    && p.grantsFile !== null && typeof p.grantsFile === 'object' && Array.isArray(p.grants) && 'commit' in p && 'treeClean' in p && 'reduced' in p && 'split' in p;
+  bad('no-records', (s) => !isRecord(s.line.provenance), 'do not carry the records of rule P-e');
+  bad('other-split', (s) => s.line.provenance.split !== o.split, 'carry the record of another split than ' + o.split);
+  bad('protocol-digest', (s) => s.line.provenance.protocolDigest !== PROTOCOL.digest, 'carry another protocol digest than that of ' + PROTOCOL.id);
+  bad('reduced-mixed', (s) => s.line.provenance.reduced !== Boolean(o.reduced), 'are of ' + (o.reduced ? 'the whole grid among lines of a reduced one' : 'a reduced grid among whole ones'));
+  const ids = new Set(plan.map((u) => u.id));
+  bad('not-on-plan', (s) => !ids.has(s.line.unit), 'are of units that are not on the plan of the ' + o.split + ' split for the laws of the pass');
+  const byUnit = new Map();
+  let twice = 0;
+  for (const s of stored) { if (byUnit.has(s.line.unit)) twice += 1; else byUnit.set(s.line.unit, s); }
+  if (twice) refuse('duplicate-line', twice + ' line(s) are a second line of a unit', twice);
+  if (stored.length) {
+    const first = stored[0].line.provenance;
+    const pinnedKey = canonicalJson(first.pinned);
+    const wantFiles = PINNED.join();
+    bad('pinned-differ', (s) => canonicalJson(s.line.provenance.pinned) !== pinnedKey || Object.keys(s.line.provenance.pinned).sort().join() !== wantFiles, 'do not carry one and the same digest for every pinned file of this version');
+    const grantsKey = canonicalJson([first.grantsFile, first.grants]);
+    bad('grants-differ', (s) => canonicalJson([s.line.provenance.grantsFile, s.line.provenance.grants]) !== grantsKey || s.line.provenance.grantsFile.file !== GRANTS_FILE, 'do not carry one and the same record of ' + GRANTS_FILE);
+    if (o.split === 'dev') bad('commits-differ', (s) => s.line.provenance.commit !== null || s.line.provenance.treeClean !== null, 'of the dev split name a commit');
+    else bad('commits-differ', (s) => s.line.provenance.commit !== first.commit || !/^[0-9a-f]{40}$/.test(String(s.line.provenance.commit)) || s.line.provenance.treeClean !== true, 'do not name one and the same commit with a clean tree');
+  }
+  const missing = plan.filter((u) => !byUnit.has(u.id)).length;
+  if (missing) refuse('missing-units', missing + ' unit(s) of the plan have no line (' + stored.length + ' of ' + plan.length + ' are there); nothing is analysed in part', missing);
+  const malformed = plan.filter((u) => !resultOk(u, byUnit.get(u.id).line.result)).length;
+  if (malformed) refuse('bad-result', malformed + ' line(s) do not hold the result of their unit in the form the runner writes', malformed);
+  return plan.map((u) => ({ text: byUnit.get(u.id).text, line: byUnit.get(u.id).line }));
 }
 
+const isCount = (v) => Number.isInteger(v) && v >= 0;
 /**
- * Section 10.4: does the held-out pass confirm the candidate of the training pass, for one law?
- * @param {{law, statistic, side, labels}} candidate from the training analysis
- * @param {Object} lawAnalysis the e1 or e2 part of the held-out analysis
- * @returns {{law, statistic, confirmed: boolean, reason: string, labels: string[]}}
+ * Is `r` the result of unit `u` in the form the runner writes (sections 6 and 9)? The names of the unit; for a
+ * part B group its counts and its four measures; for a unit of part A or of E2 the three whole runs, the
+ * stepper check and, in a coupled cell, the counting floor. The values themselves are not judged here.
  */
-const NOT_TESTED = 'no held-out data of this law';
-export function confirmation(candidate, lawAnalysis) {
-  const out = (confirmed, reason) => ({ law: candidate.law, statistic: candidate.statistic, side: candidate.side, confirmed, reason, labels: candidate.labels });
-  if (!lawAnalysis) return out(false, NOT_TESTED);
-  const d = lawAnalysis.primary.steps[STEP[0]];
-  if (d.verdict === 'not evaluable') return out(false, 'not evaluable on the held-out seeds');
-  const gates = failedGates(lawAnalysis.numerics);
-  if (gates.length) return out(false, 'a numerics rule failed on the held-out sweep (' + gates.join(', ') + ')');
-  if (d.verdict !== 'difference') return out(false, 'the interval contains 0');
-  if (d.side !== candidate.side) return out(false, 'the interval excludes 0 on the other side');
-  return out(true, 'the interval excludes 0 on the same side as on the training seeds');
-}
-
-// ------------------------------------------------------------------------------------------------ report
-
-function decisionRows(md, s, notRead) {
-  md.push('| Step | Seeds | Cells used | Mean | ' + pct(s.level) + ' interval | Decision |', '|---|---|---|---|---|---|');
-  for (const step of STEP) {
-    const d = s.steps[step];
-    md.push('| ' + step + ' | ' + d.n + ' | ' + (d.cells === undefined ? '' : d.cellsUsed + ' of ' + d.cells) + ' | ' + num(d.mean) + ' | ' + num(d.lo) + ' to ' + num(d.hi) + ' | ' + (notRead ? 'not read (numerics failed)' : d.verdict + (d.side ? ' (' + d.side + ')' : '')) + ' |');
+function resultOk(u, r) {
+  if (r.part !== u.part || r.cell !== u.cell || r.condition !== u.condition || r.seed !== u.seed) return false;
+  if (u.part === 'e1b') {
+    return r.beta === u.beta && r.gamma === u.gamma && ['runs', 'invalid', 'checked', 'checkFailed', 'leftOut', 'energyRises', 'notSettledCount'].every((k) => isCount(r[k]))
+      && ['retention', 'patternsKept', 'distinctFinals', 'notSettled', 'maxEnergyIncrease'].every((k) => r[k] === null || typeof r[k] === 'number');
   }
-  md.push('');
-}
-function cellRows(md, s) {
-  md.push('Per cell at dt, for reading only; no decision is taken per cell.', '', '| Cell | Usable seeds | Seven lines | Mean of the controls | Difference |', '|---|---|---|---|---|');
-  for (const r of s.table) md.push('| ' + r.cell + ' | ' + r.usable + (r.evaluable ? '' : ' (not evaluable)') + ' | ' + num(r.treatment === undefined ? r.fano : r.treatment, 3) + ' | ' + num(r.controls, 3) + ' | ' + num(r.diff, 3) + ' |');
-  md.push('');
-}
-const gateWord = (g) => (g.failed ? '**FAILED**' : 'passed');
-/** Section 12: after a failed numerics rule (N1 to N4) the sweep of that law is not interpreted at all. The tables stay, as a record; no decision is printed. */
-const numericsFailed = (n) => failedGates(n);
-const notInterpreted = (md, gates) => md.push('**NUMERICS FAILED (' + gates.join(', ') + '): THE SWEEP OF THIS LAW IS NOT INTERPRETED.** The tables below are kept as a record of what was computed. No decision is read from them; the Decision column says so.', '');
-const shareText = (s) => s.bad + ' of ' + s.total + (s.share === null ? '' : ' (' + (s.share * 100).toFixed(2) + '%)');
-
-/**
- * The report text. Its first paragraph holds the limit of section 11.
- * @param {Object} analysis of analyzeResults
- * @param {{lines: number, dataDigest: string, commits: string[], pinned: number, release: string, confirmations?: Object[]}} header
- */
-export function reportOf(analysis, header) {
-  const a = analysis;
-  const md = [];
-  md.push('# Protocol ' + a.protocol + ', ' + a.split + ' split', '');
-  md.push('This report compares the seven lines with eight shuffled controls under two hand-written laws. ' + LIMIT + ' It states that limit here, before any result, and again wherever a candidate or a confirmation is named.', '');
-  if (a.split === 'dev') md.push('**DEVELOPMENT RUN. NOT EVIDENCE.** These lines were made on development seeds' + (a.reduced ? ', on a REDUCED GRID,' : '') + ' to try the tools. Nothing here counts for or against anything, nothing here is a candidate, and it must not be cited.', '');
-  md.push('- Protocol digest `' + a.protocolDigest + '`. ' + a.seeds + ' seeds.');
-  md.push('- Data: ' + header.lines + ' lines, digest `' + header.dataDigest + '`. Every line carries the records of rule P-e; the ' + header.pinned + ' pinned digests are the same in every line; the release file is `' + header.release + '` in every line.');
-  md.push('- Run from commit ' + (header.commits.length ? header.commits.map((c) => '`' + c + '`').join(', ') + ', with no change in the working tree, as each line states.' : 'none: a development run records no commit.'));
-  md.push('- Made by `tools/round2/analyze.mjs` from the data lines. It holds no hand-edited number. The decided version of every statistic is the one at dt; dt/2 and dt/4 are printed beside it.', '');
-
-  for (const c of header.confirmations || []) {
-    md.push('**Held-out pass, ' + c.law + ', `' + c.statistic + '`: ' + (c.confirmed ? 'CONFIRMED' : c.reason === NOT_TESTED ? 'NOT TESTED IN THIS PASS' : 'NOT CONFIRMED') + '** (' + c.reason + (c.reason === NOT_TESTED ? '; that is no result for or against the candidate' : '') + ').' + (c.labels.length ? ' Labels carried from the training pass: ' + c.labels.join('; ') + '.' : '')
-      + (c.confirmed ? ' It is a repeatable difference between one small triple system and eight others under one hand-written law, and no more.' : '') + ' ' + LIMIT, '');
-  }
-
-  if (a.e1) {
-    const e = a.e1;
-    const n = e.numerics;
-    const dead = numericsFailed(n);
-    md.push('## E1', '');
-    if (dead.length) notInterpreted(md, dead);
-    md.push('### Numerics (section 12, N1 to N4)', '');
-    md.push('- N1 ' + gateWord(n.N1) + '. Part A, invalid or stepper check failed: ' + shareText(n.N1.partA) + '. Part B, invalid: ' + shareText(n.N1.partBInvalid) + '; stepper check failed, of the checked runs: ' + shareText(n.N1.partBChecked) + '. Limit 5% each.');
-    md.push('- N2 ' + gateWord(n.N2) + '. Runs with an energy rise above 1e-9 in a step with no input: ' + n.N2.runs + ' in part A (the three steps counted) and ' + n.N2.partB + ' in part B. Largest rise: ' + STEP.map((s) => s + ' ' + (n.N2.largest[s] === null ? 'n/a' : n.N2.largest[s].toExponential(2))).join(', ') + '; part B ' + (n.N2.largestPartB === null ? 'n/a' : n.N2.largestPartB.toExponential(2)) + '.');
-    md.push('- N3 ' + gateWord(n.N3) + '. Uncoupled sites that end with the sign they did not start with: ' + n.N3.sitesWrong + ' of ' + n.N3.sitesChecked + '.');
-    md.push('- N4 ' + (e.primary.stepAgreement.judged ? gateWord(n.N4) : 'not judged') + '. ' + e.primary.stepAgreement.reason + '.', '');
-    md.push('### Primary: unsatisfied triples on floor-matched units (section 10.1)', '');
-    md.push('Floor-matched pairs of seed and control: ' + e.matched.reduce((k, m) => k + m.controls.length, 0) + ' of ' + e.matched.length * CONTROL_NAMES.length + '; seeds with none: ' + e.matched.filter((m) => m.controls.length === 0).length + '.', '');
-    decisionRows(md, e.primary, dead.length > 0);
-    md.push('The units of each cell at dt (a unit is one seed with its floor-matched controls; one per seed). The primary is read on the usable ones only: it is a selected set, chosen by how runs end.', '', '| Cell | No matched control | Not readable | Set aside: unsettled | Set aside: blind | Usable | Seven lines | Matched controls | Difference |', '|---|---|---|---|---|---|---|---|---|');
-    for (const r of e.primary.table) md.push('| ' + r.cell + ' | ' + r.noMatchedControl + ' | ' + r.notReadable + ' | ' + r.unsettled + ' | ' + r.blind + ' | ' + r.usable + (r.evaluable ? '' : ' (not evaluable)') + ' | ' + num(r.fano, 3) + ' | ' + num(r.controls, 3) + ' | ' + num(r.diff, 3) + ' |');
-    md.push('', 'How the runs end, per cell and condition, at dt:', '', '| Cell | Condition | Runs | Readable | Not settled | End ppppppp | End mmmmmmm |', '|---|---|---|---|---|---|---|');
-    for (const r of e.ends) md.push('| ' + r.cell + ' | ' + r.condition + ' | ' + r.runs + ' | ' + r.readable + ' | ' + r.notSettled + ' | ' + r.allPlus + ' | ' + r.allMinus + ' |');
-    md.push('', '### Secondary statistics (section 10.3), against the mean of all eight controls', '');
-    for (const s of e.secondary) { md.push('**' + s.name + '**' + (s.stable ? '' : ' (not stable under the step)'), ''); decisionRows(md, s, dead.length > 0); cellRows(md, s); }
-    md.push('### Part B, descriptive (no decision rests on it)', '', '| Measure | gamma | Seven lines | Mean of the controls | Seeds | Mean difference | 95% interval |', '|---|---|---|---|---|---|---|');
-    for (const b of e.partB) md.push('| ' + b.name + ' | ' + b.gamma + ' | ' + num(b.fano) + ' | ' + num(b.controls) + ' | ' + b.n + ' | ' + num(b.mean) + ' | ' + num(b.lo) + ' to ' + num(b.hi) + ' |');
-    md.push('', 'Each condition (section 10.3: "tabled per gamma and condition"): the mean of the measure over the seeds counted in the row above, for the seven lines and for each of the eight controls.', '',
-      '| Measure | gamma | Seeds | Seven lines | ' + CONTROL_NAMES.join(' | ') + ' |', '|---|---|---|---|' + CONTROL_NAMES.map(() => '---|').join(''));
-    for (const b of e.partB) md.push('| ' + b.name + ' | ' + b.gamma + ' | ' + b.n + ' | ' + num(b.fano) + ' | ' + b.perControl.map((c) => num(c.mean)).join(' | ') + ' |');
-    if (e.partBPairwise) md.push('', 'Pairwise-only group: retention ' + num(e.partBPairwise.retention) + ', patterns kept ' + e.partBPairwise.patternsKept + ', distinct finals ' + e.partBPairwise.distinctFinals + ', not settled ' + e.partBPairwise.notSettled + ' (of ' + e.partBPairwise.counted + ' counted runs).');
-    md.push('');
-  }
-  if (a.e2) {
-    const e = a.e2;
-    const n = e.numerics;
-    const dead = numericsFailed(n);
-    md.push('## E2', '');
-    if (dead.length) notInterpreted(md, dead);
-    md.push('### Numerics (section 12, N1, N3, N4)', '');
-    md.push('- N1 ' + gateWord(n.N1) + '. Invalid or stepper check failed: ' + shareText(n.N1) + '. Limit 5%.');
-    md.push('- N3 ' + gateWord(n.N3) + '. Uncoupled runs that report a lock: ' + n.N3.uncoupledLocked + ' of ' + n.N3.uncoupledRuns + '.');
-    md.push('- N4 ' + (e.primary.stepAgreement.judged ? gateWord(n.N4) : 'not judged') + '. ' + e.primary.stepAgreement.reason + '.', '');
-    md.push('### Primary: mean order parameter (section 10.2)', '');
-    decisionRows(md, e.primary, dead.length > 0);
-    cellRows(md, e.primary);
-    md.push('### Secondary statistics (section 10.3)', '');
-    for (const s of e.secondary) { md.push('**' + s.name + '**' + (s.stable ? '' : ' (not stable under the step)'), ''); decisionRows(md, s, dead.length > 0); cellRows(md, s); }
-    md.push('### Handedness check, on the seven lines only (section 10.3)', '');
-    md.push('A cell is one (K2, K3) pair. A cell with fewer than ' + MIN_SEEDS_PER_CELL + ' usable seeds is left out for every seed (section 10, first paragraph); the number of usable seeds of each cell at dt is printed under each table.', '');
-    for (const h of [e.handedness.C, e.handedness.Z]) {
-      md.push('**' + h.name + '**' + (h.stable ? '' : ' (not stable under the step)'), '');
-      decisionRows(md, h, dead.length > 0);
-      md.push('Usable seeds per cell at dt: ' + h.table.map((t) => t.cell + ' ' + t.usable + (t.evaluable ? '' : ' (left out)')).join(', ') + '.', '');
-    }
-  }
-
-  md.push('## The five lists (section 11)', '');
-  if (a.split === 'held-out') md.push('Section 11 sorts the statements of the training pass. For a held-out pass the lists below hold what follows from this data by the same rules; the one decision of this pass is the confirmation at the head of the report.', '');
-  for (const [key, title] of [['designed', 'Designed'], ['encoded', 'Encoded (class B)'], ['candidate', 'Emerged, as a candidate only'], ['shown', 'Shown, not classed'], ['failed', 'Failed to emerge']]) {
-    md.push('### ' + title, '');
-    if (key === 'candidate' && a.split === 'dev' && a.lists[key].length) md.push('A development run names no candidate. An entry below is what the rule would name if these were training seeds, printed to try the tools.', '');
-    if (a.lists[key].length === 0) md.push('None.');
-    for (const item of a.lists[key]) md.push('- ' + item);
-    md.push('');
-  }
-  md.push('### Classed nowhere', '');
-  if (a.notClassed.length === 0) md.push('None.');
-  for (const item of a.notClassed) md.push('- ' + item);
-  md.push('', 'What success would not mean: a candidate from this sweep is not a claim about physics, consciousness, holography or meaning.', '');
-  return md.join('\n');
-}
-
-// ----------------------------------------------------------------------------------------- reading the data
-
-/**
- * Check the data lines of one split against rule P-e and the plan, by the refusals of the header.
- * @param {Object[]} lines parsed data lines, in any order
- * @param {{split: string, reduced?: boolean, laws: string[]}} o
- * @returns {{results: Object[], commits: string[], release: string}} results in plan order
- */
-export function checkLines(lines, o) {
-  if (lines.length === 0) refuse('no-data', 'there is no data line');
-  const reduced = Boolean(o.reduced);
-  if (reduced && o.split !== 'dev') refuse('reduced-not-citable', 'the reduced grid is for trying the tools on development seeds; it is not read for ' + o.split);
-  const citable = o.split !== 'dev';
-  const first = lines[0] && lines[0].provenance;
-  const commits = [];
-  lines.forEach((line, k) => {
-    const where = 'data line ' + (k + 1);
-    const p = line && line.provenance;
-    if (!p || typeof p !== 'object' || !p.pinned || typeof p.pinned !== 'object' || !p.release || typeof p.release.digest !== 'string' || p.release.file !== RELEASE_FILE
-      || canonicalJson(Object.keys(p.pinned).sort()) !== canonicalJson(PINNED) || PINNED.some((f) => typeof p.pinned[f] !== 'string')) {
-      refuse('line-without-records', where + ' does not carry the records of rule P-e (the protocol digest, the split, the commit, every pinned file and the release file)');
-    }
-    if (line.split !== o.split || p.split !== o.split) refuse('wrong-split', where + ' is of the split ' + String(p.split) + ', not ' + o.split);
-    if (line.protocol !== PROTOCOL.id || line.experiment !== EXPERIMENT_ID || p.protocolDigest !== PROTOCOL.digest) refuse('protocol-digest', where + ' does not carry the digest of ' + PROTOCOL.id);
-    if (p.reduced !== reduced) refuse('grid-differs', where + ' is ' + (p.reduced ? '' : 'not ') + 'of the reduced grid');
-    if (citable && (typeof p.commit !== 'string' || !/^[0-9a-f]{40}$/.test(p.commit) || p.treeClean !== true)) refuse('line-without-records', where + ' does not name the commit it was run from with a clean working tree');
-    for (const f of PINNED) if (p.pinned[f] !== first.pinned[f]) refuse('pinned-differ', where + ' has another digest of ' + f + ' than data line 1: a pinned file is the same in every line');
-    if (p.release.digest !== first.release.digest) refuse('release-differs', where + ' has another record of ' + RELEASE_FILE + ' than data line 1');
-    if (p.commit && commits.indexOf(p.commit) < 0) commits.push(p.commit);
-  });
-  const plan = unitSpecs(o.split, { laws: o.laws, reduced });
-  const order = new Map(plan.map((s, n) => [s.id, n]));
-  const seen = new Map();
-  for (const line of lines) {
-    if (!order.has(line.unit)) refuse('not-on-plan', 'unit ' + String(line.unit).slice(0, 80) + ' is not on the plan of the ' + o.split + ' split');
-    if (seen.has(line.unit)) refuse('duplicate-line', 'unit ' + line.unit + ' has two data lines');
-    seen.set(line.unit, line.result);
-  }
-  if (seen.size !== plan.length) refuse('incomplete', seen.size + ' of the ' + plan.length + ' planned units have a data line (first missing: ' + plan.find((s) => !seen.has(s.id)).id + ')');
-  return { results: plan.map((s) => seen.get(s.id)), commits: commits.sort(), release: first.release.digest };
+  const coupled = u.condition === FANO || u.condition.indexOf('shuffled-') === 0;
+  const isObject = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
+  const stepsOk = isObject(r.steps) && STEPS.every((s) => isObject(r.steps[s.name]) && (r.steps[s.name].status === 'complete' || r.steps[s.name].status === 'invalid') && isObject(r.steps[s.name].metrics));
+  // the counting floor is read for part A of E1 only (section 10.1)
+  const floorOk = u.part !== 'e1a' || !coupled || (isObject(r.floor) && isCount(r.floor.minUnsatisfied) && isCount(r.floor.minimisers));
+  // the names of the cell as the statistics read them, and for part A the signs of the start (N3)
+  const namesOk = u.part === 'e1a' ? r.beta === u.beta && r.gamma === u.gamma && typeof r.start === 'string' && /^[pm]{7}$/.test(r.start) : r.pair === u.pair && r.delta === u.delta && r.K2 === u.K2 && r.K3 === u.K3;
+  return stepsOk && floorOk && namesOk && isObject(r.stepper) && typeof r.stepper.pass === 'boolean';
 }
 
 /**
- * Section 12, P3: "a record that does not match the committed files". For every commit the lines name: each
- * pinned digest and the release record of the lines is the digest of that file in that commit, and the commit
- * the grant names is an ancestor of it. Refuses 'void-record-not-committed'. It compares records with git and
- * nothing more: it cannot show that the runner made a line, and it recomputes nothing.
- * @param {Object} provenance the records of data line 1 (checkLines holds every line to them)
- * @param {string[]} commits the commits the lines name
- * @param {string} named the commit the grant of the split names
+ * The second part of section 10.0, for train and held-out: the records are those of the commit the lines name.
+ * @param {{line}[]} ordered the lines in plan order
+ * @param {{split: string, grant: Object}} o grant = the grant of the split that the door honours
  * @param {{gitBlob, isAncestor}} [g] git functions; a test hands in its own
  */
-export function checkRecords(provenance, commits, named, g) {
+export function checkRecords(ordered, o, g) {
+  if (o.split === 'dev') return;
   const use = g || GIT;
-  const bad = (m) => refuse('void-record-not-committed', m + '. By section 12, P3, the pass is void');
-  if (commits.length === 0) bad('no data line names a commit');
-  for (const commit of commits) {
-    if (!use.isAncestor(named, commit)) bad('the commit the grant names (' + String(named).slice(0, 12) + ') is not an ancestor of ' + commit.slice(0, 12) + ', which the data lines name');
-    for (const [file, digest] of [...PINNED.map((f) => [f, provenance.pinned[f]]), [RELEASE_FILE, provenance.release.digest]]) {
-      const text = use.gitBlob(commit, file);
-      if (text === null || digestFileText(text) !== digest) bad('the data lines record a digest of ' + file + ' that is not the digest of that file in commit ' + commit.slice(0, 12));
+  const n = ordered.length;
+  const p = ordered[0].line.provenance;
+  for (const f of PINNED) {
+    const blob = use.gitBlob(p.commit, f);
+    if (blob === null || digestFileText(blob) !== p.pinned[f]) refuse('records-differ', 'the digest of ' + f + ' in the lines is not the digest of that file in the commit the lines name', n);
+  }
+  const grantsBlob = use.gitBlob(p.commit, GRANTS_FILE);
+  if (grantsBlob === null || digestFileText(grantsBlob) !== p.grantsFile.digest) refuse('records-differ', 'the record of ' + GRANTS_FILE + ' in the lines is not the digest of that file in the commit the lines name', n);
+  if (!p.grants.some((x) => canonicalJson(x) === canonicalJson(o.grant))) refuse('records-differ', 'the lines do not hold the ' + o.split + ' grant of ' + PROTOCOL.id + ' that the door honours', n);
+  if (!use.isAncestor(o.grant.commit, p.commit)) refuse('not-descended', 'the commit the lines name does not descend from the commit the ' + o.split + ' grant names', n);
+}
+
+/** The text of void.md for a refusal of the data of a train or held-out pass (section 10.0). */
+export function voidOf(split, err) {
+  const word = INCOMPLETE.indexOf(err.refusal) >= 0 ? 'INCOMPLETE' : 'VOID';
+  return ['# Protocol ' + PROTOCOL.id + ', split ' + split + ': no report', '', LIMIT, '', NOMINAL, '', word + ': refusal `' + err.refusal + '`, ' + err.count + ' line(s).', ''].join('\n');
+}
+
+// ---------------------------------------------------------------------------------------------------------
+// Sections 9 and 10: the statistics.
+
+const readable = (u) => STEPS.every((s) => u.steps[s.name].status === 'complete') && u.stepper.pass === true;
+const met = (u, step) => u.steps[step].metrics;
+const settledRun = (u, step) => met(u, step).settlingTick !== null;
+const oneSign = (u, step) => met(u, step).finalSignPattern === 'ppppppp' || met(u, step).finalSignPattern === 'mmmmmmm';
+const sumOver = (list) => { let s = 0; for (const v of list) s += v; return s; };
+
+/**
+ * A paired statistic by section 10.0. `value(seed, cell, step)` gives null when the seed is not usable in the
+ * cell, else {fano, control, d}. A cell with fewer than 15 usable seeds is left out for every seed; the statistic
+ * is evaluable at a step when at least `minCells` cells are.
+ */
+function paired(def, seeds) {
+  const out = { name: def.name, level: def.places.words, cellsTotal: def.cells.length, steps: {} };
+  for (const s of STEPS) {
+    const step = s.name;
+    const cells = def.cells.map((cell) => {
+      const rows = seeds.map((seed) => def.value(seed, cell, step));
+      const used = rows.filter((r) => r !== null);
+      const evaluable = used.length >= MIN_SEEDS_PER_CELL;
+      return { cell, rows, usable: used.length, evaluable,
+        fano: evaluable && used[0].fano !== undefined ? mean(used.map((r) => r.fano)) : null,
+        control: evaluable && used[0].control !== undefined ? mean(used.map((r) => r.control)) : null,
+        d: evaluable ? mean(used.map((r) => r.d)) : null };
+    });
+    const live = cells.filter((c) => c.evaluable);
+    const evaluable = live.length >= def.minCells;
+    const D = [];
+    if (evaluable) seeds.forEach((seed, k) => {
+      const ds = live.filter((c) => c.rows[k] !== null).map((c) => c.rows[k].d);
+      if (ds.length) D.push(sumOver(ds) / ds.length);
+    });
+    const ci = evaluable ? interval(D, { seed: BOOTSTRAP_SEED, stream: streamOf(def.name, step), places: def.places }) : { n: 0, mean: null, lo: null, hi: null };
+    out.steps[step] = Object.assign(decide(ci, evaluable), { stream: streamOf(def.name, step), cellsEvaluable: live.length,
+      cells: cells.map((c) => ({ cell: c.cell, usable: c.usable, evaluable: c.evaluable, fano: c.fano, control: c.control, d: c.d })) });
+  }
+  out.stable = stableOf(out.steps);
+  return out;
+}
+
+const controlMean = (values) => sumOver(values) / values.length;
+
+function analyzeE1(byKey, seeds, partA, partB) {
+  const cellsAll = [...new Set(partA.map((u) => u.cell))];
+  const coupled = cellsAll.filter((c) => partA.some((u) => u.cell === c && u.condition === FANO));
+  const unit = (cell, cond, seed) => byKey.get('e1a|' + cell + '|' + cond + '|' + seed);
+
+  // floorMatched and M(s): counting only; it does not depend on the cell, the start, the step or a run.
+  const floors = new Map();
+  for (const u of partA) if (u.floor) {
+    const k = u.condition + '|' + u.seed;
+    const f = floors.get(k);
+    if (f && (f.minUnsatisfied !== u.floor.minUnsatisfied || f.minimisers !== u.floor.minimisers)) refuse('floors-differ', 'the counting floor of ' + k + ' is not the same in every cell; it is counting only and cannot depend on the cell', partA.filter((x) => x.condition + '|' + x.seed === k).length);
+    if (!f) floors.set(k, u.floor);
+  }
+  const M = new Map(seeds.map((seed) => [seed, coupled.length === 0 ? [] : CONTROL_NAMES.filter((c) => floors.get(c + '|' + seed).minUnsatisfied === floors.get(FANO + '|' + seed).minUnsatisfied)]));
+
+  // The five classes of section 10.1, for one seed, cell and step.
+  const classOf = (seed, cell, step) => {
+    const m = M.get(seed);
+    if (m.length === 0) return 1;
+    const us = [unit(cell, FANO, seed)].concat(m.map((c) => unit(cell, c, seed)));
+    if (us.some((u) => !readable(u) || met(u, step).unsatisfiedTriples === null)) return 2;
+    if (us.some((u) => !settledRun(u, step))) return 3;
+    if (us.every((u) => oneSign(u, step))) return 4;
+    return 5;
+  };
+  const matchedValue = (f) => (seed, cell, step) => {
+    if (classOf(seed, cell, step) !== 5) return null;
+    const fano = f(unit(cell, FANO, seed), step);
+    const control = controlMean(M.get(seed).map((c) => f(unit(cell, c, seed), step)));
+    return { fano, control, d: fano - control };
+  };
+  const primary = paired({ name: NAMES.e1Primary, places: PLACES['95'], cells: coupled, minCells: MIN_E1_PRIMARY_CELLS, value: matchedValue((u, step) => met(u, step).unsatisfiedTriples) }, seeds);
+  const counting = paired({ name: NAMES.counting, places: PLACES['95'], cells: coupled, minCells: MIN_E1_PRIMARY_CELLS, value: matchedValue((u) => Math.log2(u.floor.minimisers)) }, seeds);
+  const classes = {};
+  for (const s of STEPS) classes[s.name] = coupled.map((cell) => {
+    const row = { cell, noMatchedControl: 0, notReadable: 0, unsettled: 0, blind: 0, usable: 0 };
+    for (const seed of seeds) row[['noMatchedControl', 'notReadable', 'unsettled', 'blind', 'usable'][classOf(seed, cell, s.name) - 1]] += 1;
+    return row;
+  });
+  const conditionsOf = (cell) => [...new Set(partA.filter((u) => u.cell === cell).map((u) => u.condition))];
+  const ends = cellsAll.flatMap((cell) => conditionsOf(cell).map((condition) => {
+    const us = seeds.map((seed) => unit(cell, condition, seed));
+    const ok = us.filter(readable);
+    return { cell, condition, units: us.length, readable: ok.length, notSettled: countWhere(ok, (u) => !settledRun(u, DT)),
+      ppppppp: countWhere(ok, (u) => met(u, DT).finalSignPattern === 'ppppppp'), mmmmmmm: countWhere(ok, (u) => met(u, DT).finalSignPattern === 'mmmmmmm') };
+  }));
+
+  // The six secondaries: against the mean of all eight controls, no floor matching.
+  const allEight = (f, needSettled) => (seed, cell, step) => {
+    const us = [unit(cell, FANO, seed)].concat(CONTROL_NAMES.map((c) => unit(cell, c, seed)));
+    if (us.some((u) => !readable(u))) return null;
+    if (needSettled && us.some((u) => !settledRun(u, step))) return null;
+    const vs = us.map((u) => f(u, step));
+    if (vs.some((v) => v === null || v === undefined)) return null;
+    const control = controlMean(vs.slice(1));
+    return { fano: vs[0], control, d: vs[0] - control };
+  };
+  const sec = (name, f, needSettled) => paired({ name, places: PLACES['e1-secondary'], cells: coupled, minCells: 1, value: allEight(f, needSettled) }, seeds);
+  const secondaries = [
+    sec('allUnsatisfied', (u, step) => met(u, step).unsatisfiedTriples, true),
+    sec('finalTripleActivation', (u, step) => met(u, step).finalTripleActivation, true),
+    sec('finalEnergy', (u, step) => met(u, step).finalEnergy, true),
+    sec('settlingTick', (u, step) => met(u, step).settlingTick, true),
+    sec('oneSignRun', (u, step) => (oneSign(u, step) ? 1 : 0), false),
+    sec('notSettledRun', (u, step) => (settledRun(u, step) ? 0 : 1), false),
+  ];
+
+  // Part B: descriptive; no decision rests on it.
+  const group = (cell, cond, seed) => byKey.get('e1b|' + cell + '|' + cond + '|' + seed);
+  const gammas = [...new Set(partB.filter((u) => u.condition === FANO).map((u) => u.gamma))];
+  const rows = [];
+  for (const measure of NAMES.partB) for (const gamma of gammas) {
+    const cell = partB.find((u) => u.gamma === gamma && u.condition === FANO).cell;
+    const used = [];
+    for (const seed of seeds) {
+      const vs = [group(cell, FANO, seed)].concat(CONTROL_NAMES.map((c) => group(cell, c, seed))).map((gr) => gr[measure]);
+      if (vs.every((v) => v !== null && v !== undefined)) used.push(vs);
+    }
+    const evaluable = used.length >= MIN_SEEDS_PER_CELL;
+    const D = used.map((vs) => vs[0] - controlMean(vs.slice(1)));
+    const stream = streamOfGamma(measure, gamma);
+    const ci = evaluable ? interval(D, { seed: BOOTSTRAP_SEED, stream, places: PLACES['95'] }) : { n: 0, mean: null, lo: null, hi: null };
+    rows.push({ measure, gamma, stream, usable: used.length, evaluable,
+      fano: evaluable ? mean(used.map((vs) => vs[0])) : null, controls: evaluable ? mean(used.map((vs) => controlMean(vs.slice(1)))) : null,
+      mean: ci.mean, lo: ci.lo, hi: ci.hi,
+      each: evaluable ? CONTROL_NAMES.map((c, k) => ({ condition: c, mean: mean(used.map((vs) => vs[k + 1])) })) : null });
+  }
+  const counts = (u) => ({ invalid: u.invalid, checked: u.checked, checkFailed: u.checkFailed, leftOut: u.leftOut, energyRises: u.energyRises, notSettledCount: u.notSettledCount });
+  const leftOut = partB.filter((u) => u.leftOut > 0).map((u) => Object.assign({ cell: u.cell, condition: u.condition, seed: u.seed }, counts(u)));
+  const lone = partB.find((u) => u.condition === 'pairwise-only');
+  const pairwiseOnly = lone ? Object.assign({ cell: lone.cell, seed: lone.seed }, counts(lone), { retention: lone.retention, patternsKept: lone.patternsKept, distinctFinals: lone.distinctFinals, notSettled: lone.notSettled }) : null;
+
+  // Section 12: the numerics rules.
+  const n1 = {
+    partA: shareOf(countWhere(partA, (u) => !readable(u)), partA.length),
+    partBInvalid: shareOf(sumOver(partB.map((u) => u.invalid)), sumOver(partB.map((u) => u.runs))),
+    partBChecks: shareOf(sumOver(partB.map((u) => u.checkFailed)), sumOver(partB.map((u) => u.checked))),
+  };
+  n1.failed = n1.partA.failed || n1.partBInvalid.failed || n1.partBChecks.failed;
+  const n2 = { runs: 0, largest: {} };
+  for (const s of STEPS) {
+    n2.runs += countWhere(partA, (u) => energyRise(met(u, s.name)));
+    n2.largest[s.name] = partA.reduce((m, u) => { const v = met(u, s.name).energyMaxIncrease; return v !== null && (m === null || v > m) ? v : m; }, null);
+  }
+  n2.partBRuns = sumOver(partB.map((u) => u.energyRises));
+  n2.largest.partB = partB.reduce((m, u) => (u.maxEnergyIncrease !== null && (m === null || u.maxEnergyIncrease > m) ? u.maxEnergyIncrease : m), null);
+  n2.runs += n2.partBRuns;
+  n2.failed = n2.runs > 0;
+  const n3 = { units: 0, sites: 0, runs: 0 };
+  for (const u of partA) if (u.beta === 0 && u.gamma === 0) {
+    n3.units += 1;
+    for (const s of STEPS) if (u.steps[s.name].status === 'complete') {
+      const end = met(u, s.name).finalSignPattern;
+      let wrong = 0;
+      for (let i = 0; i < 7; i++) if (!end || end[i] !== u.start[i]) wrong += 1;
+      n3.sites += wrong;
+      if (wrong) n3.runs += 1;
     }
   }
+  n3.failed = n3.sites > 0;
+  const n4 = stepAgreement(primary.steps);
+  const h5 = { partA: countWhere(partA, (u) => readable(u) && !settledRun(u, DT)), partB: countWhere(partB, (u) => u.notSettledCount > 0) };
+  const matchedPairs = sumOver(seeds.map((seed) => M.get(seed).length));
+  return { units: partA.length, groups: partB.length, cells: coupled, matched: { pairs: matchedPairs, of: seeds.length * CONTROL_NAMES.length, seedsWithNone: seeds.filter((seed) => M.get(seed).length === 0), bySeed: seeds.map((seed) => ({ seed, controls: M.get(seed) })) },
+    numerics: { N1: n1, N2: n2, N3: n3, N4: n4 }, primary, classes, ends, counting, secondaries, partB: { rows, leftOut, pairwiseOnly }, h5 };
+}
+
+function analyzeE2(byKey, seeds, units) {
+  const cellsAll = [...new Set(units.map((u) => u.cell))];
+  const coupled = cellsAll.filter((c) => units.some((u) => u.cell === c && u.condition === FANO));
+  const unit = (cell, cond, seed) => byKey.get('e2|' + cell + '|' + cond + '|' + seed);
+  const allEight = (f) => (seed, cell, step) => {
+    const us = [unit(cell, FANO, seed)].concat(CONTROL_NAMES.map((c) => unit(cell, c, seed)));
+    if (us.some((u) => !readable(u))) return null;
+    const vs = us.map((u) => f(u, step));
+    if (vs.some((v) => v === null || v === undefined)) return null;
+    const control = controlMean(vs.slice(1));
+    return { fano: vs[0], control, d: vs[0] - control };
+  };
+  const primary = paired({ name: NAMES.e2Primary, places: PLACES['95'], cells: coupled, minCells: 1, value: allEight((u, step) => met(u, step).meanOrderR) }, seeds);
+  const sec = (name, f) => paired({ name, places: PLACES['e2-secondary'], cells: coupled, minCells: 1, value: allEight(f) }, seeds);
+  const secondaries = [
+    sec('lockedRun', (u, step) => (met(u, step).lockTick !== null ? 1 : 0)),
+    sec('cycleRun', (u, step) => (met(u, step).cycleLengthTicks !== null ? 1 : 0)),
+    sec('finalFrequencySpread', (u, step) => met(u, step).finalFrequencySpread),
+  ];
+  // The handedness check, on the fano condition only; its cells are the (K2, K3) pairs with K3 > 0.
+  const pairs = [...new Set(units.filter((u) => u.condition === FANO).map((u) => u.pair))];
+  const chir = (pair, delta, seed, step) => {
+    const u = unit(pair + '-' + delta, FANO, seed);
+    return u && readable(u) ? met(u, step).meanChirality : null;
+  };
+  const isNum = (v) => v !== null && v !== undefined;
+  const C = paired({ name: 'C', places: PLACES['95'], cells: pairs, minCells: 1, value: (seed, pair, step) => {
+    const plus = chir(pair, 'dplus', seed, step);
+    const minus = chir(pair, 'dminus', seed, step);
+    return isNum(plus) && isNum(minus) ? { d: plus - minus } : null;
+  } }, seeds);
+  const Z = paired({ name: 'Z', places: PLACES['95'], cells: pairs, minCells: 1, value: (seed, pair, step) => {
+    const zero = chir(pair, 'd0', seed, step);
+    return isNum(zero) ? { d: zero } : null;
+  } }, seeds);
+  const n1 = shareOf(countWhere(units, (u) => !readable(u)), units.length);
+  const n3 = { units: 0, runs: 0 };
+  for (const u of units) if (u.K2 === 0 && u.K3 === 0) {
+    n3.units += 1;
+    for (const s of STEPS) if (u.steps[s.name].status === 'complete' && met(u, s.name).lockTick !== null) n3.runs += 1;
+  }
+  n3.failed = n3.runs > 0;
+  return { units: units.length, cells: coupled, pairs, numerics: { N1: Object.assign({ units: n1 }, { failed: n1.failed }), N3: n3, N4: stepAgreement(primary.steps) }, primary, secondaries, C, Z };
+}
+
+// ---------------------------------------------------------------------------------------------------------
+// Section 11: how a result is classed.
+
+const sayStep = (d) => (d.verdict === 'difference' ? 'difference (' + d.side + ')' : d.verdict);
+const three = (stat) => STEPS.map((s) => s.name + ': ' + sayStep(stat.steps[s.name])).join('; ');
+const f4 = (v) => (v === null || v === undefined ? 'n/a' : v.toFixed(4));
+const f3 = (v) => (v === null || v === undefined ? 'n/a' : v.toFixed(3));
+const sci = (v) => (v === null || v === undefined ? 'n/a' : v.toExponential(2));
+const pct = (share) => (share.total === 0 ? 'n/a' : (100 * share.count / share.total).toFixed(2) + ' %');
+const ciWords = (d) => 'mean ' + f4(d.mean) + ', interval ' + f4(d.lo) + ' to ' + f4(d.hi) + ', n = ' + d.n;
+
+const E1_SIDE = { less: 'fewer unsatisfied triples on the seven lines', greater: 'more unsatisfied triples on the seven lines' };
+const E2_SIDE = { less: 'lower mean order on the seven lines', greater: 'higher mean order on the seven lines' };
+
+/** The labels of rule 4 for the E1 primary, from the two selection statistics at dt. */
+function selectionLabels(e1) {
+  const labels = [];
+  for (const name of ['oneSignRun', 'notSettledRun']) {
+    const d = e1.secondaries.find((s) => s.name === name).steps[DT];
+    if (d.verdict === 'difference') labels.push('selection not excluded (' + name + ')');
+    if (d.verdict === 'not evaluable') labels.push('selection not checked (' + name + ')');
+  }
+  return labels;
+}
+/** "counting not excluded": the side of an E1 candidate against the counting check at dt. */
+function countingLabel(side, e1) {
+  const c = e1.counting.steps[DT];
+  return c.verdict === 'difference' && ((side === 'less' && c.side === 'greater') || (side === 'greater' && c.side === 'less')) ? ['counting not excluded'] : [];
 }
 
 /**
- * The training analysis a held-out pass confirms against. It must be a sealed file of the held-out grant, with
- * the digest the grant records, and it must say of itself that it is the analysis of the training split, of
- * the whole grid, under this protocol digest: a development analysis or one of a reduced grid is refused even
- * when a grant seals it.
+ * The procedure of section 11 for one law. It adds statements to the lists and returns how far the law was
+ * read: {stage: 'numerics'|'not-evaluable'|'step-agreement'|'read', failedRules, candidate, labels}.
  */
-export function sealedTraining(file, grant) {
-  const path = relative(ROOT, resolve(file)).replace(/\\/g, '/');
-  const text = existsSync(resolve(file)) ? readFileSync(resolve(file), 'utf8') : null;
-  const entry = grant.sealed.find((s) => s.file === path);
-  if (text === null || !entry || entry.digest !== digestFileText(text)) refuse('training-not-sealed', path + ' is not a sealed file of the held-out grant with the digest the grant records');
-  let analysis = null;
-  try { analysis = JSON.parse(text); } catch (err) { analysis = null; }
-  const whole = analysis !== null && typeof analysis === 'object' && analysis.schema === ANALYSIS_SCHEMA && analysis.split === 'train' && analysis.reduced === false
-    && analysis.protocol === PROTOCOL.id && analysis.protocolDigest === PROTOCOL.digest && Array.isArray(analysis.candidates);
-  if (!whole) refuse('training-not-sealed', path + ' does not say that it is the analysis of the training split, of the whole grid, under the digest of ' + PROTOCOL.id);
+function classLaw(key, res, lists, heldOut) {
+  const law = key.toUpperCase();
+  const primaryName = key === 'e1' ? NAMES.e1Primary : NAMES.e2Primary;
+  const put = (list, text) => lists[list].push(law + ': ' + text);
+  const failedRules = ['N1', 'N2', 'N3'].filter((r) => res.numerics[r] && res.numerics[r].failed);
+  // Rule 1.
+  if (failedRules.length) {
+    put('failed', 'the numerics failed (' + failedRules.join(', ') + '). The sweep of ' + law + ' is not interpreted at all.');
+    return { stage: 'numerics', failedRules, candidate: null, labels: [] };
+  }
+  const p = res.primary.steps[DT];
+  let out;
+  if (p.verdict === 'not evaluable') {
+    // Rule 2.
+    put('failed', (key === 'e1' ? 'H6' : 'H7') + '. The primary `' + primaryName + '` is not evaluable at dt (' + p.cellsEvaluable + ' of ' + res.primary.cellsTotal + ' cells evaluable). This is a failure of the plan to ask its question, not a negative result about the seven lines.');
+    out = { stage: 'not-evaluable', failedRules: [], candidate: null, labels: [] };
+  } else if (!res.numerics.N4.passed) {
+    // Rule 3.
+    put('failed', 'the primary fails step agreement (N4): ' + res.numerics.N4.reason + '. The sweep of ' + law + ' is not interpreted at all.');
+    return { stage: 'step-agreement', failedRules: ['N4'], candidate: null, labels: [] };
+  } else {
+    // Rule 4.
+    const labels = key === 'e1' ? selectionLabels(res) : [];
+    const tail = (ls) => (ls.length ? ' Labels: ' + ls.join('; ') + '.' : ' Labels: none.');
+    if (p.verdict === 'difference') {
+      const all = labels.concat(key === 'e1' ? countingLabel(p.side, res) : []);
+      const candidate = { law: LAWS[key], statistic: primaryName, side: p.side, labels: all };
+      if (!heldOut) put('emerged', 'candidate. `' + primaryName + '`: ' + (key === 'e1' ? E1_SIDE : E2_SIDE)[p.side] + ' (' + ciWords(p) + ', 95 percent interval at dt).' + tail(all) + ' ' + LIMIT);
+      out = { stage: 'read', failedRules: [], candidate, labels: all };
+    } else {
+      if (!heldOut) put('failed', (key === 'e1' ? 'H1. The interval of the primary `' + primaryName + '` contains 0: nothing specific to the seven lines is shown in E1 on floor-matched units' : 'H2. The interval of the primary `' + primaryName + '` contains 0: nothing specific to the seven lines is shown in E2') + ' (' + ciWords(p) + ').' + tail(labels));
+      out = { stage: 'read', failedRules: [], candidate: null, labels };
+    }
+  }
+  // Rule 5.
+  const primaryNoDifference = out.stage === 'read' && p.verdict === 'no difference';
+  for (const s of res.secondaries) {
+    const d = s.steps[DT];
+    if (!s.stable) put('nowhere', '`' + s.name + '` is not stable under the step (' + three(s) + ').');
+    else if (d.verdict === 'not evaluable') put('nowhere', '`' + s.name + '` is not evaluable.');
+    else if (d.verdict === 'no difference') put('failed', '`' + s.name + '`: no difference (' + ciWords(d) + ').');
+    else if (key === 'e1' && ENCODED_BY_FLOORS.indexOf(s.name) >= 0 && primaryNoDifference) put('encoded', '`' + s.name + '`: a difference (' + d.side + '; ' + ciWords(d) + ') against all eight controls, put down to the counting floors (the GF(2) rank of the incidence).');
+    else put('shown', '`' + s.name + '`: a difference (' + d.side + '; ' + ciWords(d) + '). Not a candidate; nothing is claimed from it.');
+  }
+  if (key === 'e2') {
+    // Rule 6.
+    const c = res.C.steps[DT];
+    if (!res.C.stable) put('nowhere', '`C` is not stable under the step (' + three(res.C) + '). H4 is not judged.');
+    else if (c.verdict === 'not evaluable') put('nowhere', '`C` is not evaluable. H4 is not judged.');
+    else if (c.verdict === 'difference') put('encoded', '`C`: a handedness that changes with the sign of delta (' + (c.side === 'greater' ? 'same sense as delta' : 'opposite sense') + '; ' + ciWords(c) + '). It was put in by hand with the offset.');
+    else put('failed', 'H4. The interval of `C` contains 0: the offset does not set a handedness at these strengths (' + ciWords(c) + ').');
+    const zs = STEPS.map((s) => res.Z.steps[s.name]);
+    if (zs.some((d) => d.verdict === 'difference')) put('failed', 'H3. The interval of `Z` excludes 0 at a step (' + three(res.Z) + '): the symmetric variant shows a handedness it should not have. It is an unexplained artefact to be investigated, never a discovery.');
+    else if (zs.every((d) => d.verdict === 'no difference')) put('failed', '`Z`: no difference at all three steps (' + ciWords(zs[0]) + '). The symmetric variant shows no handedness; this is the outcome the design expects.');
+    else put('nowhere', '`Z` is ' + (res.Z.stable ? 'not evaluable' : 'not stable under the step (' + three(res.Z) + ')') + '. H3 is not judged.');
+  } else {
+    // Rule 7.
+    const ret = res.partB.rows.filter((r) => r.measure === 'retention').map((r) => 'gamma ' + r.gamma + ': ' + (r.evaluable ? 'seven lines ' + f4(r.fano) + ', mean of the controls ' + f4(r.controls) : 'not evaluable')).join('; ');
+    put('encoded', 'retention of a bit pattern written into the start signs is encoded (' + ret + '). No decision rests on part B.');
+    // Rule 8.
+    if (res.h5.partA > 0 || res.h5.partB > 0) put('failed', 'H5. Not settled at the last tick: ' + res.h5.partA + ' readable part A unit(s) at dt, and ' + res.h5.partB + ' part B group(s) with a run that is not settled. They are not cycles.');
+  }
+  return out;
+}
+
+/** Section 10.4: one candidate of the sealed training analysis against the held-out sweep of its law. */
+function confirmation(candidate, key, res, read) {
+  const p = res.primary.steps[DT];
+  let confirmed = false;
+  let reason;
+  if (read.stage === 'numerics') reason = 'a failed numerics rule (' + read.failedRules.join(', ') + ')';
+  else if (read.stage === 'not-evaluable') reason = 'not evaluable at dt';
+  else if (read.stage === 'step-agreement') reason = 'a failed numerics rule (N4)';
+  else if (p.verdict === 'no difference') reason = 'the interval contains 0';
+  else if (p.side !== candidate.side) reason = 'a difference on the other side';
+  else { confirmed = true; reason = 'evaluable at dt, N1 to N4 passed, and the 95 percent interval excludes 0 on the same side as on the training seeds'; }
+  const labels = candidate.labels.slice();
+  const add = (l) => { if (labels.indexOf(l) < 0) labels.push(l); };
+  if (read.stage === 'read' && key === 'e1') { selectionLabels(res).forEach(add); countingLabel(candidate.side, res).forEach(add); }
+  return { law: candidate.law, statistic: candidate.statistic, side: candidate.side, verdict: confirmed ? 'CONFIRMED' : 'NOT CONFIRMED', case: reason, labels,
+    heldOut: { verdict: p.verdict, side: p.side, n: p.n, mean: p.mean, lo: p.lo, hi: p.hi } };
+}
+
+/**
+ * The whole analysis of one pass. Pure: no file, no git, no clock.
+ * @param {{text?: string, line: Object}[]} ordered the data lines in plan order (checkLines)
+ * @param {{split, reduced?, laws?, training?, resumes?}} o training = the sealed training analysis (held-out)
+ */
+export function analyzeResults(ordered, o) {
+  const split = o.split;
+  const laws = o.laws || ['e1', 'e2'];
+  const seeds = seedsOf(split);
+  const results = ordered.map((x) => x.line.result);
+  const byKey = new Map(results.map((r) => [r.part + '|' + r.cell + '|' + r.condition + '|' + r.seed, r]));
+  const heldOut = split === 'held-out';
+  const lists = { designed: [], encoded: [], emerged: [], shown: [], failed: [], nowhere: [] };
+  lists.designed.push('The two wells of E1, the form of both equations, the offset delta, the thresholds, the loop directions, the picture, and settling itself (a gradient flow of a potential bounded below must come to rest) are built in by hand. They are not findings.');
+  const out = {};
+  const read = {};
+  const candidates = [];
+  if (laws.indexOf('e1') >= 0) {
+    out.e1 = analyzeE1(byKey, seeds, results.filter((r) => r.part === 'e1a'), results.filter((r) => r.part === 'e1b'));
+    read.e1 = classLaw('e1', out.e1, lists, heldOut);
+  }
+  if (laws.indexOf('e2') >= 0) {
+    out.e2 = analyzeE2(byKey, seeds, results.filter((r) => r.part === 'e2'));
+    read.e2 = classLaw('e2', out.e2, lists, heldOut);
+  }
+  for (const k of laws) { out[k].read = read[k].stage; if (read[k].candidate && !heldOut) candidates.push(read[k].candidate); }
+  if (heldOut) lists.emerged = [NO_HELD_OUT_CANDIDATE];
+  const first = ordered.length ? ordered[0].line.provenance : null;
+  const analysis = {
+    limit: LIMIT, schema: ANALYSIS_SCHEMA, protocol: PROTOCOL.id, protocolDigest: PROTOCOL.digest, split, reduced: Boolean(o.reduced), seeds: seeds.length, candidates,
+  };
+  if (heldOut) {
+    const keyOf = (lawId) => Object.keys(LAWS).find((k) => LAWS[k] === lawId);
+    analysis.confirmations = o.training.candidates.map((c) => confirmation(c, keyOf(c.law), out[keyOf(c.law)], read[keyOf(c.law)]));
+  }
+  Object.assign(analysis, {
+    nominal: NOMINAL, laws: laws.map((k) => LAWS[k]), bootstrapSeed: BOOTSTRAP_SEED, decidedStep: DT,
+    record: {
+      lines: ordered.length, dataDigest: ordered.length && ordered[0].text !== undefined ? digestText(ordered.map((x) => x.text + '\n').join('')) : null,
+      commit: first ? first.commit : null, grants: first ? first.grants : [], grantsFile: first ? first.grantsFile : null,
+      pinnedFiles: first ? Object.keys(first.pinned).length : 0, pinnedNotThere: first ? READ_PINNED.filter((f) => first.pinned[f] === null) : [],
+      resumes: o.resumes === undefined ? null : o.resumes, script: SCRIPT,
+    },
+    lists,
+  });
+  for (const k of laws) analysis[k] = out[k];
   return analysis;
 }
 
-function main(argv) {
+// ---------------------------------------------------------------------------------------------------------
+// Section 13: the report.
+
+const table = (head, rows) => ['| ' + head.join(' | ') + ' |', '|' + head.map(() => '---').join('|') + '|'].concat(rows.map((r) => '| ' + r.join(' | ') + ' |'));
+
+function decisionTable(stat, notRead) {
+  return table(['Step', 'n', 'Evaluable cells', 'Mean', 'Interval', 'Decision'], STEPS.map((s) => {
+    const d = stat.steps[s.name];
+    return [s.name, String(d.n), d.cellsEvaluable + ' of ' + stat.cellsTotal, f4(d.mean), d.verdict === 'not evaluable' ? 'n/a' : f4(d.lo) + ' to ' + f4(d.hi), notRead ? 'not read' : sayStep(d)];
+  }));
+}
+function cellTable(stat, withSides) {
+  const head = withSides ? ['Cell', 'Usable seeds', 'Seven lines', 'Controls', 'Mean d'] : ['Pair', 'Usable seeds', 'Mean value'];
+  return table(head, stat.steps[DT].cells.map((c) => (withSides ? [c.cell, String(c.usable), f3(c.fano), f3(c.control), f3(c.d)] : [c.cell, String(c.usable), f3(c.d)])));
+}
+const shareWords = (s) => s.count + ' of ' + s.total + ' (' + pct(s) + '): ' + (s.failed ? 'FAILED' : 'passed');
+const n4Words = (n4) => (n4.judged ? (n4.passed ? 'passed' : 'FAILED') + ': ' + n4.reason : 'not judged: ' + n4.reason);
+
+function statBlock(L, stat, notRead, title) {
+  L.push('', '#### ' + title + ' `' + stat.name + '`, interval of level ' + stat.level, '');
+  L.push(...decisionTable(stat, notRead));
+  if (!notRead) L.push('', stat.stable ? 'Stable under the step.' : 'Not stable under the step.');
+}
+
+export function reportOf(a) {
+  const L = [];
+  const heldOut = a.split === 'held-out';
+  L.push('# Protocol ' + a.protocol + ', split ' + a.split + ': report', '', LIMIT, '', NOMINAL, '');
+  if (heldOut) {
+    for (const c of a.confirmations) {
+      L.push(c.verdict + '. ' + c.law + ', `' + c.statistic + '`, training side "' + c.side + '": ' + c.case + ' (held-out at dt: ' + (c.heldOut.verdict === 'not evaluable' ? 'not evaluable' : ciWords(c.heldOut)) + '). Labels: ' + (c.labels.length ? c.labels.join('; ') : 'none') + '. ' + LIMIT, '');
+    }
+    L.push('The confirmation above is the one result of this pass. The tables and the lists below are printed by the same rules as a training report; the lists are not results of this pass.', '');
+  }
+  if (a.split === 'dev') {
+    L.push('THIS IS A DEVELOPMENT RUN ON THREE DEVELOPMENT SEEDS AND NOT EVIDENCE. NOTHING IN IT IS A CANDIDATE. IT MUST NOT BE CITED. ' + (a.reduced ? 'THE GRID WAS REDUCED.' : 'THE GRID WAS NOT REDUCED.'), '');
+  }
+  const r = a.record;
+  const training = r.grants.find((g) => g.split === 'train');
+  L.push('## Record', '');
+  L.push('- Protocol digest: ' + a.protocolDigest + '. Seeds: ' + a.seeds + '.');
+  L.push('- Data lines: ' + r.lines + '. Digest of the data: ' + (r.dataDigest || 'n/a') + '.');
+  L.push('- Commit the lines name: ' + (r.commit || 'n/a') + '.');
+  L.push('- Commit of P-b that the training grant names: ' + (training ? training.commit : 'n/a') + '.');
+  L.push('- Grant entries the lines hold: ' + (r.grants.length ? r.grants.map((g) => canonicalJson(g)).join(' ') : 'none') + '.');
+  L.push('- Pinned files: ' + r.pinnedFiles + '; their digests are the same in every line.' + (r.pinnedNotThere.length ? ' Not there when the lines were made (digest null): ' + r.pinnedNotThere.join(', ') + '.' : ''));
+  L.push('- Record of ' + GRANTS_FILE + ': ' + (r.grantsFile ? r.grantsFile.digest : 'n/a') + '.');
+  if (r.resumes === null || r.resumes.length === 0) L.push('- No file was continued.');
+  else for (const x of r.resumes) L.push('- Continued: ' + x.file + ', ' + x.kept + ' complete line(s) kept, ' + (x.cut ? 'one line cut' : 'no line cut') + ': ' + RESUME_LINE + '.');
+  L.push('- Analysis script: ' + r.script + '.');
+  L.push('- The decided version of every statistic is the one at ' + a.decidedStep + '.');
+
+  if (a.e1) {
+    const e = a.e1;
+    const notRead = e.read === 'numerics' || e.read === 'step-agreement';
+    const n = e.numerics;
+    L.push('', '## E1', '');
+    if (e.read === 'numerics') L.push('THE NUMERICS OF E1 FAILED. THE SWEEP OF E1 IS NOT INTERPRETED.', '');
+    if (e.read === 'step-agreement') L.push('THE PRIMARY OF E1 FAILS STEP AGREEMENT. THE SWEEP OF E1 IS NOT INTERPRETED.', '');
+    L.push('### Numerics', '');
+    L.push('- N1, part A units not readable: ' + shareWords(n.N1.partA) + '.');
+    L.push('- N1, part B invalid runs: ' + shareWords(n.N1.partBInvalid) + '.');
+    L.push('- N1, part B failed checks of the checked runs: ' + shareWords(n.N1.partBChecks) + '.');
+    L.push('- N2, runs with an energy rise above 1e-9: ' + n.N2.runs + ' (' + n.N2.partBRuns + ' of them in part B): ' + (n.N2.failed ? 'FAILED' : 'passed') + '. Largest rise: ' + STEPS.map((s) => s.name + ' ' + sci(n.N2.largest[s.name])).join(', ') + ', part B ' + sci(n.N2.largest.partB) + '.');
+    L.push('- N3, uncoupled units: ' + n.N3.units + '; valid runs with a wrong final letter: ' + n.N3.runs + ' (' + n.N3.sites + ' site(s)), over the three steps: ' + (n.N3.failed ? 'FAILED' : 'passed') + '.');
+    L.push('- N4, step agreement of the primary: ' + n4Words(n.N4) + '.');
+    L.push('', '### Primary', '');
+    L.push('Floor-matched pairs of seed and control: ' + e.matched.pairs + ' of ' + e.matched.of + '. Seeds with no matched control: ' + (e.matched.seedsWithNone.length ? e.matched.seedsWithNone.join(', ') : 'none') + '.');
+    statBlock(L, e.primary, notRead, 'Primary');
+    L.push('', 'The five classes of every cell, at dt:', '');
+    L.push(...table(['Cell', 'No matched control', 'Not readable', 'Set aside, unsettled', 'Set aside, blind', 'Usable'], e.classes[DT].map((c) => [c.cell, c.noMatchedControl, c.notReadable, c.unsettled, c.blind, c.usable].map(String))));
+    L.push('', 'How runs end, at dt:', '');
+    L.push(...table(['Cell', 'Condition', 'Units', 'Readable', 'Not settled', 'ppppppp', 'mmmmmmm'], e.ends.map((x) => [x.cell, x.condition, x.units, x.readable, x.notSettled, x.ppppppp, x.mmmmmmm].map(String))));
+    statBlock(L, e.counting, notRead, 'Counting check');
+    for (const s of e.secondaries) { statBlock(L, s, notRead, 'Secondary'); L.push('', ...cellTable(s, true)); }
+    L.push('', '### Part B (descriptive; no decision rests on it)', '');
+    L.push(...table(['Measure', 'Gamma', 'Seven lines', 'Mean of the eight controls', 'Usable seeds', 'Mean difference', 'Interval (95 percent)'],
+      e.partB.rows.map((x) => [x.measure, String(x.gamma), f4(x.fano), f4(x.controls), String(x.usable), x.evaluable ? f4(x.mean) : 'not evaluable', x.evaluable ? f4(x.lo) + ' to ' + f4(x.hi) : 'n/a'])));
+    L.push('', ...table(['Measure', 'Gamma', 'Seven lines'].concat(CONTROL_NAMES), e.partB.rows.map((x) => [x.measure, String(x.gamma), f4(x.fano)].concat(CONTROL_NAMES.map((c, k) => f4(x.each ? x.each[k].mean : null))))));
+    L.push('', 'Groups with a run left out (no value for any of the four measures):', '');
+    if (e.partB.leftOut.length === 0) L.push('None.');
+    else L.push(...table(['Cell', 'Condition', 'Seed', 'invalid', 'checked', 'checkFailed', 'leftOut', 'energyRises', 'notSettledCount'], e.partB.leftOut.map((x) => [x.cell, x.condition, x.seed, x.invalid, x.checked, x.checkFailed, x.leftOut, x.energyRises, x.notSettledCount].map(String))));
+    const po = e.partB.pairwiseOnly;
+    if (po) L.push('', 'The pairwise-only group (' + po.cell + ', seed ' + po.seed + '): invalid ' + po.invalid + ', checked ' + po.checked + ', checkFailed ' + po.checkFailed + ', leftOut ' + po.leftOut + ', energyRises ' + po.energyRises + ', notSettledCount ' + po.notSettledCount
+      + '; retention ' + f4(po.retention) + ', patternsKept ' + (po.patternsKept === null ? 'n/a' : po.patternsKept) + ', distinctFinals ' + (po.distinctFinals === null ? 'n/a' : po.distinctFinals) + ', notSettled ' + (po.notSettled === null ? 'n/a' : po.notSettled) + '.');
+  }
+  if (a.e2) {
+    const e = a.e2;
+    const notRead = e.read === 'numerics' || e.read === 'step-agreement';
+    const n = e.numerics;
+    L.push('', '## E2', '');
+    if (e.read === 'numerics') L.push('THE NUMERICS OF E2 FAILED. THE SWEEP OF E2 IS NOT INTERPRETED.', '');
+    if (e.read === 'step-agreement') L.push('THE PRIMARY OF E2 FAILS STEP AGREEMENT. THE SWEEP OF E2 IS NOT INTERPRETED.', '');
+    L.push('### Numerics', '');
+    L.push('- N1, units not readable: ' + shareWords(n.N1.units) + '.');
+    L.push('- N3, uncoupled units: ' + n.N3.units + '; valid runs that lock, over the three steps: ' + n.N3.runs + ': ' + (n.N3.failed ? 'FAILED' : 'passed') + '.');
+    L.push('- N4, step agreement of the primary: ' + n4Words(n.N4) + '.');
+    L.push('', '### Primary');
+    statBlock(L, e.primary, notRead, 'Primary');
+    for (const s of e.secondaries) { statBlock(L, s, notRead, 'Secondary'); L.push('', ...cellTable(s, true)); }
+    for (const s of [e.C, e.Z]) { statBlock(L, s, notRead, 'Handedness check'); L.push('', ...cellTable(s, false)); }
+  }
+  L.push('', '## The lists', '');
+  for (const list of LISTS) {
+    L.push('### ' + list.heading, '');
+    const items = a.lists[list.key];
+    if (items.length === 0) L.push('None.');
+    else for (const t of items) L.push('- ' + t);
+    L.push('');
+  }
+  L.push(NOT_SUCCESS, '');
+  return L.join('\n');
+}
+
+const USAGE = 'usage: node tools/round2/analyze.mjs --split train|held-out|dev --data <folder> --out <folder> [--reduced] [--laws e1,e2]\nWithout --split nothing is done.';
+
+/**
+ * The analysis of one pass, from a folder of data to a folder of output. When the data is refused it writes, for
+ * train and held-out, void.md and nothing else, and throws the refusal.
+ * @param {{split, reduced?, data: string, out: string, release: {grant, laws, training}}} o release = what releaseFor gave
+ * @param {{gitBlob, isAncestor}} [g] git functions for the records; a test hands in its own
+ * @returns {Object} the analysis
+ */
+export function analyzePass(o, g) {
+  const out = resolve(o.out);
+  let analysis;
+  try {
+    const { stored, resumes } = readFolder(resolve(o.data));
+    const ordered = checkLines(stored, { split: o.split, reduced: o.reduced, laws: o.release.laws });
+    checkRecords(ordered, { split: o.split, grant: o.release.grant }, g);
+    try {
+      analysis = analyzeResults(ordered, { split: o.split, reduced: o.reduced, laws: o.release.laws, training: o.release.training, resumes });
+    } catch (inner) {
+      // A refusal leaves a record (section 10.0): lines that were accepted and cannot be analysed are a refusal too.
+      if (inner instanceof Refusal) throw inner;
+      refuse('analysis-failed', 'the analysis could not be made from the ' + ordered.length + ' line(s) it had accepted (' + String(inner && inner.message ? inner.message : inner).slice(0, 200) + ')', ordered.length);
+    }
+  } catch (err) {
+    if (err instanceof Refusal && err.count !== null && o.split !== 'dev') {
+      mkdirSync(out, { recursive: true });
+      writeFileSync(join(out, 'void.md'), voidOf(o.split, err), 'utf8');
+      for (const name of ['analysis.json', 'report.md']) if (existsSync(join(out, name))) rmSync(join(out, name));
+    }
+    throw err;
+  }
+  mkdirSync(out, { recursive: true });
+  writeFileSync(join(out, 'analysis.json'), JSON.stringify(analysis, null, 1) + '\n', 'utf8');
+  writeFileSync(join(out, 'report.md'), reportOf(analysis), 'utf8');
+  if (existsSync(join(out, 'void.md'))) rmSync(join(out, 'void.md'));
+  return analysis;
+}
+
+export function main(argv) {
   const a = readArgs(argv, ['reduced']);
-  if (!a || !a.split || !a.data || !a.out) {
-    console.error('usage: node tools/round2/analyze.mjs --split train|held-out|dev --data <folder> --out <folder> [--training <analysis.json>] [--reduced] [--laws e1,e2]\nWithout --split nothing is done.');
-    return 3;
-  }
-  if (a.reduced && a.split !== 'dev') refuse('reduced-not-citable', 'the reduced grid is for trying the tools on development seeds; it is not read for ' + a.split);
-  const release = releaseFor(a.split, a.split === 'dev' && a.laws ? a.laws.split(',') : undefined);
-  let training = null;
-  if (a.split === 'held-out') {
-    if (!a.training) refuse('training-not-sealed', 'a held-out pass is read against the sealed training analysis: give --training <analysis.json>');
-    training = sealedTraining(a.training, release.grant);
-  }
-  const folder = resolve(a.data);
-  let text = '';
-  for (const name of existsSync(folder) ? readdirSync(folder).filter((n) => n.endsWith('.jsonl')).sort() : []) text += readFileSync(join(folder, name), 'utf8').replace(/\r\n/g, '\n');
-  const lines = text.split('\n').filter(Boolean).map((l) => JSON.parse(l));
-  const checked = checkLines(lines, { split: a.split, reduced: a.reduced, laws: release.laws });
-  if (a.split !== 'dev') checkRecords(lines[0].provenance, checked.commits, a.split === 'train' ? release.grant.protocolCommit : release.grant.trainingCommit);
-  const analysis = analyzeResults(checked.results, { split: a.split, seeds: seedsOf(a.split), reduced: a.reduced });
-  if (training !== null) analysis.confirmations = training.candidates.map((c) => confirmation(c, c.law === LAWS.e1 ? analysis.e1 : analysis.e2));
-  const report = reportOf(analysis, { lines: lines.length, dataDigest: digestText(text), commits: checked.commits, pinned: PINNED.length, release: checked.release, confirmations: analysis.confirmations });
-  mkdirSync(resolve(a.out), { recursive: true });
-  writeFileSync(join(resolve(a.out), 'analysis.json'), JSON.stringify(analysis, null, 2) + '\n', 'utf8');
-  writeFileSync(join(resolve(a.out), 'report.md'), report, 'utf8');
-  console.log('analysis of ' + PROTOCOL.id + ' ' + a.split + (a.reduced ? ' (REDUCED GRID, never cited)' : '') + ': ' + lines.length + ' line(s)\n  ' + join(resolve(a.out), 'report.md') + '\nNothing was committed.');
+  if (!a || !a.split || !a.data || !a.out) { console.error(USAGE); return 3; }
+  const split = entryChecks(a);
+  const release = releaseFor(split, a.laws ? a.laws.split(',') : undefined);
+  const analysis = analyzePass({ split, reduced: a.reduced, data: a.data, out: a.out, release });
+  console.log('analysis of ' + PROTOCOL.id + ', split ' + split + (a.reduced ? ' (REDUCED GRID, never cited)' : '') + ': ' + analysis.record.lines + ' line(s); analysis.json and report.md written to ' + resolve(a.out)
+    + '\n' + LIMIT);
   return 0;
 }
 

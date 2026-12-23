@@ -1,11 +1,10 @@
-// What the round-two tools need around a run and nothing else: a refusal with a name, the git questions of
-// protocol e1-e2-v0.2 (sections 1 and 14), reading a file of the repository, and the way a tool ends.
+// What the tools of protocol e1-e2-v0.3 need around a run and nothing else: a refusal with a name, the git
+// questions of the protocol text (P-f, P-g, section 10.0), reading a file of the repository, reading a grant
+// list out of the text of grants.js as a commit holds it, and the way a tool ends.
 //
-// These lines were taken over from tools/protocol/verify.mjs so that the round-two tools import no file that
-// another protocol or another law can change (rule P-e: a pinned file keeps its bytes from the first round-two
-// run to the last held-out line). This file imports node modules only. It reads; it never writes, commits,
-// fetches or pushes, and it does not contact a remote: `upstream` and `unpushed` read the remote branch as
-// this clone last saw it.
+// This file imports node modules only. It reads; it never writes, commits, fetches or pushes, and it does not
+// contact a remote: `upstream` and `unpushed` read the remote branch as this clone last saw it (P-f, "the
+// limit of the push check").
 
 import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync, statSync } from 'node:fs';
@@ -17,13 +16,59 @@ export const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..')
 
 /** A refusal with a name. Tools print the name; tests ask for it. */
 export class Refusal extends Error {
-  constructor(name, message) {
+  constructor(name, message, count) {
     super(name + ': ' + message);
     this.refusal = name;
+    this.count = Number.isInteger(count) ? count : null;
   }
 }
-export function refuse(name, message) {
-  throw new Refusal(name, message);
+/** @param {number} [count] how many data lines the refusal concerns, when it is about data lines */
+export function refuse(name, message, count) {
+  throw new Refusal(name, message, count);
+}
+
+const GRANT_FIELDS = Object.freeze(['commit', 'protocol', 'protocolDigest', 'split']);
+
+/**
+ * The grant list that a text of src/kernel/protocols/grants.js holds, read as a list of grants and not compared
+ * as text (P-f): grants of other protocols live in the same file. Pure. The file is data only, so the reading is
+ * strict: one `export const PROTOCOL_GRANTS = Object.freeze([ ... ]);`, each entry an object of quoted text
+ * fields (it may be wrapped in Object.freeze). Anything else gives null, and the caller refuses.
+ * @returns {Object[]|null}
+ */
+export function parseGrants(text) {
+  if (typeof text !== 'string') return null;
+  const code = text.replace(/\r\n/g, '\n').split('\n').filter((l) => !/^\s*\/\//.test(l)).join('\n').trim();
+  const m = /^export const PROTOCOL_GRANTS = Object\.freeze\(\[([\s\S]*)\]\);$/.exec(code);
+  if (!m) return null;
+  const out = [];
+  let rest = m[1].trim();
+  const entry = /^(?:Object\.freeze\(\s*)?\{([^{}]*)\}(?:\s*\))?\s*(?:,|$)\s*/;
+  while (rest.length) {
+    const e = entry.exec(rest);
+    if (!e) return null;
+    const g = {};
+    let body = e[1].trim();
+    const field = /^([A-Za-z]+)\s*:\s*(?:'([^'\\\n]*)'|"([^"\\\n]*)")\s*(?:,|$)\s*/;
+    while (body.length) {
+      const f = field.exec(body);
+      if (!f || Object.prototype.hasOwnProperty.call(g, f[1])) return null;
+      g[f[1]] = f[2] !== undefined ? f[2] : f[3];
+      body = body.slice(f[0].length);
+    }
+    out.push(g);
+    rest = rest.slice(e[0].length);
+  }
+  return out;
+}
+
+/** The grants of one protocol in a parsed list, each as its four fields in a fixed order; an entry with other fields is kept as it is. */
+export function grantsOf(list, protocolId) {
+  return list.filter((g) => g && g.protocol === protocolId).map((g) => {
+    const keys = Object.keys(g).sort();
+    if (keys.length !== GRANT_FIELDS.length || keys.some((k, i) => k !== GRANT_FIELDS[i])) return g;
+    return { protocol: g.protocol, protocolDigest: g.protocolDigest, split: g.split, commit: g.commit };
+  });
 }
 
 /** The text of a file of the working tree, or null. */

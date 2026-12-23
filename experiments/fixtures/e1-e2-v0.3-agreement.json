@@ -1,0 +1,509 @@
+{
+ "schema": "scm/e1-e2-v0.3/agreement",
+ "protocol": "e1-e2-v0.3",
+ "protocolDigest": "sha256:f572883c850b71dcaa7745b1e160f18f26090224cf746207fde0f216961cd6e1",
+ "specification": {
+  "file": "docs/LAWS.md",
+  "digest": "sha256:e48a9bd39ec82c75ecbab8e5b404a8504a6581b91ac39ae54a96d996562249ab"
+ },
+ "secondImplementation": {
+  "file": "tools/oracle/laws_ref_b.py",
+  "digest": "sha256:3c07e36ffdb3126a9a62150c8f9280b9a4262266bf57f2ba405a7e93c569aff7"
+ },
+ "notCovered": [
+  "the second implementation on a shuffled control of this version (it holds the control table of version 0.2 only)",
+  "the second implementation on a start from bits, at any step",
+  "the second implementation over more than the first 200 ticks (E1) or 100 ticks (E2)",
+  "the measures of the second implementation against the kernel"
+ ],
+ "cases": [
+  {
+   "id": "check-e1-dd000001",
+   "against": "the kernel, ticks 0 to 200",
+   "bound": 1e-9,
+   "largest": 0,
+   "sameBits": 1407,
+   "values": 1407,
+   "passed": true,
+   "skipped": false
+  },
+  {
+   "id": "check-e1-dd000002",
+   "against": "the kernel, ticks 0 to 200",
+   "bound": 1e-9,
+   "largest": 0,
+   "sameBits": 1407,
+   "values": 1407,
+   "passed": true,
+   "skipped": false
+  },
+  {
+   "id": "check-e1-dd000003",
+   "against": "the kernel, ticks 0 to 200",
+   "bound": 1e-9,
+   "largest": 0,
+   "sameBits": 1407,
+   "values": 1407,
+   "passed": true,
+   "skipped": false
+  },
+  {
+   "id": "check-e1-dd000004",
+   "against": "the kernel, ticks 0 to 200",
+   "bound": 1e-9,
+   "largest": 0,
+   "sameBits": 1407,
+   "values": 1407,
+   "passed": true,
+   "skipped": false
+  },
+  {
+   "id": "check-e1-dd000005",
+   "against": "the kernel, ticks 0 to 200",
+   "bound": 1e-9,
+   "largest": 0,
+   "sameBits": 1407,
+   "values": 1407,
+   "passed": true,
+   "skipped": false
+  },
+  {
+   "id": "check-e2-dd000001",
+   "against": "the kernel, ticks 0 to 200",
+   "bound": 1e-7,
+   "largest": 0,
+   "sameBits": 1407,
+   "values": 1407,
+   "passed": true,
+   "skipped": false
+  },
+  {
+   "id": "check-e2-dd000002",
+   "against": "the kernel, ticks 0 to 200",
+   "bound": 1e-7,
+   "largest": 0,
+   "sameBits": 1407,
+   "values": 1407,
+   "passed": true,
+   "skipped": false
+  },
+  {
+   "id": "check-e2-dd000003",
+   "against": "the kernel, ticks 0 to 200",
+   "bound": 1e-7,
+   "largest": 0,
+   "sameBits": 1407,
+   "values": 1407,
+   "passed": true,
+   "skipped": false
+  },
+  {
+   "id": "check-e2-dd000004",
+   "against": "the kernel, ticks 0 to 200",
+   "bound": 1e-7,
+   "largest": 0,
+   "sameBits": 1407,
+   "values": 1407,
+   "passed": true,
+   "skipped": false
+  },
+  {
+   "id": "check-e2-dd000005",
+   "against": "the kernel, ticks 0 to 200",
+   "bound": 1e-7,
+   "largest": 0,
+   "sameBits": 1407,
+   "values": 1407,
+   "passed": true,
+   "skipped": false
+  },
+  {
+   "id": "steps-e1a-b0p3-g0p6-fano-dd000001@dt",
+   "against": "reference B, ticks 0 to 200 at dt",
+   "bound": 1e-9,
+   "largest": 0,
+   "sameBits": 1407,
+   "values": 1407,
+   "passed": true,
+   "skipped": false
+  },
+  {
+   "id": "steps-e1a-b0p3-g0p6-fano-dd000001@dt/2",
+   "against": "reference B, ticks 0 to 200 at dt/2",
+   "bound": 1e-9,
+   "largest": 0,
+   "sameBits": 1407,
+   "values": 1407,
+   "passed": true,
+   "skipped": false
+  },
+  {
+   "id": "steps-e1a-b0p3-g0p6-fano-dd000001@dt/4",
+   "against": "reference B, ticks 0 to 200 at dt/4",
+   "bound": 1e-9,
+   "largest": 0,
+   "sameBits": 1407,
+   "values": 1407,
+   "passed": true,
+   "skipped": false
+  },
+  {
+   "id": "steps-e1a-b0p3-g0p6-fano-dd000002@dt",
+   "against": "reference B, ticks 0 to 200 at dt",
+   "bound": 1e-9,
+   "largest": 0,
+   "sameBits": 1407,
+   "values": 1407,
+   "passed": true,
+   "skipped": false
+  },
+  {
+   "id": "steps-e1a-b0p3-g0p6-fano-dd000002@dt/2",
+   "against": "reference B, ticks 0 to 200 at dt/2",
+   "bound": 1e-9,
+   "largest": 0,
+   "sameBits": 1407,
+   "values": 1407,
+   "passed": true,
+   "skipped": false
+  },
+  {
+   "id": "steps-e1a-b0p3-g0p6-fano-dd000002@dt/4",
+   "against": "reference B, ticks 0 to 200 at dt/4",
+   "bound": 1e-9,
+   "largest": 0,
+   "sameBits": 1407,
+   "values": 1407,
+   "passed": true,
+   "skipped": false
+  },
+  {
+   "id": "steps-e1a-b0p3-g0p6-fano-dd000003@dt",
+   "against": "reference B, ticks 0 to 200 at dt",
+   "bound": 1e-9,
+   "largest": 0,
+   "sameBits": 1407,
+   "values": 1407,
+   "passed": true,
+   "skipped": false
+  },
+  {
+   "id": "steps-e1a-b0p3-g0p6-fano-dd000003@dt/2",
+   "against": "reference B, ticks 0 to 200 at dt/2",
+   "bound": 1e-9,
+   "largest": 0,
+   "sameBits": 1407,
+   "values": 1407,
+   "passed": true,
+   "skipped": false
+  },
+  {
+   "id": "steps-e1a-b0p3-g0p6-fano-dd000003@dt/4",
+   "against": "reference B, ticks 0 to 200 at dt/4",
+   "bound": 1e-9,
+   "largest": 0,
+   "sameBits": 1407,
+   "values": 1407,
+   "passed": true,
+   "skipped": false
+  },
+  {
+   "id": "steps-e1a-b0p3-g0-pairwise-only-dd000001@dt",
+   "against": "reference B, ticks 0 to 200 at dt",
+   "bound": 1e-9,
+   "largest": 0,
+   "sameBits": 1407,
+   "values": 1407,
+   "passed": true,
+   "skipped": false
+  },
+  {
+   "id": "steps-e1a-b0p3-g0-pairwise-only-dd000001@dt/2",
+   "against": "reference B, ticks 0 to 200 at dt/2",
+   "bound": 1e-9,
+   "largest": 0,
+   "sameBits": 1407,
+   "values": 1407,
+   "passed": true,
+   "skipped": false
+  },
+  {
+   "id": "steps-e1a-b0p3-g0-pairwise-only-dd000001@dt/4",
+   "against": "reference B, ticks 0 to 200 at dt/4",
+   "bound": 1e-9,
+   "largest": 0,
+   "sameBits": 1407,
+   "values": 1407,
+   "passed": true,
+   "skipped": false
+  },
+  {
+   "id": "steps-e1a-b0-g0-uncoupled-dd000002@dt",
+   "against": "reference B, ticks 0 to 200 at dt",
+   "bound": 1e-9,
+   "largest": 0,
+   "sameBits": 1407,
+   "values": 1407,
+   "passed": true,
+   "skipped": false
+  },
+  {
+   "id": "steps-e1a-b0-g0-uncoupled-dd000002@dt/2",
+   "against": "reference B, ticks 0 to 200 at dt/2",
+   "bound": 1e-9,
+   "largest": 0,
+   "sameBits": 1407,
+   "values": 1407,
+   "passed": true,
+   "skipped": false
+  },
+  {
+   "id": "steps-e1a-b0-g0-uncoupled-dd000002@dt/4",
+   "against": "reference B, ticks 0 to 200 at dt/4",
+   "bound": 1e-9,
+   "largest": 0,
+   "sameBits": 1407,
+   "values": 1407,
+   "passed": true,
+   "skipped": false
+  },
+  {
+   "id": "steps-e2-k0p3-t0p6-dplus-fano-dd000001@dt",
+   "against": "reference B, ticks 0 to 100 at dt",
+   "bound": 1e-7,
+   "largest": 0,
+   "sameBits": 707,
+   "values": 707,
+   "passed": true,
+   "skipped": false
+  },
+  {
+   "id": "steps-e2-k0p3-t0p6-dplus-fano-dd000001@dt/2",
+   "against": "reference B, ticks 0 to 100 at dt/2",
+   "bound": 1e-7,
+   "largest": 0,
+   "sameBits": 707,
+   "values": 707,
+   "passed": true,
+   "skipped": false
+  },
+  {
+   "id": "steps-e2-k0p3-t0p6-dplus-fano-dd000001@dt/4",
+   "against": "reference B, ticks 0 to 100 at dt/4",
+   "bound": 1e-7,
+   "largest": 0,
+   "sameBits": 707,
+   "values": 707,
+   "passed": true,
+   "skipped": false
+  },
+  {
+   "id": "steps-e2-k0p3-t0p6-dminus-fano-dd000002@dt",
+   "against": "reference B, ticks 0 to 100 at dt",
+   "bound": 1e-7,
+   "largest": 0,
+   "sameBits": 707,
+   "values": 707,
+   "passed": true,
+   "skipped": false
+  },
+  {
+   "id": "steps-e2-k0p3-t0p6-dminus-fano-dd000002@dt/2",
+   "against": "reference B, ticks 0 to 100 at dt/2",
+   "bound": 1e-7,
+   "largest": 0,
+   "sameBits": 707,
+   "values": 707,
+   "passed": true,
+   "skipped": false
+  },
+  {
+   "id": "steps-e2-k0p3-t0p6-dminus-fano-dd000002@dt/4",
+   "against": "reference B, ticks 0 to 100 at dt/4",
+   "bound": 1e-7,
+   "largest": 0,
+   "sameBits": 707,
+   "values": 707,
+   "passed": true,
+   "skipped": false
+  },
+  {
+   "id": "steps-e2-k0p3-t0p6-d0-fano-dd000003@dt",
+   "against": "reference B, ticks 0 to 100 at dt",
+   "bound": 1e-7,
+   "largest": 0,
+   "sameBits": 707,
+   "values": 707,
+   "passed": true,
+   "skipped": false
+  },
+  {
+   "id": "steps-e2-k0p3-t0p6-d0-fano-dd000003@dt/2",
+   "against": "reference B, ticks 0 to 100 at dt/2",
+   "bound": 1e-7,
+   "largest": 0,
+   "sameBits": 707,
+   "values": 707,
+   "passed": true,
+   "skipped": false
+  },
+  {
+   "id": "steps-e2-k0p3-t0p6-d0-fano-dd000003@dt/4",
+   "against": "reference B, ticks 0 to 100 at dt/4",
+   "bound": 1e-7,
+   "largest": 0,
+   "sameBits": 707,
+   "values": 707,
+   "passed": true,
+   "skipped": false
+  },
+  {
+   "id": "steps-e2-k0p3-t0-d0-pairwise-only-dd000001@dt",
+   "against": "reference B, ticks 0 to 100 at dt",
+   "bound": 1e-7,
+   "largest": 0,
+   "sameBits": 707,
+   "values": 707,
+   "passed": true,
+   "skipped": false
+  },
+  {
+   "id": "steps-e2-k0p3-t0-d0-pairwise-only-dd000001@dt/2",
+   "against": "reference B, ticks 0 to 100 at dt/2",
+   "bound": 1e-7,
+   "largest": 0,
+   "sameBits": 707,
+   "values": 707,
+   "passed": true,
+   "skipped": false
+  },
+  {
+   "id": "steps-e2-k0p3-t0-d0-pairwise-only-dd000001@dt/4",
+   "against": "reference B, ticks 0 to 100 at dt/4",
+   "bound": 1e-7,
+   "largest": 0,
+   "sameBits": 707,
+   "values": 707,
+   "passed": true,
+   "skipped": false
+  },
+  {
+   "id": "steps-e2-k0-t0-d0-uncoupled-dd000002@dt",
+   "against": "reference B, ticks 0 to 100 at dt",
+   "bound": 1e-7,
+   "largest": 0,
+   "sameBits": 707,
+   "values": 707,
+   "passed": true,
+   "skipped": false
+  },
+  {
+   "id": "steps-e2-k0-t0-d0-uncoupled-dd000002@dt/2",
+   "against": "reference B, ticks 0 to 100 at dt/2",
+   "bound": 1e-7,
+   "largest": 0,
+   "sameBits": 707,
+   "values": 707,
+   "passed": true,
+   "skipped": false
+  },
+  {
+   "id": "steps-e2-k0-t0-d0-uncoupled-dd000002@dt/4",
+   "against": "reference B, ticks 0 to 100 at dt/4",
+   "bound": 1e-7,
+   "largest": 0,
+   "sameBits": 707,
+   "values": 707,
+   "passed": true,
+   "skipped": false
+  },
+  {
+   "id": "stepcheck-e1a-b0p1-g0p6-fano-dd000001",
+   "against": "the step-size check of the kernel, whole length",
+   "bound": 0,
+   "half": 1.1163046043094482e-9,
+   "quarter": 6.892975079608732e-11,
+   "checkHalf": 1.1163046043094482e-9,
+   "checkQuarter": 6.892975079608732e-11,
+   "passed": true,
+   "skipped": false
+  },
+  {
+   "id": "stepcheck-e1a-b0p1-g0p6-shuffled-cc00000b-dd000001",
+   "against": "the step-size check of the kernel, whole length",
+   "bound": 0,
+   "half": 9.433798187075126e-10,
+   "quarter": 5.817435422272865e-11,
+   "checkHalf": 9.433798187075126e-10,
+   "checkQuarter": 5.817435422272865e-11,
+   "passed": true,
+   "skipped": false
+  },
+  {
+   "id": "stepcheck-e1a-b0p1-g0p6-shuffled-cc00000f-dd000002",
+   "against": "the step-size check of the kernel, whole length",
+   "bound": 0,
+   "half": 1.5271812703332444e-9,
+   "quarter": 9.418421598184068e-11,
+   "checkHalf": 1.5271812703332444e-9,
+   "checkQuarter": 9.418421598184068e-11,
+   "passed": true,
+   "skipped": false
+  },
+  {
+   "id": "stepcheck-e1a-b0p1-g0p6-fano-dd000003",
+   "against": "the step-size check of the kernel, whole length",
+   "bound": 0,
+   "half": 1.7948804664769114e-9,
+   "quarter": 1.1081180417704672e-10,
+   "checkHalf": 1.7948804664769114e-9,
+   "checkQuarter": 1.1081180417704672e-10,
+   "passed": true,
+   "skipped": false
+  },
+  {
+   "id": "stepcheck-e2-k0p1-t0p6-dplus-fano-dd000001",
+   "against": "the step-size check of the kernel, whole length",
+   "bound": 0,
+   "half": 0.000010275634513612353,
+   "quarter": 6.555877972991286e-7,
+   "checkHalf": 0.000010275634513612353,
+   "checkQuarter": 6.555877972991286e-7,
+   "passed": true,
+   "skipped": false
+  },
+  {
+   "id": "stepcheck-e2-k0p1-t0p6-dminus-shuffled-cc00000d-dd000001",
+   "against": "the step-size check of the kernel, whole length",
+   "bound": 0,
+   "half": 2.971260595341363e-7,
+   "quarter": 1.8586748140592135e-8,
+   "checkHalf": 2.971260595341363e-7,
+   "checkQuarter": 1.8586748140592135e-8,
+   "passed": true,
+   "skipped": false
+  },
+  {
+   "id": "stepcheck-e2-k0p1-t0p6-d0-shuffled-cc00000a-dd000002",
+   "against": "the step-size check of the kernel, whole length",
+   "bound": 0,
+   "half": 7.292313277673657e-7,
+   "quarter": 4.587569346625742e-8,
+   "checkHalf": 7.292313277673657e-7,
+   "checkQuarter": 4.587569346625742e-8,
+   "passed": true,
+   "skipped": false
+  },
+  {
+   "id": "stepcheck-e2-k0p1-t0p6-dminus-fano-dd000003",
+   "against": "the step-size check of the kernel, whole length",
+   "bound": 0,
+   "half": 9.192894001586183e-7,
+   "quarter": 5.661586932603768e-8,
+   "checkHalf": 9.192894001586183e-7,
+   "checkQuarter": 5.661586932603768e-8,
+   "passed": true,
+   "skipped": false
+  }
+ ]
+}

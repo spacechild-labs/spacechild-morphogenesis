@@ -5,10 +5,11 @@
 // seeds (E_SEED_NOT_RELEASED) and its 20 held-out seeds (E_HELD_OUT_SEED) for both laws from the line that
 // lists this entry in ./index.js, until a grant of this protocol is in ./grants.js. No grant exists.
 //
-// THE TEXT IS NOT YET FROZEN. The digest below is the digest of the text as it stood at its last correction
-// (its section 17); it follows every correction until the commit in which the status line of the text says
-// FROZEN. A text that says NOT YET FROZEN is not yet the protocol, and no grant may carry its digest.
-// tests/protocols-registry.test.mjs fails when the file and this constant differ.
+// THE TEXT IS FROZEN. The digest below is the digest of the text as it stands in the commit of the freeze, the
+// commit in which its status line begins "Status: FROZEN." and its section 17 is closed. It followed every
+// correction of the text until then. From that commit on the text is never edited and this constant never
+// changes; a correction is a new version with new seeds. tests/protocols-registry.test.mjs fails when the file
+// and this constant differ.
 //
 // WHAT THIS FILE HOLDS OF ITS OWN. Its seed lists and its `planned` function are its own: it imports no seed
 // list of ../laws/protocol.js (the lists of versions 0.1 and 0.2, behind the wall) and nothing of ./release.js.
@@ -31,7 +32,7 @@ const family = (prefix, first, count) => Object.freeze(Array.from({ length: coun
 
 export const E1_E2_V03_ID = 'e1-e2-v0.3';
 export const E1_E2_V03_FILE = 'experiments/protocols/e1-e2-v0.3.md';
-export const E1_E2_V03_DIGEST = 'sha256:2e4fbf8527aa853a245baa9578be0ec30b58bd1d9a58e0f2e993cd83af128c2e';
+export const E1_E2_V03_DIGEST = 'sha256:f572883c850b71dcaa7745b1e160f18f26090224cf746207fde0f216961cd6e1';
 
 const QUARTER_PI = 0.7853981633974483;
 

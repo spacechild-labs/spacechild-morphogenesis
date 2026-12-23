@@ -6,6 +6,7 @@
 //   round: string|null,            'round one', 'round two', or null for a protocol without rounds
 //   hasPlan: boolean,              false when the protocol has no grid and no seed list (E0)
 //   laws: {id, version}[],
+//   reserves?: {id}[],             only for a protocol that covers no law: the laws for which the door refuses its seeds
 //   seeds: {train: string[], heldOut: string[], control: string[], spent: string[]},
 //   planned(manifest, emptyInputDigest) -> {planned: boolean, reason: string, split: string|null},
 //   blocks(release?) -> Block[]    the plan as data (./blocks.js)
@@ -24,9 +25,12 @@
 import { E0_V01 } from './e0-v0.1.js';
 import { E1_E2_V01, E1_E2_V02 } from './e1-e2.js';
 import { COMPOSE_V01 } from './compose-v0.1.js';
+import { E3_GROWTH_V01 } from './e3-growth-v0.1.js';
+import { KUTE_UTILITY_V01 } from './kute-utility-v0.1.js';
+import { CALIBRATION_V01 } from './calibration-v0.1.js';
 
 /** Every protocol this checkout can name. Protocols of one law are in order, oldest first. */
-export const PROTOCOLS = Object.freeze([E0_V01, E1_E2_V01, E1_E2_V02, COMPOSE_V01]);
+export const PROTOCOLS = Object.freeze([E0_V01, E1_E2_V01, E1_E2_V02, COMPOSE_V01, E3_GROWTH_V01, KUTE_UTILITY_V01, CALIBRATION_V01]);
 
 export const STANDINGS = Object.freeze(['calibration', 'dry-run', 'pre-registered']);
 
@@ -156,7 +160,10 @@ export function protocolSentence(status) {
   if (status.state === 'unknown-digest') {
     return 'protocol unknown: the digest the manifest carries cannot be checked (' + status.reason + ')';
   }
-  const standing = STANDING_WORDS[status.standing] || String(status.standing);
+  // A calibration with a plan (calibration-v0.1) measures a decision rule with statistics; E0's exact checks are the other kind.
+  const standing = status.standing === 'calibration' && status.hasPlan
+    ? 'calibration of a decision rule: no claim about any law'
+    : STANDING_WORDS[status.standing] || String(status.standing);
   const named = 'protocol ' + status.protocolId + (status.round ? ' (' + status.round + ')' : '');
   if (status.standing === 'dry-run') {
     return (status.planned ? 'a planned run of ' + named + ' (' + status.reason + ')' : 'uses the measure definitions of ' + named + ', not a planned run (' + status.reason + ')') + ': ' + standing;

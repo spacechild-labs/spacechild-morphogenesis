@@ -6,3 +6,8 @@ runs/
 corpus/
 __pycache__/
 *.pyc
+
+# Signing keys never enter the repository (docs/SIGNING.md). A key is kept outside it; these lines are a second guard.
+*.pem
+*.key
+*.private

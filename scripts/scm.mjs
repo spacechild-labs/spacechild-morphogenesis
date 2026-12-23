@@ -82,11 +82,15 @@ function protocolNote(manifest) {
   // A protocol without a run plan (E0): the digest names the text and there is nothing more to say.
   if (!st.hasPlan) return d + ' (' + st.protocolId + ')';
   // E1 and E2: two versions are known. 0.1 is round one, a dry run, kept so that old manifests replay.
+  // (dryRun is only ever true for a protocol with a round, so st.round is a string in the `dry` line.)
   const dryRun = st.standing === 'dry-run';
   // Round two: "planned" means on the plan. This tool cannot see whether the commit of P-b exists.
-  const caution = !dryRun && st.planned ? '\n  WARNING: this only says the manifest is on the plan. A round-two run made before the protocol digest is in a pushed commit, or not by the committed tools, is VOID, counts as no evidence and spends its seed (protocol 0.2, P-b and P-g).' : '';
+  // A protocol without rounds (E3, the calibration) gets the same caution in its own words.
+  const caution = dryRun || !st.planned ? ''
+    : st.round ? '\n  WARNING: this only says the manifest is on the plan. A round-two run made before the protocol digest is in a pushed commit, or not by the committed tools, is VOID, counts as no evidence and spends its seed (protocol 0.2, P-b and P-g).'
+      : '\n  WARNING: this only says the manifest is on the plan. A run of ' + st.protocolId + ' made before its freeze record is in a pushed commit, or not by the committed tools, counts as no evidence and spends its seed.';
   const dry = dryRun ? '\n  ' + st.protocolId + ' is ' + st.round + ': a DRY RUN, excluded from evidence. Nothing made under it counts for or against anything.' : '';
-  return d + ' (' + st.protocolId + ', ' + st.round + ')\n  ' + (st.planned
+  return d + ' (' + st.protocolId + (st.round ? ', ' + st.round : '') + ')\n  ' + (st.planned
     ? 'this is a planned run of the protocol: ' + st.reason
     : 'NOTE: not a planned run of the protocol (' + st.reason + '). It uses the protocol\'s measure definitions only.') + dry + caution;
 }

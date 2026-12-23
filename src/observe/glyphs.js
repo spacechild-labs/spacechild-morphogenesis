@@ -14,7 +14,7 @@
 //     legend()              -> [{text}]                        how to read the plate without colour
 //     describe(values)      -> string                          the state in plain words
 //     plate: {                                                 the studio's live picture, as data
-//       site(v, r)          -> {cls, mark, ring, body, needle, zero, text}
+//       site(v, r, site)    -> {cls, mark, ring, body, needle, zero, text}   site = the entry of layout.sites, for a glyph that reads more than the value
 //       line(values, edge)  -> string                          a class for a line, or ''
 //       lineNote(values, edge, k, descriptors) -> string       a short note under a line name, or ''
 //       marksChange         boolean                            ring a site whose value just changed

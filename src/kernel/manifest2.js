@@ -14,7 +14,9 @@
 // under ./protocols/release.js; that is untouched. This door adds the same refusal for EVERY OTHER registered
 // protocol, for every law it covers: a held-out seed (E_HELD_OUT_SEED) and an unused training seed
 // (E_SEED_NOT_RELEASED) are refused, before a model is built, until the grant of that protocol and split is
-// in ./protocols/grants.js. That list is empty.
+// in ./protocols/grants.js. That list is empty. A protocol that covers no law but whose corpus is made of runs
+// of laws (kute-utility-v0.1) names those laws under `reserves`; the door reads that list for this refusal
+// and for nothing else, so no manifest is "under" such a protocol.
 //
 // doorWith is for tests: the same door over the shipped lists PLUS laws, protocols and grants given by the
 // caller. It can only add. A given law cannot take the id of a shipped one, a given protocol cannot take the
@@ -113,7 +115,7 @@ function build(laws, protocols, grants) {
   /** Throw for a seed that a protocol other than e1-e2 reserves for this law and has not released. */
   function refuseReserved(lawId, seed) {
     for (const p of protocols) {
-      if (WALL_PROTOCOL_IDS.indexOf(p.id) >= 0 || !p.laws.some((l) => l.id === lawId)) continue;
+      if (WALL_PROTOCOL_IDS.indexOf(p.id) >= 0 || !(p.reserves || p.laws).some((l) => l.id === lawId)) continue;
       const r = status.released[p.id] || { train: false, heldOut: false };
       if (p.seeds.heldOut.indexOf(seed) >= 0 && !r.heldOut) {
         throw new ScmError(ERR.HELD_OUT_SEED, 'seed ' + seed + ' is a held-out seed of protocol ' + p.id + '; it is reserved and is not run');

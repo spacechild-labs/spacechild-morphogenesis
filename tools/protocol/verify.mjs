@@ -2,6 +2,9 @@
 // this file is in. It reads; it never writes, commits, fetches or pushes.
 //
 //   node tools/protocol/verify.mjs <protocol id>          exit 0 passed, 2 refused (the name of the refusal is printed)
+//   node tools/protocol/verify.mjs <protocol id> --require-signature      as above, and the freeze record must carry a
+//                             signature of a trusted key (<record>.sig; docs/SIGNING.md). Without the flag the record
+//                             is reported as "unsigned" or "signed by <handle>"; the checks below do not change.
 //
 // THE CHECKS, in order. The first one that fails is the answer; its name is printed.
 //    1. not-registered        the id is a protocol of src/kernel/protocols/index.js
@@ -401,10 +404,17 @@ export async function runMain(main) {
 export const isMain = (metaUrl) => Boolean(process.argv[1]) && metaUrl === pathToFileURL(resolve(process.argv[1])).href;
 
 if (isMain(import.meta.url)) {
-  runMain((argv) => {
-    if (argv.length !== 1) { console.error('usage: node tools/protocol/verify.mjs <protocol id>'); return 3; }
-    const v = check(argv[0]);
-    console.log('verified: ' + v.protocol + '\n  freeze commit   ' + v.freezeCommit + '\n  freeze digest   ' + v.freezeDigest + '\n  protocol digest ' + v.protocolDigest + '\n  pinned files    ' + v.record.pins.length + '\n  on              ' + v.upstream);
+  runMain(async (argv) => {
+    const strict = argv.indexOf('--require-signature') >= 0;
+    const ids = argv.filter((x) => x !== '--require-signature');
+    if (ids.length !== 1) { console.error('usage: node tools/protocol/verify.mjs <protocol id> [--require-signature]'); return 3; }
+    const v = check(ids[0]);
+    // The signature of the freeze record (<record>.sig) is asked of tools/sign, by a computed path on purpose:
+    // the signing tools are no part of a freeze, and a checkout without them still verifies.
+    const signTool = new URL('../sign/verify.mjs', import.meta.url);
+    const signed = existsSync(fileURLToPath(signTool)) ? (await import(signTool.href)).signatureOf(ROOT, freezePath(ids[0]), { requireSignature: strict }).line
+      : strict ? refuse('no-sign-tool', '--require-signature was given and tools/sign is not in this checkout') : 'not checked (tools/sign is not in this checkout)';
+    console.log('verified: ' + v.protocol + '\n  freeze commit   ' + v.freezeCommit + '\n  freeze digest   ' + v.freezeDigest + '\n  protocol digest ' + v.protocolDigest + '\n  pinned files    ' + v.record.pins.length + '\n  on              ' + v.upstream + '\n  signature       ' + signed);
     return 0;
   });
 }

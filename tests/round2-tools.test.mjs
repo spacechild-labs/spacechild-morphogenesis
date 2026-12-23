@@ -2,24 +2,27 @@
 //
 // Here:
 //   - the plan against the protocol text and against the lists of src/kernel/laws/protocol.js;
-//   - the pinned list of the runner against the imports of the three tools, followed from their source;
+//   - the pinned list of the runner against the imports of the three tools, followed from their source: the 22
+//     kernel files and the files of tools/round2/, and not the shared catalog, protocol index or codes file;
 //   - that all three tools refuse the train and the held-out split today (no grant), and refuse a reduced grid there;
 //   - the runner's own seed refusals and its git checks (with stand-in git functions and grants made up in memory);
 //   - one whole pass on development seeds dd000001..dd000003, on the reduced grid, written to a folder under the
-//     system temp folder, then analysed; and what the analysis refuses;
+//     system temp folder, then analysed; what the analysis refuses; the same lines through the experiment
+//     runner and the one door (the path the tools took before they had their own lookup); and --verify-only;
 //   - the decision rule of sections 10 to 12 on MADE-UP rows (labels syn01..syn20, numbers written by hand, no run).
 // NOT here: any run, step or preparation on a round-two training seed or a held-out seed; a pass with a real
-// grant; the git checks against a real repository. The made-up rows show what the rule does with given
-// numbers. They show nothing about the laws.
+// grant. The git checks against a throwaway repository, the scratch copy with a changed catalog and the
+// cross-checks of the dt/2 and dt/4 loops are in tests/round2-harden.test.mjs. The made-up rows show what the
+// rule does with given numbers. They show nothing about the laws.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { spawn, spawnSync } from 'node:child_process';
-import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { dirname, join, posix, resolve } from 'node:path';
+import { dirname, join, posix, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { digestFileText, canonicalJson } from '../src/kernel/digest.js';
+import { digestFileText, canonicalJson, toJsonl } from '../src/kernel/digest.js';
 import { runExperiment } from '../src/kernel/experiment.js';
 import { resolveTopology } from '../src/kernel/topology.js';
 import {
@@ -29,14 +32,19 @@ import {
   PROTOCOL, LAWS, TRAIN_SEEDS, HELD_OUT_SEEDS, DEV_SEEDS, CONTROL_SEEDS, CONTROL_NAMES, E1_GRID, E1_BITS_GRID, E2_GRID, STEPPER_TICKS, BOOTSTRAP, LEVELS,
   MIN_SEEDS_PER_CELL, MIN_E1_PRIMARY_CELLS, MAX_BAD_FRACTION, QUARTER_PI, unitSpecs, manifestOf, bitsOf, releaseFor,
 } from '../tools/round2/plan.mjs';
-import { KERNEL_PINNED, TOOL_PINNED, PINNED, RELEASE_FILE, STEPS, refuseSeed, stepRun, countingFloor, experimentOf, gitChecks, records } from '../tools/round2/run.mjs';
-import { LIMIT, analyzeResults, stepAgreement, confirmation, checkLines, checkRecords, reportOf, matchedControls } from '../tools/round2/analyze.mjs';
+import { KERNEL_PINNED, TOOL_PINNED, PINNED, RELEASE_FILE, LINE_SCHEMA, STEPS, refuseSeed, stepRun, countingFloor, experimentOf, passLines, recompute, sampleOf, gitChecks, records } from '../tools/round2/run.mjs';
+import { ANALYSIS_SCHEMA, LIMIT, analyzeResults, stepAgreement, confirmation, checkLines, checkRecords, sealedTraining, reportOf, matchedControls } from '../tools/round2/analyze.mjs';
+import { validate, manifestFor } from '../tools/round2/laws.mjs';
+import * as ownStats from '../tools/round2/stats.mjs';
+import * as labStats from '../tools/lab/stats.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const TEXT = readFileSync(join(ROOT, 'experiments', 'protocols', 'e1-e2-v0.2.md'), 'utf8').replace(/\r\n/g, '\n');
 const TOOLS = ['tools/round2/plan.mjs', 'tools/round2/run.mjs', 'tools/round2/analyze.mjs'];
 const PHRASE = 'against these eight controls, not proof the seven lines are special';
 
+/** A path as the analysis names a sealed file: from the repository, with "/". */
+const resolveRelative = (file) => relative(ROOT, file).replace(/\\/g, '/');
 function refusalOf(fn) {
   try { fn(); } catch (err) { return err.refusal || err.code || 'other: ' + String(err); }
   return 'no-refusal';
@@ -164,6 +172,14 @@ test('pinned list: every file the three tools reach by import is in the digests 
   const reached = closure.filter((f) => f !== RELEASE_FILE);
   for (const f of reached) assert.ok(PINNED.includes(f), f + ' is reached by import and is not pinned');
   assert.deepEqual(TOOL_PINNED, reached.filter((f) => !KERNEL_PINNED.includes(f)), 'TOOL_PINNED is exactly what is reached outside the kernel list');
+  // The tools reach the 22 kernel files and their own folder, and nothing else: no shared list that a new law or protocol changes.
+  assert.ok(TOOL_PINNED.every((f) => f.startsWith('tools/round2/')), 'outside the kernel list only the files of tools/round2/ are pinned');
+  assert.deepEqual(TOOL_PINNED, readdirSync(join(ROOT, 'tools', 'round2')).sort().map((n) => 'tools/round2/' + n), 'and every file of that folder is');
+  assert.equal(PINNED.length, 28);
+  for (const shared of ['src/kernel/lawkit/catalog.js', 'src/kernel/protocols/index.js', 'src/kernel/codes.js', 'src/kernel/manifest2.js', 'src/kernel/experiment.js', 'src/kernel/protocols/grants.js']) {
+    assert.ok(!closure.includes(shared), shared + ' is not reached by the round-two tools');
+  }
+  assert.ok(!closure.some((f) => f.startsWith('tools/lab/') || f.startsWith('tools/protocol/') || f.startsWith('src/kernel/lawkit/') || f.startsWith('src/play/')));
   assert.ok(!PINNED.includes(RELEASE_FILE), 'the release file is recorded under its own name, not pinned');
   assert.equal(new Set(PINNED).size, PINNED.length);
   for (const t of TOOLS) assert.ok(TOOL_PINNED.includes(t));
@@ -248,7 +264,10 @@ test('runner: the git checks of section 14, with stand-in git functions and gran
   const train = { protocol: PROTOCOL.id, protocolDigest: PROTOCOL.digest, split: 'train', protocolCommit: OLD };
   const sealedText = 'sealed training data\n';
   const held = { protocol: PROTOCOL.id, protocolDigest: PROTOCOL.digest, split: 'held-out', trainingCommit: OLD, laws: [LAWS.e1], sealed: [{ file: 'data/train.jsonl', digest: digestFileText(sealedText) }] };
-  const git = (over) => Object.assign({ head: () => HEAD, dirtyFiles: () => [], isAncestor: (a, b) => a === OLD && b === HEAD, gitBlob: (c, f) => (c === OLD && f === 'data/train.jsonl' ? sealedText : null) }, over);
+  const UP = 'origin/main';
+  let asked = null;
+  const git = (over) => Object.assign({ head: () => HEAD, dirtyFiles: () => [], isAncestor: (a, b) => a === OLD && (b === HEAD || b === UP), gitBlob: (c, f) => (c === OLD && f === 'data/train.jsonl' ? sealedText : null),
+    upstream: () => UP, unpushed: (up, files) => { asked = { up, files }; return []; } }, over);
   assert.equal(gitChecks('train', train, git()), HEAD);
   assert.equal(gitChecks('held-out', held, git()), HEAD);
   assert.equal(refusalOf(() => gitChecks('train', train, git({ head: () => null }))), 'no-git');
@@ -257,6 +276,16 @@ test('runner: the git checks of section 14, with stand-in git functions and gran
   assert.equal(refusalOf(() => gitChecks('held-out', held, git({ isAncestor: () => false }))), 'grant-not-ancestor');
   assert.equal(refusalOf(() => gitChecks('held-out', held, git({ gitBlob: () => 'another text\n' }))), 'sealed-changed');
   assert.equal(refusalOf(() => gitChecks('held-out', held, git({ gitBlob: () => null }))), 'sealed-changed');
+  // pushed (P-b, P-c): refused when it cannot be shown
+  assert.deepEqual(asked, { up: UP, files: PINNED.concat(['experiments/protocols/e1-e2-v0.2.md']) }, 'every pinned file and the protocol text are asked for');
+  for (const split of ['train', 'held-out']) {
+    const grant = split === 'train' ? train : held;
+    assert.equal(refusalOf(() => gitChecks(split, grant, git({ upstream: () => null }))), 'no-upstream', 'no remote branch: fail closed');
+    assert.equal(refusalOf(() => gitChecks(split, grant, git({ isAncestor: (a, b) => a === OLD && b === HEAD }))), 'not-pushed', 'the commit the grant names is not on the remote branch');
+    assert.equal(refusalOf(() => gitChecks(split, grant, git({ unpushed: () => ['tools/round2/run.mjs'] }))), 'not-pushed', 'a pinned file changed in a commit that is not pushed');
+    assert.equal(refusalOf(() => gitChecks(split, grant, git({ unpushed: () => null }))), 'not-pushed', 'git cannot say: fail closed');
+  }
+  assert.equal(refusalOf(() => gitChecks('held-out', held, git({ upstream: () => null, gitBlob: () => null }))), 'no-upstream', 'the push is asked before the sealed files');
 });
 
 test('analysis: the records of the lines are held to the committed files (section 12, P3), with stand-in git functions', () => {
@@ -329,6 +358,53 @@ test('end to end on development seeds, reduced grid: run in parts and shards, an
     const stored = lines.find((l) => l.unit === spec.id);
     assert.equal(canonicalJson(one.result), canonicalJson(stored.result));
     assert.equal(canonicalJson(one.provenance), canonicalJson(stored.provenance));
+    assert.equal(stored.schema, LINE_SCHEMA);
+    // The runner's own loop (the wall's files only) gives the same line, and so does a part B group.
+    const groupSpec = plan.find((s) => s.part === 'e1b' && s.condition === 'shuffled-cc000005' && s.seed === 'dd000003');
+    const own = passLines('dev', [spec, groupSpec], records('dev', { reduced: true }));
+    assert.equal(toJsonl([Object.assign({}, own[0], { seq: stored.seq })]) === toJsonl([stored]), true, 'the runner\'s own loop writes the bytes a shard wrote (seq counts inside a call)');
+    assert.equal(canonicalJson(own[0]) === canonicalJson(one), true, 'the one door with the experiment runner, and the runner\'s own loop, write the same line');
+    const viaDoor = runExperiment(experimentOf('dev', [groupSpec]), 'dev', null, { provenance: records('dev', { reduced: true }) }).lines[0];
+    assert.equal(canonicalJson(Object.assign({}, own[1], { seq: 0 })), canonicalJson(viaDoor));
+    assert.equal(canonicalJson(own[1].result), canonicalJson(lines.find((l) => l.unit === groupSpec.id).result));
+
+    // --verify-only: stored units made again, bytes compared, nothing written
+    const pick = [spec.id, groupSpec.id, plan.find((s) => s.part === 'e1a' && s.condition === 'fano' && s.gamma > 0).id];
+    const some = lines.filter((l) => pick.includes(l.unit));
+    const vo = { split: 'dev', reduced: true, laws: ['e1', 'e2'] };
+    assert.deepEqual(recompute(some, vo), { stored: 3, recomputed: 3, different: [] });
+    assert.deepEqual(recompute(lines, Object.assign({ sample: 2, sampleSeed: '0000abcd' }, vo)).recomputed, 2, 'a seeded sample of the stored units');
+    const edited = JSON.parse(JSON.stringify(some));
+    edited.find((l) => l.unit === spec.id).result.steps['dt/4'].metrics.meanOrderR += 1e-12;
+    assert.deepEqual(recompute(edited, vo), { stored: 3, recomputed: 3, different: [spec.id] }, 'one changed number in a stored line is found');
+    const otherCode = JSON.parse(JSON.stringify(some));
+    otherCode[0].provenance.pinned['src/kernel/laws/e2.js'] = 'sha256:' + '0'.repeat(64);
+    assert.equal(refusalOf(() => recompute(otherCode, vo)), 'pinned-differ', 'lines made by other bytes of a pinned file are not recomputed here');
+    assert.equal(refusalOf(() => recompute(some, { split: 'dev', laws: ['e1', 'e2'] })), 'grid-differs');
+    assert.equal(refusalOf(() => recompute(some, { split: 'train', laws: ['e1', 'e2'] })), 'wrong-split');
+    assert.equal(refusalOf(() => recompute([], vo)), 'no-data');
+    assert.equal(refusalOf(() => recompute(some.concat([some[0]]), vo)), 'duplicate-line');
+    const part = join(scratch, 'part');
+    mkdirSync(part);
+    writeFileSync(join(part, 'some.jsonl'), toJsonl(some), 'utf8');
+    const before = readdirSync(scratch).sort();
+    const same = tool('tools/round2/run.mjs', ['--split', 'dev', '--reduced', '--verify-only', '--data', part]);
+    assert.equal(same.code, 0, same.err);
+    assert.match(same.out, /^identical: 3 of 3 stored unit\(s\) of e1-e2-v0\.2 dev \(REDUCED GRID\) made again\nNothing was written\. A recomputation is not a new result\.\n$/);
+    writeFileSync(join(part, 'some.jsonl'), toJsonl(edited), 'utf8');
+    const differs = tool('tools/round2/run.mjs', ['--split', 'dev', '--reduced', '--verify-only', '--data', part, '--part', 'e2']);
+    assert.equal(differs.code, 1);
+    assert.match(differs.out, /^DIFFERENT: 1 of 1 stored unit\(s\)/);
+    assert.deepEqual([readdirSync(scratch).sort(), readdirSync(part)], [before, ['some.jsonl']], 'verify-only writes nothing');
+    for (const bad of [['--out', part], ['--data', part, '--shard', '0/2'], ['--data', part, '--sample', '0'], ['--data', part, '--sample-seed', 'xyz']]) {
+      assert.equal(tool('tools/round2/run.mjs', ['--split', 'dev', '--reduced', '--verify-only', ...bad]).code, 3, bad.join(' '));
+    }
+    for (const split of ['train', 'held-out']) {
+      const refused = tool('tools/round2/run.mjs', ['--split', split, '--verify-only', '--data', part]);
+      assert.equal(refused.code, 2);
+      assert.match(refused.err, /^refused: no-(train|held-out)-grant:/, 'verify-only runs under the grant of its split, like a pass');
+    }
+
     const e1 = lines.find((l) => l.result.part === 'e1a' && l.result.condition === 'fano').result;
     assert.ok(e1.stepper.pass === true && e1.pathDifference.half >= 0 && e1.floor.minimisers >= 1 && /^[pm]{7}$/.test(e1.start));
     const group = lines.find((l) => l.result.part === 'e1b' && l.result.condition === 'fano').result;
@@ -386,6 +462,85 @@ test('end to end on development seeds, reduced grid: run in parts and shards, an
     // a train or held-out line must name its commit and a clean tree (checked here on lines relabelled in memory, against the plan check that follows)
     const relabel = copy().map((l) => { l.split = 'train'; l.provenance.split = 'train'; l.provenance.reduced = false; return l; });
     assert.equal(refusalOf(() => checkLines(relabel, { split: 'train', laws: ['e1', 'e2'] })), 'line-without-records');
+  } finally {
+    rmSync(scratch, { recursive: true, force: true });
+  }
+});
+
+test('verify-only: the sample is seeded, without repeats, in the order given', () => {
+  const ids = Array.from({ length: 50 }, (_, k) => 'u' + k);
+  const a = sampleOf(ids, 7, 'b0075eed');
+  assert.deepEqual(a, sampleOf(ids, 7, 'b0075eed'));
+  assert.deepEqual([a.length, new Set(a).size], [7, 7]);
+  assert.deepEqual(a, ids.filter((x) => a.includes(x)), 'in the order given');
+  assert.notDeepEqual(a, sampleOf(ids, 7, '00000001'), 'another seed, another sample');
+  assert.deepEqual(sampleOf(ids, 50, 'b0075eed'), ids);
+  assert.deepEqual(sampleOf(ids, 99, 'b0075eed'), ids);
+});
+
+test('the round-two lookup runs E1 and E2 under this protocol and nothing else', () => {
+  const spec = unitSpecs('dev', { reduced: true })[0];
+  const m = manifestOf(spec);
+  assert.equal(validate(m).manifest.lawId, LAWS.e1);
+  assert.equal(refusalOf(() => validate(Object.assign({}, m, { lawId: 'scm.e0.exact' }))), 'law-not-of-round-two');
+  assert.equal(refusalOf(() => manifestFor({ lawId: 'scm.e3.anything', seed: 'dd000001', protocolDigest: PROTOCOL.digest })), 'law-not-of-round-two');
+  assert.equal(refusalOf(() => validate(Object.assign({}, m, { protocolDigest: null }))), 'protocol-digest');
+  // the wall's own refusals still come first for a reserved seed (no grant exists today)
+  assert.equal(refusalOf(() => manifestFor({ lawId: LAWS.e1, seed: 'bb000001', dt: 0.01, maxTicks: 10, parameters: spec.parameters, protocolDigest: PROTOCOL.digest })), 'E_HELD_OUT_SEED');
+  assert.equal(refusalOf(() => manifestFor({ lawId: LAWS.e1, seed: 'a2000001', dt: 0.01, maxTicks: 10, parameters: spec.parameters, protocolDigest: PROTOCOL.digest })), 'E_SEED_NOT_RELEASED');
+  // A seed that is not of round two is refused by this file before the wall is asked: the wall does not know
+  // the seeds other protocols reserve (ca...... of the calibration, c8...... of the KUTE corpus).
+  for (const seed of ['ca000001', 'ca000064', 'c81e0001', 'dd000004', '00000000']) {
+    assert.equal(refusalOf(() => manifestFor({ lawId: LAWS.e1, seed, dt: 0.01, maxTicks: 10, parameters: spec.parameters, protocolDigest: PROTOCOL.digest })), 'seed-not-of-round-two', seed);
+    assert.equal(refusalOf(() => validate(Object.assign({}, m, { seed }))), 'seed-not-of-round-two', seed);
+  }
+});
+
+test('the round-two copy of the statistics gives the floats of the lab library', () => {
+  const rows = [];
+  const seeds = Array.from({ length: 20 }, (_, k) => 's' + k);
+  for (const cell of ['c1', 'c2', 'c3']) for (const [c, condition] of ['fano', 'k1', 'k2'].entries()) for (const [k, seed] of seeds.entries()) {
+    rows.push({ cell, condition, seed, v: Math.sin(1 + 7 * k + 3 * c + cell.length * k * c) + (c === 0 ? 0.3 : 0), ok: !(cell === 'c2' && k < 7 && c === 1) });
+  }
+  const spec = { name: 'made-up', seeds, treatment: 'fano', controls: ['k1', 'k2'], usable: (r) => r.ok, value: (r) => r.v, minSeeds: 15, bootstrap: BOOTSTRAP, level: 1 - 0.05 / 6 };
+  const a = ownStats.pairedDifference(rows, spec);
+  assert.deepEqual(a, labStats.pairedDifference(rows, spec));
+  assert.deepEqual([a.cellsUsed, a.cells, a.ci.n], [2, 3, 20]);
+  const list = rows.map((r) => r.v);
+  assert.deepEqual(ownStats.bootstrapMean(list, { seed: 'b0075eed', tag: 'x', resamples: 2000, level: 0.95 }), labStats.bootstrapMean(list, { seed: 'b0075eed', tag: 'x', resamples: 2000, level: 0.95 }));
+  assert.equal(ownStats.mean(list), labStats.mean(list));
+  assert.deepEqual(Object.keys(ownStats).sort(), Object.keys(labStats).sort());
+});
+
+test('held-out: the training analysis must be sealed by the grant AND say split train, not reduced, this protocol digest', () => {
+  const scratch = mkdtempSync(join(tmpdir(), 'scm-round2-sealed-'));
+  try {
+    const good = { schema: ANALYSIS_SCHEMA, protocol: PROTOCOL.id, protocolDigest: PROTOCOL.digest, split: 'train', reduced: false, candidates: [] };
+    const cases = {
+      good, dev: Object.assign({}, good, { split: 'dev' }), heldOut: Object.assign({}, good, { split: 'held-out' }), reduced: Object.assign({}, good, { reduced: true }),
+      digest: Object.assign({}, good, { protocolDigest: PROTOCOL.digest.replace(/.$/, '0') }), protocol: Object.assign({}, good, { protocol: 'e1-e2-v0.1' }),
+      schema: Object.assign({}, good, { schema: 'scm/other/0.1' }), noCandidates: Object.assign({}, good, { candidates: undefined }),
+    };
+    const sealed = [];
+    const pathOf = {};
+    for (const name of Object.keys(cases)) {
+      const file = join(scratch, name + '.json');
+      const text = JSON.stringify(cases[name], null, 2) + '\n';
+      writeFileSync(file, text, 'utf8');
+      pathOf[name] = file;
+      sealed.push({ file: resolveRelative(file), digest: digestFileText(text) });
+    }
+    writeFileSync(join(scratch, 'not-json.json'), 'not json\n', 'utf8');
+    sealed.push({ file: resolveRelative(join(scratch, 'not-json.json')), digest: digestFileText('not json\n') });
+    const grant = { sealed };   // a grant made up in memory; no grant exists
+    assert.deepEqual(sealedTraining(pathOf.good, grant), good);
+    for (const name of ['dev', 'heldOut', 'reduced', 'digest', 'protocol', 'schema', 'noCandidates']) {
+      assert.equal(refusalOf(() => sealedTraining(pathOf[name], grant)), 'training-not-sealed', name);
+    }
+    assert.equal(refusalOf(() => sealedTraining(join(scratch, 'not-json.json'), grant)), 'training-not-sealed');
+    assert.equal(refusalOf(() => sealedTraining(pathOf.good, { sealed: [] })), 'training-not-sealed', 'a file the grant does not seal');
+    assert.equal(refusalOf(() => sealedTraining(pathOf.good, { sealed: [{ file: resolveRelative(pathOf.good), digest: 'sha256:' + '0'.repeat(64) }] })), 'training-not-sealed', 'another digest');
+    assert.equal(refusalOf(() => sealedTraining(join(scratch, 'missing.json'), grant)), 'training-not-sealed');
   } finally {
     rmSync(scratch, { recursive: true, force: true });
   }

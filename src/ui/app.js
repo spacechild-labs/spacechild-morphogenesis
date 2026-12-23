@@ -2,7 +2,7 @@
 // startStudio(root) is the only entry. Nothing here runs at import time.
 
 import { el, button, isTyping, now } from './dom.js';
-import { createSession, listPresets, listComparisons, describeState, attempt } from './session.js';
+import { createSession, listPresets, listComparisons, describeState } from './session.js';
 import { createViewport } from './viewport.js';
 import { plateGlyph, legendFor } from '../observe/glyphs.js';
 import { createTraces } from './traces.js';
@@ -10,10 +10,13 @@ import { createExperimentPanel, createInputPanel, createReadingPanel, createEvid
 import { createComparator } from './comparator.js';
 import { createOverlayPanel } from './overlay.js';
 import { createPlayPanel } from './play.js';
-import { resolveTopology } from '../kernel/topology.js';
+import { PROJECTION } from '../projection.js';
 
 const SPEEDS = [1, 4, 20, 100, 500];
 const PREF_KEY = 'scm-studio-prefs-v1';
+const STAGE_TITLE = 'The seven points and their lines, drawn from the state';
+const LINE_LIST_TITLE = 'The lines of this model, and the note of each at this tick';
+const EDGE_LIST_MAX = 24; // edges of a law's own layout listed under the plate; the rest are counted
 
 function makeStore() {
   // Storage may be blocked where this page runs. Then preferences last for this visit only.
@@ -114,7 +117,8 @@ export function startStudio(root) {
   keysToggle.addEventListener('change', () => { prefs.keys = keysToggle.checked; savePrefs(); notify(prefs.keys ? 'Single-letter keys are on.' : 'Single-letter keys are off. Space, Home and End still work on the page.', ''); });
   const storageNote = el('p', { class: 'help storage-note', hidden: true, text: 'Storage is not available where this page runs, so these choices are kept for this visit only.' });
   const lineList = el('ul', { class: 'line-list plain' });
-  const lineListBox = el('div', { class: 'line-list-box' }, el('p', { class: 'help line-list-title', text: 'The lines of this model, and the note of each at this tick' }), lineList);
+  const lineListTitle = el('p', { class: 'help line-list-title', text: LINE_LIST_TITLE });
+  const lineListBox = el('div', { class: 'line-list-box' }, lineListTitle, lineList);
   const legend = el('ul', { class: 'legend' });
   const layerBar = el('fieldset', { class: 'layers' },
     el('legend', { text: 'Show' }),
@@ -127,8 +131,10 @@ export function startStudio(root) {
     storageNote);
 
   const plate = el('div', { class: 'plate' }, viewport.node);
+  const stageTitle = el('h2', { id: 'stage-title', class: 'sr', text: STAGE_TITLE });
+  const ownKeysNote = el('p', { class: 'help', id: 'own-keys-note', hidden: true, text: 'This law has sites and edges of its own. Keys 1 to 9 choose the site with that number when the picture has one; a site with a larger number is chosen on the plate or in the form under "Act on it". L and F do nothing here: this law has no lines to choose and no fold.' });
   const stage = el('section', { class: 'stage', 'aria-labelledby': 'stage-title' },
-    el('h2', { id: 'stage-title', class: 'sr', text: 'The seven points and their lines, drawn from the state' }),
+    stageTitle,
     el('div', { class: 'readout' }, readTick, readSub),
     plate,
     lineListBox,
@@ -152,7 +158,8 @@ export function startStudio(root) {
         el('dt', null, el('kbd', { text: 'R' })), el('dd', { text: 'reset to tick 0 (asks once more when it would discard inputs you applied)' }),
         el('dt', null, el('kbd', { text: 'L' })), el('dd', { text: 'next line' }),
         el('dt', null, el('kbd', { text: '1' }), ' to ', el('kbd', { text: '7' })), el('dd', { text: 'choose a site (the target, when a line is chosen)' }),
-        el('dt', null, el('kbd', { text: 'F' })), el('dd', { text: 'apply the chosen fold' }))));
+        el('dt', null, el('kbd', { text: 'F' })), el('dd', { text: 'apply the chosen fold' })),
+      ownKeysNote));
 
   const tracePane = el('section', { class: 'pane pane-traces', 'aria-labelledby': 'sec-traces' },
     el('h2', { id: 'sec-traces', text: 'Measures over time' }),
@@ -204,9 +211,9 @@ export function startStudio(root) {
     return describeState(session.law, session.valuesAt(tick), tick);
   }
 
-  function topoOf(manifest) {
-    const got = attempt(() => resolveTopology(manifest.parameters || {}));
-    const t = got.ok ? got.value : {};
+  /** The lines a plate draws from a topology the door resolved. A law with a structure of its own has neither part. */
+  function topoOf(given) {
+    const t = given || {};
     return {
       triples: t.triple && Array.isArray(t.triple.edges) ? t.triple.edges : [],
       pairs: t.pair && Array.isArray(t.pair.edges) ? t.pair.edges : [],
@@ -214,11 +221,18 @@ export function startStudio(root) {
   }
 
   function simTopo() {
-    const t = (session.sim && session.sim.topo) || {};
-    return {
-      triples: t.triple && Array.isArray(t.triple.edges) ? t.triple.edges : [],
-      pairs: t.pair && Array.isArray(t.pair.edges) ? t.pair.edges : [],
-    };
+    return topoOf(session.sim && session.sim.topo);
+  }
+
+  /** True when the run is drawn on a layout of its own, not on the seven points of the first three laws. */
+  function ownLayout(layout) {
+    return !!layout && layout.projectionId !== PROJECTION.id;
+  }
+
+  /** Is there a site with this id in the picture of the tick under the cursor? */
+  function hasSite(site) {
+    const layout = session.layoutAt(session.cursor);
+    return !!layout && Array.isArray(layout.sites) && layout.sites.some((p) => p.id === site);
   }
 
   function isFoldLaw() {
@@ -312,9 +326,10 @@ export function startStudio(root) {
     const topo = simTopo();
     if (app.selection.line !== null && app.selection.line >= topo.triples.length) app.selection = { line: null, target: null, site: null };
 
+    const layout = session.layoutAt(tick);
     viewport.render({
       glyph: plateGlyph(law).id,
-      layout: session.layoutAt(tick),
+      layout,
       triples: topo.triples, pairs: topo.pairs,
       values, previous: tick > 0 ? session.valuesAt(tick - 1) : null,
       tick, head, horizon: session.horizon,
@@ -330,7 +345,10 @@ export function startStudio(root) {
     // control (drawn as overlapping triangles) can be told apart with certainty
     const notes = lineNotes(topo.triples, values, rec);
     const listKey = JSON.stringify(topo.triples) + '|' + (notes ? notes.join('|') : '') + '|' + prefs.layers.derived + '|' + app.selection.line;
-    if (lineList.getAttribute('data-key') !== listKey) {
+    // a layout of its own: the list is its edges, by the name the layout gives each, and it is always shown,
+    // because a plate with many edges draws them without names
+    const own = ownLayout(layout) && !topo.triples.length;
+    if (!own && lineList.getAttribute('data-key') !== listKey) {
       lineList.setAttribute('data-key', listKey);
       lineList.replaceChildren(...topo.triples.map((edge, k) => el('li', { class: app.selection.line === k ? 'is-selected' : '' },
         el('strong', { text: 'L' + k }), ' sites ' + edge.join(', '),
@@ -338,7 +356,22 @@ export function startStudio(root) {
         prefs.layers.derived && notes && notes[k] ? ': ' + notes[k] : '')));
     }
     const isControl = topo.triples.length > 0 && session.sim && session.sim.manifest.parameters.tripleTopology === 'shuffled-triple';
-    lineListBox.className = 'line-list-box' + (isControl ? ' is-control' : '') + (topo.triples.length ? '' : ' is-empty');
+    if (own) {
+      const edges = Array.isArray(layout.edges) ? layout.edges : [];
+      const ownKey = 'own|' + layout.sites.length + '|' + JSON.stringify(edges.map((e) => e.id));
+      if (lineList.getAttribute('data-key') !== ownKey) {
+        lineList.setAttribute('data-key', ownKey);
+        const shown = edges.slice(0, EDGE_LIST_MAX);
+        const items = shown.map((e) => el('li', { text: String(e.label || e.id) }));
+        if (edges.length > shown.length) items.push(el('li', { class: 'quiet', text: 'and ' + (edges.length - shown.length) + ' more. Every one is in the serialized state under "This tick".' }));
+        lineList.replaceChildren(...items);
+        lineListTitle.textContent = (edges.length ? 'The ' + edges.length + (edges.length === 1 ? ' edge' : ' edges') + ' of the picture at this tick' : 'No edge at this tick') + ', ' + layout.sites.length + (layout.sites.length === 1 ? ' site' : ' sites');
+      }
+    } else if (lineListTitle.textContent !== LINE_LIST_TITLE) lineListTitle.textContent = LINE_LIST_TITLE;
+    lineListBox.className = 'line-list-box' + (isControl ? ' is-control' : '') + (own ? ' is-own' : '') + (topo.triples.length || own ? '' : ' is-empty');
+    const stageWords = own ? 'The sites and edges of this law, drawn from the state' : STAGE_TITLE;
+    if (stageTitle.textContent !== stageWords) stageTitle.textContent = stageWords;
+    ownKeysNote.hidden = !own;
 
     // readout and transport
     if (session.sim) {
@@ -564,7 +597,7 @@ export function startStudio(root) {
     refresh();
   };
   app.actions.pickSite = (site, quiet) => {
-    if (!session.sim || site < 1 || site > 7) return;
+    if (!session.sim || !hasSite(site)) return;
     if (isFoldLaw()) {
       const triples = simTopo().triples;
       const line = app.selection.line;
@@ -626,7 +659,7 @@ export function startStudio(root) {
       const n = simTopo().triples.length;
       if (n) app.actions.pickLine(app.selection.line === null ? 0 : (app.selection.line + 1) % n);
     } else if (key === 'f' || key === 'F') { if (isFoldLaw()) app.actions.applyFold(); }
-    else if (key >= '1' && key <= '7' && key.length === 1) {
+    else if (key >= '1' && key <= '9' && key.length === 1 && hasSite(Number(key))) {
       if (isFoldLaw() && app.selection.line !== null) {
         const site = Number(key);
         const triples = simTopo().triples;

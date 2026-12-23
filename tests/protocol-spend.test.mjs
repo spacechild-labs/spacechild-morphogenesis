@@ -13,7 +13,8 @@
 // compares bytes and writes nothing.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync, readdirSync, statSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
+import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -157,7 +158,50 @@ test('spend: it is no verb of scm and no part of the studio; nothing under src/u
 
 // ------------------------------------------------------------------------------------------ the throwaway repository
 
-const repo = makeRepo();
+/**
+ * Fewer processes for the same states. The helpers of temp-repo.mjs are replaced on this one handle:
+ *   - reset puts the work tree and the branch back with one checkout, finds stray branches by reading the
+ *     refs folder, and puts the remote back by writing its branch (every commit a test goes back to was
+ *     pushed, so the remote holds it) where the helper made a forced push each time;
+ *   - commit reads the new commit id from the ref file.
+ * A push that a test is about is still a real push to the bare repository beside the work tree.
+ */
+function fewerProcesses(repo) {
+  const remote = join(repo.base, 'remote.git');
+  const slowReset = repo.reset;
+  const refsUnder = (dir, name, out) => {
+    for (const entry of readdirSync(dir, { withFileTypes: true })) {
+      if (entry.isDirectory()) refsUnder(join(dir, entry.name), name + '/' + entry.name, out);
+      else out.push(name + '/' + entry.name);
+    }
+    return out;
+  };
+  repo.commit = (message, o) => {
+    repo.git('add', '-A');
+    repo.git('commit', '-q', '-m', message);
+    if (!o || o.push !== false) repo.git('push', '-q', 'origin', 'main');
+    const ref = join(repo.dir, '.git', 'refs', 'heads', 'main');
+    return existsSync(ref) ? readFileSync(ref, 'utf8').trim() : repo.git('rev-parse', 'HEAD');
+  };
+  repo.reset = (commit) => {
+    if (existsSync(join(repo.dir, '.git', 'packed-refs'))) return slowReset(commit);
+    repo.git('checkout', '-q', '-f', '-B', 'main', commit);
+    repo.git('clean', '-q', '-fdx');
+    for (const ref of refsUnder(join(repo.dir, '.git', 'refs'), 'refs', [])) {
+      if (ref !== 'refs/heads/main' && ref !== 'refs/remotes/origin/main') repo.git('update-ref', '-d', ref);
+    }
+    try {
+      execFileSync('git', ['--git-dir=' + remote, 'update-ref', 'refs/heads/main', commit], { env: repo.env, windowsHide: true, stdio: 'ignore' });
+      repo.git('update-ref', 'refs/remotes/origin/main', commit);
+    } catch (err) {
+      repo.git('push', '-q', '-f', '-u', 'origin', 'main');
+    }
+    return repo;
+  };
+  return repo;
+}
+
+const repo = fewerProcesses(makeRepo());
 test.after(() => repo.remove());
 freezeToy(repo);
 const TRAINED = trainToy(repo);      // freeze, training grant, training data and report: committed and pushed

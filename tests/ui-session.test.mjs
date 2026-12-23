@@ -214,7 +214,8 @@ test('ui: the seed note says "refused" only for seeds the kernel refuses', () =>
   // E1 and E2: the kernel refuses both lists (no grant in this checkout). The words are the ones the page always showed.
   for (const lawId of ['scm.e1.dissipative', 'scm.e2.phase']) {
     assert.equal(reservedSeedNote(lawId), ' The 20 held-out seeds of the protocols (bb000001 to bb000014) are refused: they are reserved.'
-      + ' The 20 training seeds of protocol e1-e2-v0.2 (a2000001 to a2000014) are refused until the training grant of that protocol is committed.');
+      + ' The 20 training seeds of protocol e1-e2-v0.2 (a2000001 to a2000014) are refused until the training grant of that protocol is committed.'
+      + ' The 100 training seeds of protocol calibration-v0.1 (ca000001 to ca000064) are refused until the training grant of that protocol is committed.');
   }
   assert.equal(reservedSeedNote('scm.e0.fano-fold'), '');
   assert.equal(reservedSeedNote('no.such.law'), '');
@@ -225,4 +226,57 @@ test('ui: the seed note says "refused" only for seeds the kernel refuses', () =>
   assert.ok(!/are refused/.test(note), note);
   assert.ok(note.includes('The 1 held-out seeds of the protocols (ce000001 to ce000001) are reserved, and NOTHING HERE REFUSES THEM'));
   assert.ok(note.includes('The 1 training seeds of protocol toy-v0.1 (cd000001 to cd000001) are reserved for its runner, and NOTHING HERE REFUSES THEM'));
+});
+
+test('ui: a law that is not on seven sites loads, takes an input by hand, exports and replays (E3, development seed)', () => {
+  const s = createSession();
+  assert.equal(s.load(byId('e3-no-stimulus')), true, JSON.stringify(s.error));
+  assert.equal(s.law.id, 'scm.e3.growth');
+  assert.equal(s.stepped, false);
+  assert.equal(s.layoutAt(0).sites.length, 4);
+  assert.equal(s.sim.topo.triple, undefined, 'its topology has no triples: the panes read the layout');
+  // a feed by hand, as the form of "Act on it" sends it
+  assert.ok(s.advance([{ kind: 'feed', site: 2, amount: 6 }]));
+  for (let k = 0; k < 3; k++) assert.ok(s.advanceWithin());
+  // the picture follows the state: more sites than at tick 0, and looking back gives the old picture
+  assert.ok(s.layoutAt(s.head).sites.length > 4);
+  assert.equal(s.valuesAt(s.head).length, s.layoutAt(s.head).sites.length);
+  assert.equal(s.layoutAt(0).sites.length, 4);
+  assert.equal(s.valuesAt(1).length, s.layoutAt(1).sites.length);
+  assert.equal(s.handInputCount(), 1);
+  // a bad input is refused by the law's own check, with a code
+  assert.equal(s.advance([{ kind: 'feed', site: 2, amount: 9 }]), null);
+  assert.equal(s.error.code, 'E_INPUT');
+  const exp = s.exportRun().value;
+  assert.equal(exp.inputs.events.length, 1);
+  const t = createSession();
+  assert.equal(t.loadText(JSON.stringify({ manifest: exp.manifest, inputs: exp.inputs })), true, JSON.stringify(t.error));
+  assert.deepEqual(t.exportRun().value.result.digests, exp.result.digests);
+  assert.equal(s.verify().ok, true);
+  // a reserved seed of the law's protocol is refused in the seed field, and the run stays
+  assert.equal(s.setField('seed', 'b3000001'), false);
+  assert.equal(s.error.code, 'E_HELD_OUT_SEED');
+  assert.equal(s.sim.manifest.seed, 'dd000031');
+  assert.match(reservedSeedNote('scm.e3.growth'), /refused/);
+  assert.match(protocolStatus(s.sim.manifest).text, /NOT a protocol run/);
+});
+
+test('ui: the comparator gives the picture of each tick and the topology of each side', () => {
+  const r = runPair(byId('e3-grow-spread'), byId('e3-no-stimulus'));
+  assert.equal(r.ok, true, JSON.stringify(r));
+  const v = r.value;
+  assert.equal(v.comparison.comparable, true);
+  assert.equal(v.layoutAt('a', 0).sites.length, 4);
+  for (const tick of [0, 3, 12, 48]) {
+    assert.equal(v.layoutAt('a', tick).sites.length, v.valuesA[tick].length, 'tick ' + tick);
+    assert.equal(v.layoutAt('b', tick).sites.length, v.valuesB[tick].length, 'tick ' + tick);
+  }
+  assert.equal(v.layoutAt('a', 48).sites.length, v.layoutA.sites.length);
+  assert.ok(v.topoA && v.topoA.ruleSet === 'branch-v1' && !v.topoA.triple);
+  // the three first laws: the same seven places at every tick, and the topology the door resolved
+  const e0 = runPair(byId('e0-f-then-g'), byId('e0-g-then-f')).value;
+  assert.deepEqual(e0.layoutAt('a', 1), e0.layoutA);
+  assert.equal(e0.topoA.triple.edges.length, 7);
+  const e1 = runPair(byId('e1-pairwise-only'), byId('e1-fano')).value;
+  assert.ok(!e1.topoA.triple && e1.topoB.triple.edges.length === 7);
 });

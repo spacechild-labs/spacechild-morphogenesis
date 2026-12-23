@@ -20,6 +20,7 @@ const CY = 571;
 const BEZEL_R = 512;
 const SITE_R = 44;
 const PAD = 80;
+const NAMED_LINES = 12; // a layout of its own with more edges than this gets strokes without names
 
 /** The reference layout, in the form law.layout gives (Law v2), built from the one authored projection. */
 const REFERENCE = Object.freeze({
@@ -48,8 +49,11 @@ function geometryOf(given) {
   const at = new Map();
   for (const p of layout.sites) at.set(p.id, [p.x, p.y]);
   const [vx, vy, vw, vh] = layout.viewBox;
+  // a layout may say how large one site mark is (a crowded layout asks for smaller marks); the reference never does
+  const r = !reference && typeof layout.siteRadius === 'number' && Number.isFinite(layout.siteRadius) ? Math.max(8, Math.min(SITE_R, layout.siteRadius)) : SITE_R;
   return {
     layout, reference,
+    scale: r / SITE_R,
     cx: reference ? CX : vx + vw / 2,
     cy: reference ? CY : vy + vh / 2,
     xy: (site) => at.get(site),
@@ -212,7 +216,8 @@ function lineShapes(geo, triples) {
  *
  * frame = {
  *   glyph (the id of the law's glyph),
- *   layout: what law.layout(model, state) gave, or nothing for the reference layout of the seven points,
+ *   layout: what law.layout(model, state) gave, or nothing for the reference layout of the seven points;
+ *           a layout of its own may carry siteRadius (8 to 44) and anything its glyph reads on a site,
  *   triples: number[][] (the lines of the model; with none, and a layout of its own, the edges of the layout are drawn),
  *   pairs: number[][], values: number[]|null, previous: number[]|null   (one value per site of the layout, in its order),
  *   tick, head, horizon, description,
@@ -221,6 +226,7 @@ function lineShapes(geo, triples) {
  *   applied: [{kind, ...}]           input events applied in the step that led to this tick (annotation layer)
  *   diff: number[]|null               per-site difference against the other pane (comparator)
  *   lineNotes: string[]|null          one short text per triple, from the raw values (derived layer)
+ *   A layout of its own with more than 12 edges is drawn with strokes only: no line names, notes or line picking.
  * }
  */
 export function createViewport(opts) {
@@ -261,6 +267,7 @@ export function createViewport(opts) {
   let geo = null;
   let geoKey = null;
   let sites = [];
+  let placedSites = [];
   const pointXY = (site) => geo.xy(site);
 
   function useLayout(given) {
@@ -276,12 +283,15 @@ export function createViewport(opts) {
     lineKey = null;
     pairKey = null;
     for (const placed of geo.layout.sites) buildSite(placed.id);
+    placedSites = geo.layout.sites;
   }
 
   function buildSite(site) {
     const [x, y] = pointXY(site);
     const spot = labelSpot(geo, site);
-    const g = s('g', { class: 'site', 'data-site': site });
+    // a smaller mark is the same drawing made smaller about its own centre
+    const k = geo.scale;
+    const g = s('g', { class: 'site', 'data-site': site, transform: k === 1 ? null : 'translate(' + f1(x * (1 - k)) + ' ' + f1(y * (1 - k)) + ') scale(' + k.toFixed(4) + ')' });
     const changed = s('circle', { cx: x, cy: y, r: SITE_R + 16, class: 'site-changed', visibility: 'hidden' });
     const pick = s('circle', { cx: x, cy: y, r: SITE_R + 9, class: 'site-pick', visibility: 'hidden' });
     const pick2 = s('circle', { cx: x, cy: y, r: SITE_R + 15, class: 'site-pick', visibility: 'hidden' });
@@ -329,10 +339,11 @@ export function createViewport(opts) {
         : s('path', { d: shape.d, class: cls }));
       const glow = make('line-glow');
       const stroke = make('line-stroke');
-      const label = s('text', { x: f1(shape.label[0]), y: f1(shape.label[1]), class: 'line-name', 'text-anchor': 'middle', text: 'L' + k });
+      const named = geo.reference || triples.length <= NAMED_LINES;
+      const label = s('text', { x: f1(shape.label[0]), y: f1(shape.label[1]), class: 'line-name', 'text-anchor': 'middle', text: named ? 'L' + k : '' });
       const note = s('text', { x: f1(shape.label[0]), y: f1(shape.label[1] + 24), class: 'line-note', 'text-anchor': 'middle' });
       g.append(glow, stroke, label, note);
-      if (o.interactive) {
+      if (o.interactive && named) {
         const hit = make('line-hit');
         hit.addEventListener('click', () => { if (o.onPickLine) o.onPickLine(k); });
         g.append(hit);
@@ -343,7 +354,7 @@ export function createViewport(opts) {
         g.append(nameHit);
       }
       gLines.append(g);
-      return { g, stroke, label, note, edge, kind: shape.kind };
+      return { g, stroke, label, note, edge, kind: shape.kind, named };
     });
   }
 
@@ -407,7 +418,7 @@ export function createViewport(opts) {
       const lineMark = values ? glyph.plate.line(values, part.edge) : '';
       if (lineMark) cls += ' ' + lineMark;
       part.g.setAttribute('class', cls);
-      const note = layers.derived && fr.lineNotes && fr.lineNotes[k] ? fr.lineNotes[k] : '';
+      const note = part.named && layers.derived && fr.lineNotes && fr.lineNotes[k] ? fr.lineNotes[k] : '';
       if (part.note.textContent !== note) part.note.textContent = note;
     });
 
@@ -429,7 +440,7 @@ export function createViewport(opts) {
         site.mark.textContent = '?';
       } else {
         // what one site looks like is the glyph's answer; a needle points right at zero and turns counter-clockwise
-        const look = glyph.plate.site(v, SITE_R);
+        const look = glyph.plate.site(v, SITE_R, placedSites[i]);
         site.ring.setAttribute('r', f1(look.ring));
         if (look.body !== null && look.body !== undefined) {
           site.body.setAttribute('r', f1(look.body));
@@ -472,18 +483,18 @@ export function createViewport(opts) {
       if (ev && ev.kind === 'fold' && pointXY(ev.a) && pointXY(ev.b) && pointXY(ev.c)) {
         for (const ctl of [ev.a, ev.b]) {
           const [x, y] = pointXY(ctl);
-          const h = SITE_R + 14;
+          const h = (SITE_R + 14) * geo.scale;
           opMarks.append(s('rect', { x: x - h, y: y - h, width: h * 2, height: h * 2, class: 'op-control' }));
         }
         const [tx, ty] = pointXY(ev.c);
-        const h = SITE_R + 30;
+        const h = (SITE_R + 30) * geo.scale;
         opMarks.append(s('path', { class: 'op-target', d: 'M' + tx + ' ' + (ty - h) + 'L' + (tx + h * 0.87) + ' ' + (ty + h * 0.5) + 'L' + (tx - h * 0.87) + ' ' + (ty + h * 0.5) + 'Z' }));
         captions.push('T(' + Math.min(ev.a, ev.b) + ',' + Math.max(ev.a, ev.b) + ';' + ev.c + ')');
       } else if (ev && typeof ev.site === 'number' && pointXY(ev.site)) {
         const [x, y] = pointXY(ev.site);
-        const h = SITE_R + 14;
-        opMarks.append(s('rect', { x: x - h, y: y - h, width: h * 2, height: h * 2, class: 'op-control' }));
-        const amount = typeof ev.value === 'number' ? ev.value : ev.delta;
+        const h = (SITE_R + 14) * geo.scale;
+        opMarks.append(s('rect', { x: f1(x - h), y: f1(y - h), width: f1(h * 2), height: f1(h * 2), class: 'op-control' }));
+        const amount = typeof ev.value === 'number' ? ev.value : typeof ev.delta === 'number' ? ev.delta : ev.amount;
         captions.push(String(ev.kind) + ' site ' + ev.site + (typeof amount === 'number' ? ' ' + formatNumber(amount, 3) : ''));
       }
     }

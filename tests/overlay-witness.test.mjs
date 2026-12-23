@@ -11,6 +11,7 @@ import { witnessSvg } from '../src/observe/witness.js';
 import { digestText } from '../src/kernel/digest.js';
 import { compileOverlay, composeView, VIEWS } from '../src/overlay/compile.js';
 import { EXAMPLES } from './overlay-helpers.mjs';
+import { PROJECTION } from '../src/projection.js';
 
 function frames() {
   const out = [];
@@ -31,6 +32,12 @@ test('overlay witness: the witness SVG and digest are identical with and without
     const before = witnessSvg(frame);
     const layout = law.layout(sim.model, sim.state);
     for (const v of EXAMPLES.valid) {
+      // the examples are anchored to the seven-point projection: on another layout (E3) they are refused, and the witness is untouched
+      if (layout.projectionId !== PROJECTION.id) {
+        assert.throws(() => compileOverlay(v.doc, layout), (e) => e.code === 'E_OVERLAY_ANCHOR', id + ' / ' + v.name);
+        assert.equal(witnessSvg(frame).svg, before.svg, id + ' / ' + v.name);
+        continue;
+      }
       const compiled = compileOverlay(v.doc, layout);
       const views = Object.fromEntries(VIEWS.map((view) => [view, composeView(view, before, compiled)]));
       const after = witnessSvg(frame);

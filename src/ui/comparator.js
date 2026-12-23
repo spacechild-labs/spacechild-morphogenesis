@@ -96,10 +96,10 @@ export function createComparator(app) {
     const law = side === 'a' ? r.lawA : r.lawB;
     const values = side === 'a' ? r.valuesA : r.valuesB;
     const t = Math.min(tick, values.length - 1);
-    const topo = app.topoOf(run.manifest);
+    const topo = app.topoOf(side === 'a' ? r.topoA : r.topoB);
     return {
       glyph: plateGlyph(law).id,
-      layout: side === 'a' ? r.layoutA : r.layoutB,
+      layout: r.layoutAt(side, t),
       triples: topo.triples, pairs: topo.pairs,
       values: values[t] || null, previous: t > 0 ? values[t - 1] : null,
       tick: t, head: values.length - 1, horizon: Math.max(1, r.ticks),

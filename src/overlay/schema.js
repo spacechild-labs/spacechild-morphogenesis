@@ -42,6 +42,7 @@ const LOOKALIKE = Object.freeze({
   0x0456: 'i', 0x0458: 'j', 0x0455: 's', 0x04cf: 'l', 0x0501: 'd', 0x051b: 'q', 0x051d: 'w', 0x04bb: 'h', 0x043d: 'n', 0x0433: 'r',
   0x03b1: 'a', 0x03b5: 'e', 0x03b9: 'i', 0x03ba: 'k', 0x03b7: 'n', 0x03bd: 'v', 0x03bf: 'o', 0x03c1: 'p', 0x03c4: 't', 0x03c5: 'u', 0x03c7: 'x', 0x03c3: 'o',
   0x0131: 'i', 0x0269: 'i', 0x026a: 'i', 0x0138: 'k', 0x0261: 'g', 0x0262: 'g', 0x029f: 'l', 0x0274: 'n', 0xa731: 's', 0x1d0b: 'k', 0x1d00: 'a', 0x01c0: 'l',
+  0x0251: 'a', 0x0578: 'n', 0x049b: 'k', 0x2c95: 'k',
   0x30: 'o', 0x31: 'i', 0x33: 'e', 0x34: 'a', 0x35: 's', 0x37: 't', 0x24: 's', 0x7c: 'l', 0x21: 'i',
 });
 
@@ -88,15 +89,24 @@ function num(v, where, min, max) {
   return v === 0 ? 0 : v;
 }
 
-function reserved(text, where) {
-  // The prefixes are looked for with digits left as digits too (an id may hold "identity.1"), the words in both forms.
+/**
+ * True when a text uses a reserved name. Three readings of the text: plain (digits left as digits: an id may
+ * hold "identity.1"), the skeleton, and the skeleton with "l" read as "i" (so that 1, capital I, small l and |
+ * stand for each other: "sigi1", "sigiI", "ldentity."). The names are folded the same way for the third.
+ * The list of look-alikes is not complete (docs/OVERLAY.md).
+ */
+export function usesReservedName(text) {
   const plain = text.normalize('NFKD').replace(/[\p{M}\p{Cf}]/gu, '').toLowerCase();
   const read = skeletonOf(text);
+  const il = (t) => t.replace(/l/g, 'i');
   const startsToken = (t, p) => { for (let at = t.indexOf(p); at >= 0; at = t.indexOf(p, at + 1)) if (at === 0 || !/[\p{L}\p{N}]/u.test(t[at - 1])) return true; return false; };
-  const squeezed = [plain, read].map((t) => t.replace(/[^\p{L}\p{N}]/gu, ''));
-  if (RESERVED_PREFIXES.some((p) => startsToken(plain, p) || startsToken(read, p)) || RESERVED_WORDS.some((w) => squeezed.some((t) => t.includes(w)))) {
-    refuse(OVERLAY_CODE.IDENTITY, where + ' uses a reserved name; an overlay names no identity and no mark');
-  }
+  const squeeze = (t) => t.replace(/[^\p{L}\p{N}]/gu, '');
+  return RESERVED_PREFIXES.some((p) => startsToken(plain, p) || startsToken(read, p) || startsToken(il(read), il(p)))
+    || RESERVED_WORDS.some((w) => squeeze(plain).includes(w) || squeeze(read).includes(w) || squeeze(il(read)).includes(il(w)));
+}
+
+function reserved(text, where) {
+  if (usesReservedName(text)) refuse(OVERLAY_CODE.IDENTITY, where + ' uses a reserved name; an overlay names no identity and no mark');
 }
 
 /**

@@ -16,17 +16,14 @@
 //
 // What is data and what is a manifest. unitSpecs() gives the list of units as plain values (seed, strengths,
 // condition); it draws nothing and prepares nothing, so a test can count it for every split. manifestOf()
-// builds the manifest of one unit through the one door (src/kernel/manifest2.js), which prepares the model.
-// The tools call it only after releaseFor() has passed for the split.
+// builds the manifest of one unit through tools/round2/laws.mjs (the wall's makeManifest, for E1 and E2 only),
+// which prepares the model. The tools call it only after releaseFor() has passed for the split.
 
-import { makeManifest } from '../../src/kernel/manifest2.js';
-import { PROTOCOL_E1_E2_V02, currentRelease } from '../../src/kernel/laws/protocol.js';
-import { RELEASE_GRANTS } from '../../src/kernel/protocols/release.js';
-import { refuse, runMain, isMain } from '../protocol/verify.mjs';
+import { PROTOCOL, LAWS, manifestFor, currentRelease, RELEASE_GRANTS } from './laws.mjs';
+import { refuse, runMain, isMain } from './git.mjs';
 
-export const PROTOCOL = PROTOCOL_E1_E2_V02;
+export { PROTOCOL, LAWS };
 export const EXPERIMENT_ID = 'round2';
-export const LAWS = Object.freeze({ e1: 'scm.e1.dissipative', e2: 'scm.e2.phase' });
 export const PARTS = Object.freeze({ e1a: 'e1', e1b: 'e1', e2: 'e2' });
 
 function seedList(prefix, count) {
@@ -149,8 +146,8 @@ export function bitsOf(pattern) {
 }
 
 /**
- * The manifest of one unit, built and validated by the one door (which prepares the model, and refuses a
- * reserved seed that this checkout does not release). For a part B group, `pattern` picks the bit pattern.
+ * The manifest of one unit, built and validated by the wall's makeManifest (which prepares the model, and refuses
+ * a reserved seed that this checkout does not release). For a part B group, `pattern` picks the bit pattern.
  */
 export function manifestOf(spec, pattern) {
   const e1 = spec.law === LAWS.e1;
@@ -158,7 +155,7 @@ export function manifestOf(spec, pattern) {
   const parameters = Object.assign({}, spec.parameters);
   let modelId = spec.id;
   if (spec.part === 'e1b') { parameters.initBits = bitsOf(pattern); modelId += '-p' + parameters.initBits; }
-  return makeManifest({ lawId: spec.law, modelId, seed: spec.seed, dt: grid.dt, maxTicks: grid.maxTicks, parameters, protocolDigest: PROTOCOL.digest });
+  return manifestFor({ lawId: spec.law, modelId, seed: spec.seed, dt: grid.dt, maxTicks: grid.maxTicks, parameters, protocolDigest: PROTOCOL.digest });
 }
 
 /**

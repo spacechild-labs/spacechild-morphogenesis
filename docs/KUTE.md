@@ -18,7 +18,7 @@ Source: "SpaceChild Morphogenesis, Product Requirements Document and Architectur
 node tools/kute/dry-run.mjs --kute <path to a COPY of the kute executable> --work <empty scratch folder> --report <file.json>
 ```
 
-Work on a copy of the executable in a scratch folder, never on a build tree another job may be rebuilding. The tool builds 12 training runs and 6 evaluation runs of E0 (seeded walks of 24 ticks; the two seed lists share no seed; recipe in `corpusRun`), each through the real command line, then runs:
+Work on a copy of the executable in a scratch folder, never on a build tree another job may be rebuilding. The tool builds 12 training runs and 6 evaluation runs of E0 (seeded walks of 24 ticks; the two seed lists share no seed; recipe in `corpusRun`, which now lives in `tools/kute/corpus.mjs` and builds the same bytes), each through the real command line, then runs:
 
 ```
 kute --version                       must print "kute 0.10.0"
@@ -62,6 +62,32 @@ Bytes for the evaluation stream, counted in full:
 
 Not done in this slice: discovery on E1 or E2 streams, several vocabulary sizes, frozen train/held-out splits for a utility claim, signatures, shadow evaluation, any comparison of model prompt tokens.
 
+## The utility benchmark (protocol `kute-utility-v0.1`)
+
+The dry run above shows a round trip. Whether a learned vocabulary saves bytes is a separate question with its own protocol, written before any run on its seeds: `experiments/protocols/kute-utility-v0.1.md`. In short:
+
+- **Corpus** (`tools/kute/corpus.mjs`): three groups, each one law on one topology: E0 walks, and E1 and E2 runs with a seeded kick every 50 ticks. 68 runs per group on new seeds (`c8......`), split into fit, select and evaluation, short and long runs kept apart. The split is frozen as the digests of the 204 manifests in `experiments/fixtures/kute-corpus-digests.json`, made without any run. A departure, said plainly: to write that list the 204 manifests were built on the protocol's own seeds, evaluation seeds included, before the protocol text was committed; building a manifest prepares its model (for E1 and E2 that draws the start from the seed) and takes no step. Since then the door of the kernel refuses every `c8` seed for the three laws (`reserves` in the registry entry), no test builds those manifests, the fixture is held by a digest constant, and `digests --write` refuses when the file exists.
+- **Baselines** (`tools/kute/baselines.mjs`): plain symbol text, minified JSON, an uncompressed dictionary stream (the reference), run-length, a compact binary form, gzip and Brotli of the text and of the dictionary stream, and an order-1 Markov code length that is printed as an estimate and is not a file. Every baseline carries its dictionary and must decode its own output exactly.
+- **KUTE** (`tools/kute/bench.mjs`): vocabulary sizes 64, 128, 256 and 512 trained on the fit runs, the size chosen on the select runs, the evaluation units encoded once. Wire bytes are the container plus the whole vocabulary file plus any other file the executable writes. The executable is pinned by its SHA-256 and run as a copy in the work folder.
+- **Decision**: per group, at least 20 percent fewer wire bytes than the dictionary stream on both the short and the long unit, and, apart from that, fewer than the best of gzip and Brotli. Every other outcome has a name in the text and is published as it is.
+
+```
+node tools/kute/corpus.mjs digests --check                      the manifests against the fixture; no run; refused ("not-released") until the grants exist
+node tools/kute/bench.mjs --work <scratch folder> --dev         development corpus (seeds dd......); not a result
+node tools/kute/bench.mjs --work <scratch folder> --dev --kute <the pinned executable>
+node tools/kute/bench.mjs --work <scratch folder> --kute <the pinned executable>      the protocol corpus; refused until the protocol gate passes
+```
+
+It writes `exact.json` (corpus digests, symbol counts and the bytes of the uncompressed baselines; its digest is printed) and `measured.json` (compressed sizes, the estimate and every KUTE number, with the versions of node, zlib and Brotli; not digested). Without the executable it measures the baselines, says "KUTE not measured", writes no KUTE number and exits with code 2.
+
+### Results
+
+**Not measured yet.** No run has been made on a corpus seed, the evaluation units do not exist, and the executable has not been run for this protocol. The tools were tried on the development corpus only, without the executable; the part of `bench.mjs` that drives the executable has not been run at all. The protocol text says beforehand that a null is the likely result, because a vocabulary file was 52,470 bytes in the dry run and most units will be smaller than that.
+
+What is known to be in the way of the first run: the protocol gate (`tools/protocol/freeze.mjs`) makes a freeze record only for a protocol that covers a law and has a lab plan, and refuses to pin a tool that reads files. This protocol covers no law and its tools read files, so the gate cannot freeze it as it stands, and `corpus.mjs` refuses the protocol corpus until the gate passes. The door also refuses the corpus seeds until two grants of this protocol are in `src/kernel/protocols/grants.js`, and `tools/protocol/freeze.mjs grant-train` needs a freeze record first. So the first run needs a change to the gate (or another order check, with section 3 of the text changed before its digest is committed) and a way to write both grants. That is for the owner to settle; until then everything fails closed.
+
 ## In the tests
 
 `tests/kute.test.mjs` always checks the corpus (symbols only, boundaries, no labels, disjoint seeds). The part that needs the executable runs only when the environment variable `SCM_KUTE` names one; otherwise that test is reported as skipped, by name.
+
+`tests/kute-corpus.test.mjs`, `tests/kute-baselines.test.mjs` and `tests/kute-bench.test.mjs` cover the benchmark tools on made-up symbols and on the development corpus. They never build the protocol corpus and build no manifest on a corpus seed; `kute-corpus` reads the door's refusal of those seeds. Six tests of `kute-bench` need `SCM_KUTE` and are reported as skipped, by name, without it.

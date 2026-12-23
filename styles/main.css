@@ -206,6 +206,9 @@ summary { cursor: pointer; color: var(--ink); min-height: 2rem; padding: 0.25rem
 .line.has-2 .line-stroke { stroke-width: 9; }
 .line.has-3 .line-stroke { stroke-width: 14; }
 .line-triangle .line-stroke { stroke-dasharray: 18 10; }
+/* the edges of a law's own layout: many thin strokes, so the glow is kept narrow */
+[data-kind="graph"] .line-path .line-glow { stroke-width: 12; }
+[data-kind="graph"] .line-path .line-stroke { stroke-width: 3.5; }
 .line.is-selected .line-stroke { stroke: var(--neon); }
 .line.is-selected .line-glow { stroke: var(--neon); opacity: 0.3; stroke-width: 40; }
 .line-hit { fill: none; stroke: transparent; stroke-width: 46; pointer-events: stroke; cursor: pointer; }
@@ -444,6 +447,7 @@ summary { cursor: pointer; color: var(--ink); min-height: 2rem; padding: 0.25rem
 /* the lines as a list: shown for a control (its triangles overlap) and wherever the plate is small */
 .line-list-box { display: none; margin: var(--space-2) auto 0; max-width: 54rem; }
 .line-list-box.is-control { display: block; }
+.line-list-box.is-own { display: block; }
 .line-list-box.is-empty { display: none; }
 .line-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(13.5rem, 1fr)); gap: 0.1rem var(--space-4); font-variant-numeric: tabular-nums; }
 .line-list li.is-selected { color: var(--neon); text-decoration: underline; }

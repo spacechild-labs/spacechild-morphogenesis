@@ -1,0 +1,217 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "scm/motif-candidate/0.2",
+  "title": "SCM motif candidate, version 0.2",
+  "description": "A proposed recurring configuration with its evidence, as it is written into the registry log (docs/REGISTRY.md). The record always says status \"proposed\": what became of the candidate is in the log, written for a curator. src/registry/rules.js checks more than this schema can say: reserved identity names, labels used as evidence, the class a standing can carry, and the runs, witness and report made or read again.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "id",
+    "label",
+    "standing",
+    "derivation",
+    "modelScope",
+    "featureSchema",
+    "witnessTick",
+    "witnessDigest",
+    "observationEvidence",
+    "validation",
+    "validationReportDigest",
+    "support",
+    "confidence",
+    "knownCounterexamples",
+    "licence",
+    "proposer",
+    "declaration",
+    "status"
+  ],
+  "properties": {
+    "schema": {
+      "const": "scm/motif-candidate/0.2"
+    },
+    "id": {
+      "type": "string",
+      "maxLength": 256,
+      "pattern": "^scm\\.motif(\\.[a-z0-9]+(-[a-z0-9]+)*)+$",
+      "description": "scm.motif.<law id without \"scm.\">.<feature schema name>-<major>-<minor>.<name>: namespaced by law and feature schema"
+    },
+    "label": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256,
+      "pattern": "^[\\x20-\\x7e]+$"
+    },
+    "standing": {
+      "enum": [
+        "seen in play, not tested",
+        "designed, not a finding",
+        "tested under a protocol"
+      ]
+    },
+    "derivation": {
+      "enum": [
+        "unclassed",
+        "authored",
+        "encoded",
+        "derived",
+        "transferable"
+      ],
+      "description": "the evidence class; \"unclassed\" means none has been earned; \"transferable\" is refused by the rules of this version"
+    },
+    "modelScope": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 1,
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 256
+      },
+      "description": "<law id>@<law version>"
+    },
+    "featureSchema": {
+      "type": "string",
+      "maxLength": 256,
+      "pattern": "^scm/features/[a-z0-9-]+/[0-9]+\\.[0-9]+$"
+    },
+    "witnessTick": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "minimum": 0
+    },
+    "witnessDigest": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "pattern": "^sha256:[0-9a-f]{64}$"
+    },
+    "observationEvidence": {
+      "type": "array",
+      "maxItems": 1024,
+      "items": {
+        "type": "string",
+        "pattern": "^sha256:[0-9a-f]{64}$"
+      },
+      "description": "observations or events digests of the runs it rests on; never an annotations digest"
+    },
+    "validation": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "additionalProperties": false,
+      "required": [
+        "protocol",
+        "split",
+        "law",
+        "statistic"
+      ],
+      "properties": {
+        "protocol": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "split": {
+          "enum": [
+            "train",
+            "held-out"
+          ]
+        },
+        "law": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "statistic": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        }
+      }
+    },
+    "validationReportDigest": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "pattern": "^sha256:[0-9a-f]{64}$"
+    },
+    "inferredOperation": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256,
+      "pattern": "^[\\x20-\\x7e]+$"
+    },
+    "support": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 16,
+      "description": "number of distinct runs handed in with the proposal"
+    },
+    "confidence": {
+      "type": "null",
+      "description": "null in this version: no calibration report exists"
+    },
+    "knownCounterexamples": {
+      "type": "array",
+      "maxItems": 1024,
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 256,
+        "pattern": "^[\\x20-\\x7e]+$"
+      }
+    },
+    "licence": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128,
+      "pattern": "^[\\x20-\\x7e]+$"
+    },
+    "proposer": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "handle"
+      ],
+      "properties": {
+        "kind": {
+          "enum": [
+            "person",
+            "agent"
+          ]
+        },
+        "handle": {
+          "type": "string",
+          "maxLength": 64,
+          "pattern": "^[a-z][a-z0-9]*(-[a-z0-9]+)*$"
+        }
+      }
+    },
+    "declaration": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "refersToNoExistingMark",
+        "aimsAtNoExistingMark"
+      ],
+      "properties": {
+        "refersToNoExistingMark": {
+          "const": true
+        },
+        "aimsAtNoExistingMark": {
+          "const": true
+        }
+      }
+    },
+    "status": {
+      "const": "proposed"
+    }
+  }
+}

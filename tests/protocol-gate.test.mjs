@@ -21,7 +21,7 @@ import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { readFileSync, readdirSync, existsSync, statSync, rmSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 
 import { makeRepo, freezeToy, trainToy, refusalIn, misfit, TOY, PLAN } from './fixtures/toy-protocol/temp-repo.mjs';
 import { status, statusText } from '../tools/protocol/status.mjs';
@@ -37,15 +37,66 @@ const VERIFY = 'tools/protocol/verify.mjs';
 const RUNNER = 'tools/lab/runner.mjs';
 const FREEZE = 'tools/protocol/freeze.mjs';
 
+/**
+ * Fewer processes for the same states. The helpers of temp-repo.mjs are replaced on this one handle:
+ *   - reset puts the work tree and the branch back with one checkout, finds stray branches by reading the
+ *     refs folder, and puts the remote back by writing its branch (every commit a test goes back to was
+ *     pushed, so the remote holds it) where the helper made a forced push each time;
+ *   - commit reads the new commit id from the ref file.
+ * A push that a test is about is still a real push to the bare repository beside the work tree.
+ */
+function fewerProcesses(repo) {
+  const remote = join(repo.base, 'remote.git');
+  const slowReset = repo.reset;
+  const refsUnder = (dir, name, out) => {
+    for (const entry of readdirSync(dir, { withFileTypes: true })) {
+      if (entry.isDirectory()) refsUnder(join(dir, entry.name), name + '/' + entry.name, out);
+      else out.push(name + '/' + entry.name);
+    }
+    return out;
+  };
+  repo.commit = (message, o) => {
+    repo.git('add', '-A');
+    repo.git('commit', '-q', '-m', message);
+    if (!o || o.push !== false) repo.git('push', '-q', 'origin', 'main');
+    const ref = join(repo.dir, '.git', 'refs', 'heads', 'main');
+    return existsSync(ref) ? readFileSync(ref, 'utf8').trim() : repo.git('rev-parse', 'HEAD');
+  };
+  repo.reset = (commit) => {
+    if (existsSync(join(repo.dir, '.git', 'packed-refs'))) return slowReset(commit);
+    repo.git('checkout', '-q', '-f', '-B', 'main', commit);
+    repo.git('clean', '-q', '-fdx');
+    for (const ref of refsUnder(join(repo.dir, '.git', 'refs'), 'refs', [])) {
+      if (ref !== 'refs/heads/main' && ref !== 'refs/remotes/origin/main') repo.git('update-ref', '-d', ref);
+    }
+    try {
+      execFileSync('git', ['--git-dir=' + remote, 'update-ref', 'refs/heads/main', commit], { env: repo.env, windowsHide: true, stdio: 'ignore' });
+      repo.git('update-ref', 'refs/remotes/origin/main', commit);
+    } catch (err) {
+      repo.git('push', '-q', '-f', '-u', 'origin', 'main');
+    }
+    return repo;
+  };
+  return repo;
+}
+
 // ONE throwaway repository for the whole file. The tests run one after another; each puts the repository
 // back to the stage it starts from (repo.reset), so no test sees what another left.
-const repo = makeRepo();
+const repo = fewerProcesses(makeRepo());
 test.after(() => repo.remove());
 const BASE = repo.git('rev-parse', 'HEAD');          // the toy registered, nothing frozen
 const FREEZE_COMMIT = freezeToy(repo);               // the freeze commit, pushed
 const RECORD_TEXT = repo.read(RECORD);
 repo.ok(FREEZE, 'grant-train', TOY);
 const GRANTED = repo.commit('training grant');       // the training grant, committed and pushed
+
+// The verify of the COPY (its ROOT is the throwaway repository), called in this process where a test asks only
+// for the name of the refusal: the same check as `node tools/protocol/verify.mjs`, without starting node for it.
+// The command itself is still run where its output or its exit code is the point. git is given the empty
+// configuration of the throwaway repository here too.
+Object.assign(process.env, { GIT_CONFIG_GLOBAL: repo.env.GIT_CONFIG_GLOBAL, GIT_CONFIG_NOSYSTEM: '1', GIT_TERMINAL_PROMPT: '0' });
+const copyVerify = (await import(pathToFileURL(join(repo.dir, VERIFY)).href)).verify;
+const gate = () => copyVerify(TOY);
 
 // ------------------------------------------------------------------------------------------ this repository
 
@@ -147,6 +198,8 @@ test('gate: before a freeze commit exists nothing runs on a training seed: no re
   // With no remote branch at all, "pushed" cannot be shown.
   repo.git('branch', '--unset-upstream');
   assert.equal(refusalIn(repo.node(VERIFY, TOY)), 'no-upstream');
+  assert.equal(gate().refusal, 'no-upstream', 'the same answer from the function');
+  repo.git('branch', '-q', '--set-upstream-to=origin/main', 'main');
 });
 
 test('gate: a plan that names a statistic the protocol text does not hold, or another protocol, gets no record', () => {
@@ -181,7 +234,7 @@ test('gate: one byte changed in a pinned file is refused by name, in the working
   assert.equal(refusalIn(r), 'pinned-changed');
   assert.match(r.stderr, /tools\/lab\/stats\.mjs in the working tree/);
   repo.commit('a pinned file, one byte more');
-  assert.equal(refusalIn(repo.node(VERIFY, TOY)), 'pinned-changed', 'committing the change does not heal it');
+  assert.equal(gate().refusal, 'pinned-changed', 'committing the change does not heal it');
   const st = repo.ok('scripts/scm.mjs', 'protocol', 'status', TOY);
   assert.match(st.stdout, /freeze record REFUSED \(pinned-changed: /);
 
@@ -189,13 +242,13 @@ test('gate: one byte changed in a pinned file is refused by name, in the working
   for (const file of ['tests/fixtures/toy-protocol/law.js', 'src/kernel/lawkit/params.js']) {
     repo.reset(FREEZE_COMMIT);
     repo.write(file, repo.read(file).replace(/\n$/, '\n\n'));
-    r = repo.node(VERIFY, TOY);
-    assert.equal(refusalIn(r), 'pinned-changed', file);
-    assert.ok(r.stderr.includes(file));
+    const v = gate();
+    assert.equal(v.refusal, 'pinned-changed', file);
+    assert.ok(v.message.includes(file));
   }
   repo.reset(FREEZE_COMMIT);
   repo.write('tests/fixtures/toy-protocol/protocol.md', repo.read('tests/fixtures/toy-protocol/protocol.md').replace('at least 4', 'at least 3'));
-  assert.equal(refusalIn(repo.node(VERIFY, TOY)), 'protocol-digest', 'an edited protocol text');
+  assert.equal(gate().refusal, 'protocol-digest', 'an edited protocol text');
 });
 
 test('gate: an edited freeze record, and a record added a second time, are refused by name', () => {
@@ -203,16 +256,16 @@ test('gate: an edited freeze record, and a record added a second time, are refus
   const record = JSON.parse(repo.read(RECORD));
   record.statistics.push({ law: 'scm.toy.ring3', statistic: 'finalMax' });
   repo.write(RECORD, JSON.stringify(record, null, 2) + '\n');
-  assert.equal(refusalIn(repo.node(VERIFY, TOY)), 'freeze-edited');
+  assert.equal(gate().refusal, 'freeze-edited');
   repo.commit('the record, edited');
-  assert.equal(refusalIn(repo.node(VERIFY, TOY)), 'freeze-edited');
+  assert.equal(gate().refusal, 'freeze-edited');
 
   repo.reset(FREEZE_COMMIT);
   repo.git('rm', '-q', RECORD);
-  repo.commit('the record taken out');
+  repo.commit('the record taken out', { push: false });
   repo.write(RECORD, RECORD_TEXT);
   repo.commit('the record put back');
-  assert.equal(refusalIn(repo.node(VERIFY, TOY)), 'freeze-readded');
+  assert.equal(gate().refusal, 'freeze-readded');
 });
 
 test('gate: data in the freeze commit, or in a commit before it, is refused by name', () => {
@@ -225,19 +278,19 @@ test('gate: data in the freeze commit, or in a commit before it, is refused by n
 
   repo.reset(BASE);
   repo.write('experiments/reports/' + TOY + '/notes.md', 'a report written first\n');
-  repo.commit('a report of the protocol');
+  repo.commit('a report of the protocol', { push: false });
   repo.git('rm', '-q', '-r', 'experiments/reports/' + TOY);
-  repo.commit('the report taken out again');
+  repo.commit('the report taken out again', { push: false });
   repo.write(RECORD, RECORD_TEXT);
   repo.commit('freeze');
-  assert.equal(refusalIn(repo.node(VERIFY, TOY)), 'data-before-freeze', 'even when the file is gone by the freeze commit');
+  assert.equal(gate().refusal, 'data-before-freeze', 'even when the file is gone by the freeze commit');
 
   repo.reset(BASE);
   repo.write('experiments/ledger/' + TOY + '.jsonl', '');
-  repo.commit('a ledger first');
+  repo.commit('a ledger first', { push: false });
   repo.write(RECORD, RECORD_TEXT);
   repo.commit('freeze');
-  assert.equal(refusalIn(repo.node(VERIFY, TOY)), 'data-before-freeze', 'a ledger before the freeze');
+  assert.equal(gate().refusal, 'data-before-freeze', 'a ledger before the freeze');
 });
 
 test('gate: a freeze commit that is not an ancestor of HEAD is refused by name', () => {
@@ -255,7 +308,7 @@ test('gate: a freeze commit that is not an ancestor of HEAD is refused by name',
 
 test('gate: a shallow clone fails closed', () => {
   repo.reset(FREEZE_COMMIT);
-  assert.equal(repo.node(VERIFY, TOY).status, 0, 'the full clone verifies');
+  assert.equal(gate().ok, true, 'the full clone verifies');
   const dir = join(repo.base, 'shallow');
   execFileSync('git', ['clone', '-q', '--depth', '1', 'file://' + join(repo.base, 'remote.git').replace(/\\/g, '/'), dir], { env: repo.env, windowsHide: true, stdio: 'ignore' });
   const shallow = { env: repo.env };
@@ -283,15 +336,15 @@ test('gate: history is read on every side of every merge: data on a merged side 
   repo.write(RECORD, RECORD_TEXT);
   repo.commit('freeze');
   assert.equal(repo.git('log', '--format=%H', '--', 'experiments/reports/' + TOY), '', 'the plain log does not see it');
-  assert.equal(refusalIn(repo.node(VERIFY, TOY)), 'data-before-freeze');
+  assert.equal(gate().refusal, 'data-before-freeze');
 
   // Data kept under a sibling name.
   repo.reset(BASE);
   repo.write('experiments/reports/' + TOY + '-scratch/data.jsonl', '{"made":"before the freeze"}\n');
-  repo.commit('data under a sibling name');
+  repo.commit('data under a sibling name', { push: false });
   repo.write(RECORD, RECORD_TEXT);
   repo.commit('freeze');
-  assert.equal(refusalIn(repo.node(VERIFY, TOY)), 'data-before-freeze');
+  assert.equal(gate().refusal, 'data-before-freeze');
 
   // A second freeze, with another record, the first one hidden behind a merge that takes nothing from it.
   repo.reset(FREEZE_COMMIT);
@@ -306,7 +359,7 @@ test('gate: history is read on every side of every merge: data on a merged side 
   repo.git('merge', '-q', '--ff-only', 'second');
   repo.git('push', '-q', 'origin', 'main');
   assert.equal(repo.git('log', '--diff-filter=A', '--format=%H', '--', RECORD).split('\n').length, 1, 'the plain log sees one add');
-  assert.equal(refusalIn(repo.node(VERIFY, TOY)), 'freeze-readded');
+  assert.equal(gate().refusal, 'freeze-readded');
 });
 
 test('gate: verify does not trust the record: one made by hand that pins less, or names a statistic the text does not hold, is refused', () => {
@@ -316,19 +369,19 @@ test('gate: verify does not trust the record: one made by hand that pins less, o
     change(r);
     repo.write(RECORD, JSON.stringify(r, null, 2) + '\n');
     repo.commit('a record made by hand');
-    return repo.node(VERIFY, TOY);
+    return gate();
   };
   let r = made((rec) => { rec.pins = rec.pins.filter((p) => p.role === 'protocol' || p.role === 'plan'); });
-  assert.equal(refusalIn(r), 'freeze-incomplete', 'two pins of many');
+  assert.equal(r.refusal, 'freeze-incomplete', 'two pins of many');
   r = made((rec) => { rec.pins = rec.pins.filter((p) => p.file !== 'src/prng.js'); });
-  assert.equal(refusalIn(r), 'freeze-incomplete');
-  assert.match(r.stderr, /src\/prng\.js is imported and not pinned/);
+  assert.equal(r.refusal, 'freeze-incomplete');
+  assert.match(r.message, /src\/prng\.js is imported and not pinned/);
   r = made((rec) => { rec.pins.find((p) => p.file === 'tools/lab/stats.mjs').role = 'import'; });
-  assert.equal(refusalIn(r), 'freeze-incomplete', 'a fixed tool without its role');
+  assert.equal(r.refusal, 'freeze-incomplete', 'a fixed tool without its role');
   r = made((rec) => { rec.statistics.push({ law: 'scm.toy.ring3', statistic: 'finalMax' }); });
-  assert.equal(refusalIn(r), 'statistic-not-in-text');
+  assert.equal(r.refusal, 'statistic-not-in-text');
   // And the stats code edited after such a "freeze" is seen, because it has to be pinned.
-  assert.equal(made(() => {}).status, 0, 'the record the tool wrote verifies');
+  assert.equal(made(() => {}).ok, true, 'the record the tool wrote verifies');
 });
 
 test('gate: imports are found wherever they stand; a computed import, a file read and a way into play are refused, by freeze and again by verify', () => {
@@ -363,7 +416,7 @@ test('gate: imports are found wherever they stand; a computed import, a file rea
   record.pins.sort((a, b) => (a.file < b.file ? -1 : 1));
   repo.write(RECORD, JSON.stringify(record, null, 2) + '\n');
   repo.commit('a record made by hand for a plan that reaches play');
-  assert.equal(refusalIn(repo.node(VERIFY, TOY)), 'play-import');
+  assert.equal(gate().refusal, 'play-import');
 
   // stripComments keeps strings and regular expressions, and takes out comments only.
   assert.equal(stripComments("const a = '// not a comment'; // gone\nconst re = /[/'\"]\\//g; /* gone */ const b = a / 2;"), "const a = '// not a comment'; \nconst re = /[/'\"]\\//g;            const b = a / 2;");
@@ -411,7 +464,7 @@ test('gate: the training pass needs a clean tree and the training grant that nam
   assert.equal(refusalIn(repo.node(RUNNER, PLAN, '--split', 'train')), 'dirty-tree', 'the grant must be committed first');
   const granted = repo.read(GRANTS);
   repo.commit('training grant');
-  assert.equal(repo.node(VERIFY, TOY).status, 0, 'the grant file is not pinned: the freeze still verifies');
+  assert.equal(gate().ok, true, 'the grant file is not pinned: the freeze still verifies');
   assert.equal(refusalIn(repo.node(FREEZE, 'grant-train', TOY)), 'already-released');
 
   // A grant that names another commit is in the list, and the guard still refuses.
@@ -526,7 +579,7 @@ test('gate: the tools of the gate never commit, push or fetch, and reach no netw
 test('gate: trainToy, the helper the spend tests start from, leaves a verified protocol with a committed report', () => {
   repo.reset(FREEZE_COMMIT);
   trainToy(repo);
-  assert.equal(repo.node(VERIFY, TOY).status, 0);
+  assert.equal(gate().ok, true);
   assert.equal(repo.git('status', '--porcelain'), '');
   assert.equal(JSON.parse(repo.read(TRAIN + '/report.json')).gate.passed, true);
 });

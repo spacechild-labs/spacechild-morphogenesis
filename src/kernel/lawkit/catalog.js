@@ -13,9 +13,10 @@ import { ERR } from '../contracts.js';
 import { CODE } from '../codes.js';
 import { LAWS } from '../registry.js';
 import { normalizeLaw } from './shape.js';
+import { E3_LAW } from '../e3/law.js';
 
-/** Laws added after the first slice, oldest first. Empty until the first new law. */
-const ADDED = Object.freeze([]);
+/** Laws added after the first slice, oldest first. */
+const ADDED = Object.freeze([E3_LAW]);
 
 function build(laws) {
   const out = [];

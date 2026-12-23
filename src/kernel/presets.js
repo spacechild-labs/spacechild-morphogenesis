@@ -12,9 +12,10 @@ import { ScmError } from './errors.js';
 import { CODE } from './codes.js';
 import { E0_PRESETS, E0_COMPARISONS } from './e0/presets.js';
 import { E1_PRESETS, E2_PRESETS, LAW_COMPARISONS } from './laws/presets.js';
+import { E3_PRESETS, E3_COMPARISONS } from './e3/presets.js';
 
-const PRESET_LISTS = Object.freeze([E0_PRESETS, E1_PRESETS, E2_PRESETS]);
-const COMPARISON_LISTS = Object.freeze([E0_COMPARISONS, LAW_COMPARISONS]);
+const PRESET_LISTS = Object.freeze([E0_PRESETS, E1_PRESETS, E2_PRESETS, E3_PRESETS]);
+const COMPARISON_LISTS = Object.freeze([E0_COMPARISONS, LAW_COMPARISONS, E3_COMPARISONS]);
 
 let presets = null;
 let comparisons = null;

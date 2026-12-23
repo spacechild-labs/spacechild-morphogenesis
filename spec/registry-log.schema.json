@@ -1,0 +1,162 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "scm/registry-log/0.1",
+  "title": "SCM registry log line",
+  "description": "One line of experiments/registry/LOG.jsonl, in canonical JSON. The file is append-only and hash-chained: prev is the digest of the text of the line before. propose and revise carry record and runs; counterexample carries note and by; validate, accept, reject and retire carry curator, reason and signature, and validate also gate. src/registry/log.js checks the chain, the fields of each kind and the order of acts.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "seq",
+    "prev",
+    "kind",
+    "candidate"
+  ],
+  "properties": {
+    "schema": {
+      "const": "scm/registry-log/0.1"
+    },
+    "seq": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "prev": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "pattern": "^sha256:[0-9a-f]{64}$"
+    },
+    "kind": {
+      "enum": [
+        "propose",
+        "revise",
+        "counterexample",
+        "validate",
+        "accept",
+        "reject",
+        "retire"
+      ]
+    },
+    "candidate": {
+      "type": "string",
+      "maxLength": 256
+    },
+    "record": {
+      "type": "object",
+      "description": "a candidate record, spec/motif-candidate-0.2.schema.json"
+    },
+    "runs": {
+      "type": "array",
+      "maxItems": 16,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "manifest",
+          "inputs"
+        ],
+        "properties": {
+          "manifest": {
+            "type": "object"
+          },
+          "inputs": {
+            "type": "object"
+          }
+        }
+      }
+    },
+    "note": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256,
+      "pattern": "^[\\x20-\\x7e]+$"
+    },
+    "by": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "handle"
+      ],
+      "properties": {
+        "kind": {
+          "enum": [
+            "person",
+            "agent"
+          ]
+        },
+        "handle": {
+          "type": "string",
+          "maxLength": 64,
+          "pattern": "^[a-z][a-z0-9]*(-[a-z0-9]+)*$"
+        }
+      }
+    },
+    "curator": {
+      "type": "string",
+      "maxLength": 64,
+      "pattern": "^[a-z][a-z0-9]*(-[a-z0-9]+)*$"
+    },
+    "reason": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 512,
+      "pattern": "^[\\x20-\\x7e]+$"
+    },
+    "signature": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "additionalProperties": false,
+      "required": [
+        "key",
+        "signature"
+      ],
+      "properties": {
+        "key": {
+          "type": "string",
+          "pattern": "^sha256:[0-9a-f]{64}$"
+        },
+        "signature": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9+/]{86}==$"
+        }
+      }
+    },
+    "gate": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "protocol",
+        "freezeCommit",
+        "freezeDigest",
+        "ledgerHead",
+        "reportDigest"
+      ],
+      "properties": {
+        "protocol": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "freezeCommit": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{40}$"
+        },
+        "freezeDigest": {
+          "type": "string",
+          "pattern": "^sha256:[0-9a-f]{64}$"
+        },
+        "ledgerHead": {
+          "type": "string",
+          "pattern": "^sha256:[0-9a-f]{64}$"
+        },
+        "reportDigest": {
+          "type": "string",
+          "pattern": "^sha256:[0-9a-f]{64}$"
+        }
+      }
+    }
+  }
+}

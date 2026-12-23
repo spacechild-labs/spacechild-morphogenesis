@@ -11,7 +11,8 @@
 // REFUSALS, by name:
 //   reduced-not-citable   --reduced with train or held-out
 //   no-train-grant, no-held-out-grant     the grant of the split is not in this checkout (plan.mjs, releaseFor)
-//   training-not-sealed   held-out: the training analysis given is not a sealed file of the held-out grant, with its digest
+//   training-not-sealed   held-out: the training analysis given is not a sealed file of the held-out grant, with its digest;
+//                         or it does not say split train, not reduced, and this protocol digest
 //   no-data               the data folder holds no line
 //   line-without-records  a line without the records of rule P-e (digest, split, commit and clean tree, every pinned file, the release file)
 //   wrong-split           a line of another split
@@ -33,8 +34,8 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 
 import { join, relative, resolve } from 'node:path';
 
 import { canonicalJson, digestFileText, digestText } from '../../src/kernel/digest.js';
-import { mean, bootstrapMean, pairedDifference } from '../lab/stats.mjs';
-import { ROOT, refuse, gitBlob, isAncestor, runMain, isMain } from '../protocol/verify.mjs';
+import { mean, bootstrapMean, pairedDifference } from './stats.mjs';
+import { ROOT, refuse, GIT, runMain, isMain } from './git.mjs';
 import { PROTOCOL, EXPERIMENT_ID, LAWS, CONTROL_NAMES, BOOTSTRAP, LEVELS, MIN_SEEDS_PER_CELL, MIN_E1_PRIMARY_CELLS, MAX_BAD_FRACTION, E1_GRID, seedsOf, unitSpecs, releaseFor, readArgs } from './plan.mjs';
 import { PINNED, RELEASE_FILE, STEPS } from './run.mjs';
 
@@ -596,7 +597,7 @@ export function checkLines(lines, o) {
  * @param {{gitBlob, isAncestor}} [g] git functions; a test hands in its own
  */
 export function checkRecords(provenance, commits, named, g) {
-  const use = g || { gitBlob, isAncestor };
+  const use = g || GIT;
   const bad = (m) => refuse('void-record-not-committed', m + '. By section 12, P3, the pass is void');
   if (commits.length === 0) bad('no data line names a commit');
   for (const commit of commits) {
@@ -608,13 +609,23 @@ export function checkRecords(provenance, commits, named, g) {
   }
 }
 
-/** The training analysis a held-out pass confirms against: it must be a sealed file of the held-out grant. */
+/**
+ * The training analysis a held-out pass confirms against. It must be a sealed file of the held-out grant, with
+ * the digest the grant records, and it must say of itself that it is the analysis of the training split, of
+ * the whole grid, under this protocol digest: a development analysis or one of a reduced grid is refused even
+ * when a grant seals it.
+ */
 export function sealedTraining(file, grant) {
   const path = relative(ROOT, resolve(file)).replace(/\\/g, '/');
   const text = existsSync(resolve(file)) ? readFileSync(resolve(file), 'utf8') : null;
   const entry = grant.sealed.find((s) => s.file === path);
   if (text === null || !entry || entry.digest !== digestFileText(text)) refuse('training-not-sealed', path + ' is not a sealed file of the held-out grant with the digest the grant records');
-  return JSON.parse(text);
+  let analysis = null;
+  try { analysis = JSON.parse(text); } catch (err) { analysis = null; }
+  const whole = analysis !== null && typeof analysis === 'object' && analysis.schema === ANALYSIS_SCHEMA && analysis.split === 'train' && analysis.reduced === false
+    && analysis.protocol === PROTOCOL.id && analysis.protocolDigest === PROTOCOL.digest && Array.isArray(analysis.candidates);
+  if (!whole) refuse('training-not-sealed', path + ' does not say that it is the analysis of the training split, of the whole grid, under the digest of ' + PROTOCOL.id);
+  return analysis;
 }
 
 function main(argv) {

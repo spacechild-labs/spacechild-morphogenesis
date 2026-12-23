@@ -34,6 +34,8 @@ src/kernel/laws/                 RK4, E1, E2, convergence check, the pinned prot
 src/kernel/manifest.js, run.js, compare.js, registry.js    validate, run, replay, verify, compare; the first list of laws
 src/kernel/manifest2.js          the one door outside the wall: validate, make, run and replay for every law in the catalog
 src/kernel/compose/              typed expressions, ports and coupled systems (docs/COMPOSE.md)
+src/kernel/e3/                   E3, bounded growth: graph, rule tables, stimulus files, the law, presets (docs/E3.md)
+src/registry/                    candidate rules and the registry log (docs/REGISTRY.md); reads no file
 src/overlay/                     artist overlays: typed documents, anchors, three views (docs/OVERLAY.md)
 src/play/                        the play space: its own laws, seeds and notebook; never evidence (docs/PLAY.md)
 src/kernel/lawkit/               Law v2: shape.js (the one reader of state kinds), catalog.js, params.js, stepcheck.js
@@ -48,6 +50,10 @@ tools/oracle/                    Python: the E0 oracle, the E0 oracle on the con
 tools/sweep/                     the round-one sweep runner and report generator (round one is a dry run)
 tools/protocol/, tools/lab/      the protocol gate (freeze, verify, guard, held-out spend, ledger) and the lab library
 tools/round2/                    the plan, runner and analysis of round two (docs/ROUND-TWO.md); nothing has been run
+tools/kute/                      the KUTE dry run, the corpus and baselines of protocol kute-utility-v0.1, and its benchmark (docs/KUTE.md); not measured yet
+tools/lab/protocols/calibration-v0.1/   the plan, analysis and power tool of the calibration of the decision rule (docs/CALIBRATION.md); nothing has been run
+tools/registry/, tools/sign/     the candidate registry tools (propose, verify, review by a curator) and signing (docs/SIGNING.md)
+config/                          curators (opaque handles) and trusted public keys (shipped empty)
 spec/                            JSON schemas
 experiments/fixtures|manifests|protocols|reports
 scripts/scm.mjs, scripts/commands/           CLI: a dispatcher and one file per command
@@ -87,7 +93,9 @@ Nothing here reinterprets, deliberately resembles, or proposes into the sealed K
 
 ## Out of this slice
 
-E3 growth, E4 (only a pre-registration stub), a candidate registry and curation, agent tools, any product pilot, signing, the KUTE utility benchmarks.
+E4 (only a pre-registration stub), agent tools, any product pilot.
+
+Built since, each as far as said here and no further: E3 growth is built as a law, a pre-registered protocol text and presets (`docs/E3.md`); its plan module, runner and analysis are not built and no run on its seeds exists. A candidate registry and signing exist as tools since pass three; the repository holds no candidate, no key and no signature. The KUTE utility benchmark has its protocol text, corpus recipe, baselines and tool (`docs/KUTE.md`); nothing has been measured.
 
 ## Added in pass two
 
@@ -97,6 +105,18 @@ Five things were built on the door, each outside the wall, each with its own doc
 - **Composition** (`src/kernel/compose/`, `docs/COMPOSE.md`). Typed expressions, ports and coupled systems, each instance being the kernel's own run. A calibration: designed, not discovered. Its Python reference is by the same writer and covers E0 only.
 - **Artist overlays** (`src/overlay/`, `docs/OVERLAY.md`). Typed documents drawn over a finished witness. The witness never changes; an overlay is authored and can raise no derivation class; an identity-related overlay is refused by code.
 - **Play** (`src/play/`, `docs/PLAY.md`). Three small laws to look at with no question written first, on seeds no protocol lists. Everything it makes says "seen in play, not tested" and is never cited.
-- **The round-two tools** (`tools/round2/`, `docs/ROUND-TWO.md`). Built and tried on development seeds. Nothing has been run on a round-two seed, and eleven readings of the protocol text, with ten further points found in review, wait for the owner (`docs/ROUND-TWO.md`).
+- **The round-two tools** (`tools/round2/`, `docs/ROUND-TWO.md`). Built and tried on development seeds. Nothing has been run on a round-two seed, and eleven readings of the protocol text, with ten further points found in review, wait for the owner (`docs/ROUND-TWO.md`; the open readings with a recommended ruling each are in `docs/ROUND-TWO-DECISIONS.md`).
 
 Decisions that came with them: a command added after the first six gives `scm` no usage line (the usage text is held byte for byte) and prints its own; play is the one caller of the test door `doorWith`, with laws only; overlay and composition codes live with their code (`src/overlay/schema.js`, `src/kernel/compose/expr.js`), the composition ones also in `src/kernel/codes.js`.
+
+## Added in pass three
+
+Each is outside the wall and has its own document. None of them is evidence about any law, and no protocol named here has been frozen, granted or run.
+
+- **Round two hardened** (`tools/round2/`, `docs/ROUND-TWO.md`, `docs/ROUND-TWO-DECISIONS.md`). The round-two tools got their own lookup of E1 and E2 from the wall files, so their pinned list is 28 files (the 22 kernel files and their own six) and a new law or protocol no longer moves it. A recomputation mode that writes nothing, a push check that reads the clone and does not contact the remote, and a recommended ruling for each of the 21 open readings. The rulings are the owner's and none is made.
+- **Calibration of the decision rule** (`calibration-v0.1`, `docs/CALIBRATION.md`). Measures the round-two rule on the eight control topologies only. Text, plan, analysis and power tool; tried on development seeds.
+- **Candidate registry and signing** (`src/registry/`, `tools/registry/`, `tools/sign/`; `docs/REGISTRY.md`, `docs/SIGNING.md`). A hash-chained log, three standings, a curator who alone changes a status, detached signatures. Shown with the E0 calibration and a toy protocol in throwaway folders. The log is a record, not a barrier; the shipped curator list is empty, and until a trusted key exists a curator's line is "unsigned, not final".
+- **KUTE utility benchmark** (`kute-utility-v0.1`, `docs/KUTE.md`). Text, corpus recipe, nine baselines and the tool. The gate cannot freeze a protocol with no law yet, so its first real run is blocked.
+- **E3, bounded growth** (`src/kernel/e3/`, `docs/E3.md`), and a studio that reads any law's layout. The one law added to the shipped catalog so far by the recipe of `docs/CONTRACTS.md` 12.7; what that trial showed is written there. Everything in E3 is designed.
+
+Decisions that came with them: the registry and signing codes live with their code (`REGISTRY_CODE`, `SIGN_CODE`), nothing was added to `src/kernel/codes.js`; signing and curation are tools run by a person and no verb of `scm` reads a private key or changes a status; the calibration seeds are the family `ca`, because `ee` belongs to play; a calibration with a plan gets its own short sentence ("calibration of a decision rule: no claim about any law").

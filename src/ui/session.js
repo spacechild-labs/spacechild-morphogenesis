@@ -163,7 +163,10 @@ export function protocolStatus(manifest) {
   // that needs a planned seed, step, length and grid point as well.
   const dry = dryRun ? ' Protocol ' + st.protocolId + ' is ' + st.round + ', a DRY RUN: excluded from evidence.' : '';
   // Round two: being on the plan is all this page can check. It cannot see whether the commit of P-b exists.
-  const caution = dryRun ? '' : ' This says the manifest is on the plan, nothing more. This page cannot see commits: a round-two run made before the protocol digest is in a pushed commit, or not by the committed tools, is VOID, counts as no evidence and spends its seed (protocol 0.2, P-b and P-g). Do not run a round-two training seed by hand.';
+  // The words for round two are pinned by tests. Any other protocol with a plan gets the same caution without the names of round two.
+  const caution = dryRun ? '' : st.round === 'round two'
+    ? ' This says the manifest is on the plan, nothing more. This page cannot see commits: a round-two run made before the protocol digest is in a pushed commit, or not by the committed tools, is VOID, counts as no evidence and spends its seed (protocol 0.2, P-b and P-g). Do not run a round-two training seed by hand.'
+    : ' This says the manifest is on the plan, nothing more. This page cannot see commits or the stimulus file: a run of protocol ' + st.protocolId + ' counts only when the committed runner of that protocol made it from a pushed commit. Do not run a seed of the protocol by hand.';
   if (st.planned) return { frozen: true, planned: true, dryRun, text: 'a planned run of protocol ' + st.protocolId + ' (' + st.reason + '; ' + st.file + ').' + dry + caution, sentence, digest };
   return { frozen: false, planned: false, dryRun, text: 'uses the measure definitions of protocol ' + st.protocolId + '; NOT a protocol run (' + st.reason + '). Nothing seen here counts for or against the protocol.' + dry, sentence, digest };
 }
@@ -638,7 +641,9 @@ export function createSession() {
 
 /**
  * Run two presets to their ends and compare them tick by tick.
- * -> {ok, a, b, lawA, lawB, comparison, layoutA, layoutB, valuesA, valuesB, ticks} or {ok:false, code, message}
+ * -> {ok, a, b, lawA, lawB, comparison, layoutA, layoutB, layoutAt, topoA, topoB, valuesA, valuesB, ticks} or {ok:false, code, message}
+ * layoutA and layoutB are the layouts of the last states. layoutAt(side, tick) is the layout of one tick, for a
+ * law whose layout follows its state; topoA and topoB are the topologies the door resolved for the two models.
  */
 export function runPair(left, right) {
   return attempt(() => {
@@ -658,6 +663,15 @@ export function runPair(left, right) {
       a, b, lawA, lawB, comparison,
       layoutA: layoutOf(lawA, simA.model, simA.state),
       layoutB: layoutOf(lawB, simB.model, simB.state),
+      layoutAt(side, tick) {
+        const first = side === 'a';
+        const rec = list(first ? a.trace : b.trace)[tick];
+        const law = first ? lawA : lawB;
+        const parsed = rec ? attempt(() => law.parseState(rec.state)) : { ok: false };
+        return parsed.ok ? layoutOf(law, first ? simA.model : simB.model, parsed.value) : (first ? this.layoutA : this.layoutB);
+      },
+      topoA: simA.topo || null,
+      topoB: simB.topo || null,
       valuesA: values(lawA, a),
       valuesB: values(lawB, b),
       ticks: Math.max(list(a.trace).length, list(b.trace).length) - 1,

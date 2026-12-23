@@ -99,7 +99,7 @@ test('review: carrying the protocol digest does not make a run a protocol run', 
   assert.equal(change((m) => { m.inputDigest = 'sha256:' + '1'.repeat(64); }), false, 'with inputs');
 
   // the studio says so: its E1/E2 presets use development seeds and carry the digest
-  for (const p of presets.filter((x) => x.lawId !== 'scm.e0.fano-fold')) {
+  for (const p of presets.filter((x) => x.lawId === 'scm.e1.dissipative' || x.lawId === 'scm.e2.phase')) {
     assert.equal(p.manifest.protocolDigest, PROTOCOL_E1_E2.digest, p.id);
     const st = protocolStatus(p.manifest);
     assert.equal(st.planned, false, p.id);

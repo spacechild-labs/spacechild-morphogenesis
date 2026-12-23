@@ -1,0 +1,48 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "scm/trusted-keys/0.1",
+  "title": "SCM trusted keys",
+  "description": "config/trusted-keys.json: the public Ed25519 keys whose signatures are accepted, each under an opaque handle. The repository ships this list empty and ships no private key. A revoked key stays listed, so its signatures are refused by name.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "keys"
+  ],
+  "properties": {
+    "schema": {
+      "const": "scm/trusted-keys/0.1"
+    },
+    "keys": {
+      "type": "array",
+      "maxItems": 64,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "handle",
+          "publicKey",
+          "status"
+        ],
+        "properties": {
+          "handle": {
+            "type": "string",
+            "maxLength": 64,
+            "pattern": "^[a-z][a-z0-9]*(-[a-z0-9]+)*$"
+          },
+          "publicKey": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9+/]{43}=$",
+            "description": "the 32 raw bytes of the public key, base64"
+          },
+          "status": {
+            "enum": [
+              "active",
+              "revoked"
+            ]
+          }
+        }
+      }
+    }
+  }
+}

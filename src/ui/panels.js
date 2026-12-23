@@ -13,6 +13,9 @@ import { OPS, applyOp } from '../kernel/e0/ops.js';
 import { selfCheckE0 } from '../kernel/e0/selfcheck.js';
 import { witnessSvg } from '../observe/witness.js';
 import { plateGlyph } from '../observe/glyphs.js';
+import { PROJECTION } from '../projection.js';
+
+const TABLE_SITES = 16; // sites in one table of raw values; a larger state is shown as several tables
 
 let uid = 0;
 function nextId(prefix) {
@@ -246,8 +249,17 @@ export function createExperimentPanel(app) {
         ', degree ', Array.isArray(v.degree) ? v.degree.join(' ') : 'unknown',
         part.arity === 3 ? ', every pair on exactly one triple: ' + (v.everyPairOnExactlyOneEdge ? 'yes' : 'no') : ''));
     }
-    if (!topo.triple) rows.push(el('li', { text: 'No triple structure in this model.' }));
-    if (!topo.pair) rows.push(el('li', { text: 'No pairwise structure in this model.' }));
+    // a law with a structure of its own (neither triples nor pairs of the seven points): what its topology names
+    const first = session.layoutAt(0);
+    if (first && first.projectionId !== PROJECTION.id && !topo.triple && !topo.pair) {
+      const ownKeys = Object.keys(topo).filter((k) => k !== 'digest' && (typeof topo[k] === 'string' || typeof topo[k] === 'number')).sort();
+      rows.push(el('li', { text: 'This law names its own structure. It is not a set of lines on seven points, so the line checks do not apply.' }));
+      for (const k of ownKeys) rows.push(el('li', null, k + ': ', el('code', { class: 'wrap', text: String(topo[k]) })));
+      rows.push(el('li', { text: 'The picture starts with ' + first.sites.length + (first.sites.length === 1 ? ' site and ' : ' sites and ') + first.edges.length + (first.edges.length === 1 ? ' edge' : ' edges') + '. Under the plate is the list for the tick you are looking at.' }));
+    } else {
+      if (!topo.triple) rows.push(el('li', { text: 'No triple structure in this model.' }));
+      if (!topo.pair) rows.push(el('li', { text: 'No pairwise structure in this model.' }));
+    }
     topoBox.append(el('h3', { text: 'Topology of this model' }), el('ul', { class: 'plain' }, rows));
     if (topo.triple) {
       const fano = attempt(() => validateFano(topo.triple));
@@ -476,11 +488,18 @@ export function createReadingPanel(app) {
       rawBox.replaceChildren(el('h3', { text: 'Raw state' }));
       if (layers.raw) {
         if (values) {
-          rawBox.append(el('table', { class: 'sites-table' },
-            el('caption', { class: 'sr', text: 'Value of each site at tick ' + tick }),
-            el('thead', null, el('tr', null, el('th', { scope: 'col', text: 'Site' }), values.map((v, i) => el('th', { scope: 'col', text: String(i + 1) })))),
-            el('tbody', null, el('tr', null, el('th', { scope: 'row', text: glyph.table.row }),
-              values.map((v) => el('td', { text: glyph.table.cell(v) }))))));
+          // the name of a site is the id its layout gives it; a wide state is shown as several tables of TABLE_SITES
+          const layout = session.layoutAt(tick);
+          const ids = layout && Array.isArray(layout.sites) && layout.sites.length === values.length ? layout.sites.map((p) => p.id) : values.map((v, i) => i + 1);
+          for (let from = 0; from < values.length; from += TABLE_SITES) {
+            const part = values.slice(from, from + TABLE_SITES);
+            const span = values.length > TABLE_SITES ? ', sites ' + ids[from] + ' to ' + ids[from + part.length - 1] : '';
+            rawBox.append(el('table', { class: 'sites-table' },
+              el('caption', { class: 'sr', text: 'Value of each site at tick ' + tick + span }),
+              el('thead', null, el('tr', null, el('th', { scope: 'col', text: 'Site' }), part.map((v, i) => el('th', { scope: 'col', text: String(ids[from + i]) })))),
+              el('tbody', null, el('tr', null, el('th', { scope: 'row', text: glyph.table.row }),
+                part.map((v) => el('td', { text: glyph.table.cell(v) }))))));
+          }
           if (glyph.table.note) rawBox.append(el('p', { class: 'help', text: glyph.table.note }));
         }
         rawBox.append(
@@ -532,7 +551,7 @@ export function createReadingPanel(app) {
         const state = session.stateAt(tick);
         const exp = app.evidence && app.evidence.exp;
         const res = attempt(() => witnessSvg({
-          law, state, tick,
+          law, state, tick, model: session.sim.model,
           runId: exp && exp.result ? exp.result.runId : 'r-live',
           modelDigest: exp && exp.result ? exp.result.modelDigest : 'sha256:live',
         }));
@@ -817,7 +836,7 @@ export function createExportPanel(app) {
       if (which === 'bundle') return JSON.stringify({ manifest: v.manifest, inputs: v.inputs }, null, 2);
       if (which === 'witness' || which === 'witness-meta') {
         const tick = session.cursor;
-        const w = witnessSvg({ law: session.law, state: session.stateAt(tick), tick, runId: r.runId, modelDigest: r.modelDigest });
+        const w = witnessSvg({ law: session.law, model: session.sim.model, state: session.stateAt(tick), tick, runId: r.runId, modelDigest: r.modelDigest });
         return which === 'witness' ? w.svg : JSON.stringify(w.meta, null, 2);
       }
       return toRunBundle(r).files[RUN_FILES[which]];

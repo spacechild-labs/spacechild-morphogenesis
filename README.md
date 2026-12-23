@@ -23,7 +23,12 @@ This repository is the first vertical slice of the research track described in "
 | Composition | Typed expressions, ports and coupled systems; `scm system`. A calibration: designed, not discovered. The Python reference is by the same writer as the kernel code and covers E0 only | `src/kernel/compose/`, `docs/COMPOSE.md` |
 | Artist overlays | Typed overlay documents over a finished witness, three views; the witness never changes; identity-related overlays are refused by code; `scm overlay` | `src/overlay/`, `docs/OVERLAY.md` |
 | Play | Three small laws to look at with no question written down first (`node scripts/scm.mjs play list`). Seeds `ee......` only; everything it makes is marked "seen in play, not tested" and is never cited | `src/play/`, `docs/PLAY.md` |
-| Round-two tools | Plan, runner and analysis for protocol 0.2. **Nothing has been run**; they refuse the training and held-out splits while no grant exists | `tools/round2/`, `docs/ROUND-TWO.md` |
+| Round-two tools | Plan, runner and analysis for protocol 0.2. **Nothing has been run**; they refuse the training and held-out splits while no grant exists. The open readings of the protocol text, with a recommended ruling each, wait for the owner | `tools/round2/`, `docs/ROUND-TWO.md`, `docs/ROUND-TWO-DECISIONS.md` |
+| E3, bounded growth | A fourth law in the catalog: typed nodes and bonds that grow under hand-written rule tables, with hard limits. Designed, not a finding. Its protocol text exists; its plan, runner and analysis are not built, and **no run on its protocol seeds exists** | `src/kernel/e3/`, `docs/E3.md` |
+| Calibration of the decision rule | A protocol that measures how often the round-two decision rule marks one control against the others. Built and tried on development seeds only; **not frozen, not run** | `tools/lab/protocols/calibration-v0.1/`, `docs/CALIBRATION.md` |
+| Candidate registry | Anyone may propose; only a curator changes a status; nothing seen in play is promoted. **No candidate exists and no curator is appointed** | `src/registry/`, `tools/registry/`, `docs/REGISTRY.md` |
+| Signing | Detached Ed25519 signatures of artifacts, tool side only. No key ships; an unsigned file is reported as "unsigned" | `tools/sign/`, `docs/SIGNING.md` |
+| KUTE utility benchmark | Protocol text, corpus recipe, baselines and tool. **Not measured**; its first real run is blocked until the gate can freeze a protocol with no law | `tools/kute/`, `docs/KUTE.md` |
 
 ## What the results say, in plain words
 
@@ -78,11 +83,16 @@ The owner asked for this slice to be built for the Space Child builder, where an
 - `docs/CONTRACTS.md`: exact names, shapes and encodings; section 12 is the interface added around the frozen files
 - `docs/LAWS.md`: E1, E2, the generator and the sine, specified so that a second implementation can be written from the text
 - `docs/FOLD.md`: the fold (a Toffoli gate), its reversibility proof by exhaustion, and the exact specification of the shuffled control
-- `docs/KUTE.md`: the export, the dry run and its measured result
+- `docs/KUTE.md`: the export, the dry run and its measured result, and the utility benchmark (not measured yet)
 - `docs/COMPOSE.md`: expressions, ports and coupled systems
 - `docs/OVERLAY.md`: what an artist overlay may hold and what it can never do
 - `docs/PLAY.md`: the play space and the one door from play to a claim
 - `docs/ROUND-TWO.md`: how the round-two run will be made, and the open readings of its protocol
+- `docs/ROUND-TWO-DECISIONS.md`: the open readings, each with a recommended ruling for the owner; none is ruled
+- `docs/E3.md`: the growth law, its limits, rule tables and controls
+- `docs/CALIBRATION.md`: the calibration of the decision rule (protocol `experiments/protocols/calibration-v0.1.md`; not frozen, not run)
+- `docs/REGISTRY.md`: the candidate registry. Anyone may propose; only a curator changes a status; nothing seen in play is promoted. No candidate exists yet.
+- `docs/SIGNING.md`: signing of artifacts. No key ships; an unsigned file is reported as "unsigned".
 - `docs/REPRODUCE.md`: how to re-run everything from a clean checkout
 - `docs/adr/`: the twelve architecture decision records, all Proposed
 

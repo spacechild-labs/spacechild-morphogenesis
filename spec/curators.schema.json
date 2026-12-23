@@ -1,0 +1,39 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "scm/curators/0.1",
+  "title": "SCM curators",
+  "description": "config/curators.json: the opaque handles of the people who may validate, accept, reject or retire a candidate. Never a personal name. A curator is a person; an entry of another kind is refused, so an agent is never listed. An empty list means: curator not yet appointed.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "curators"
+  ],
+  "properties": {
+    "schema": {
+      "const": "scm/curators/0.1"
+    },
+    "curators": {
+      "type": "array",
+      "maxItems": 16,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "handle",
+          "kind"
+        ],
+        "properties": {
+          "handle": {
+            "type": "string",
+            "maxLength": 64,
+            "pattern": "^[a-z][a-z0-9]*(-[a-z0-9]+)*$"
+          },
+          "kind": {
+            "const": "person"
+          }
+        }
+      }
+    }
+  }
+}

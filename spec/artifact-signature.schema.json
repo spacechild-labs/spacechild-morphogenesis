@@ -1,0 +1,35 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "scm/artifact-signature/0.1",
+  "title": "SCM detached signature",
+  "description": "A <file>.sig beside a file: a detached Ed25519 signature of the bytes of that file. key is the digest of the raw public key, subject the digest of the bytes signed. It shows who released the bytes and that they are unchanged, and nothing else (docs/SIGNING.md).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "algorithm",
+    "key",
+    "subject",
+    "signature"
+  ],
+  "properties": {
+    "schema": {
+      "const": "scm/artifact-signature/0.1"
+    },
+    "algorithm": {
+      "const": "ed25519"
+    },
+    "key": {
+      "type": "string",
+      "pattern": "^sha256:[0-9a-f]{64}$"
+    },
+    "subject": {
+      "type": "string",
+      "pattern": "^sha256:[0-9a-f]{64}$"
+    },
+    "signature": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9+/]{86}==$"
+    }
+  }
+}

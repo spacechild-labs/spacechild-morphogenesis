@@ -289,6 +289,9 @@ summary { cursor: pointer; color: var(--ink); min-height: 2rem; padding: 0.25rem
 .line.has-2 .line-stroke { stroke-width: 9; }
 .line.has-3 .line-stroke { stroke-width: 14; }
 .line-triangle .line-stroke { stroke-dasharray: 18 10; }
+/* the edges of a law's own layout: many thin strokes, so the glow is kept narrow */
+[data-kind="graph"] .line-path .line-glow { stroke-width: 12; }
+[data-kind="graph"] .line-path .line-stroke { stroke-width: 3.5; }
 .line.is-selected .line-stroke { stroke: var(--neon); }
 .line.is-selected .line-glow { stroke: var(--neon); opacity: 0.3; stroke-width: 40; }
 .line-hit { fill: none; stroke: transparent; stroke-width: 46; pointer-events: stroke; cursor: pointer; }
@@ -527,6 +530,7 @@ summary { cursor: pointer; color: var(--ink); min-height: 2rem; padding: 0.25rem
 /* the lines as a list: shown for a control (its triangles overlap) and wherever the plate is small */
 .line-list-box { display: none; margin: var(--space-2) auto 0; max-width: 54rem; }
 .line-list-box.is-control { display: block; }
+.line-list-box.is-own { display: block; }
 .line-list-box.is-empty { display: none; }
 .line-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(13.5rem, 1fr)); gap: 0.1rem var(--space-4); font-variant-numeric: tabular-nums; }
 .line-list li.is-selected { color: var(--neon); text-decoration: underline; }
@@ -4289,6 +4293,1425 @@ __exports.LAW_V2_FIELDS = LAW_V2_FIELDS;
 __exports.REFERENCE_LAYOUT = REFERENCE_LAYOUT;
 };
 
+// ---- src/kernel/lawkit/params.js ----
+__defs["src/kernel/lawkit/params.js"] = function (__exports, __req) {
+// Small helpers for code outside the wall: one copy each, so new laws, the step check and the
+// experiment runner do not each write their own. The files behind the wall (src/kernel/laws/common.js,
+// manifest.js, run.js) keep their private copies until round two is closed; tests/lawkit-kit.test.mjs
+// checks that readParams here and the one in laws/common.js give the same answer and the same refusal.
+// Runs unchanged in node and in a browser. Contract: docs/CONTRACTS.md, section 12.
+
+const { ERR, LIMITS } = __req("src/kernel/contracts.js");
+const { ScmError } = __req("src/kernel/errors.js");
+const { canonicalJson } = __req("src/kernel/digest.js");
+
+/** Deep-freeze plain data (lists and objects), in place. Returns the value. */
+function deepFreeze(value) {
+  if (value && typeof value === 'object' && !Object.isFrozen(value)) {
+    Object.freeze(value);
+    for (const k of Object.keys(value)) deepFreeze(value[k]);
+  }
+  return value;
+}
+
+/** A fresh plain copy through the canonical form. Throws E_CANON for a value the canonical form cannot hold. */
+function plain(value) {
+  return JSON.parse(canonicalJson(value));
+}
+
+/** True for a whole number. */
+function isWhole(v) {
+  return typeof v === 'number' && Number.isInteger(v);
+}
+
+/** True for an object that is not a list, not a typed array and not an instance of a class. */
+function isPlainObject(v) {
+  if (v === null || typeof v !== 'object' || Array.isArray(v) || ArrayBuffer.isView(v)) return false;
+  const proto = Object.getPrototypeOf(v);
+  return proto === Object.prototype || proto === null;
+}
+
+/**
+ * Read law parameters against a paramSpec (docs/CONTRACTS.md, section 6.1). Unknown keys, wrong types and
+ * values out of range are refused (E_PARAM); a number that is not finite is refused with E_NON_FINITE.
+ * A missing key takes the default. A spec entry with default null is optional and stays absent.
+ * @param {Object|null|undefined} parameters
+ * @param {{key: string, type: string, min?: number, max?: number, options?: string[], default: *}[]} spec
+ * @returns {Object} plain values by key, in the order of the spec
+ */
+function readParams(parameters, spec) {
+  const p = parameters === undefined || parameters === null ? {} : parameters;
+  if (typeof p !== 'object' || Array.isArray(p)) throw new ScmError(ERR.PARAM, 'parameters must be an object');
+  const byKey = {};
+  for (const s of spec) byKey[s.key] = s;
+  for (const key of Object.keys(p)) {
+    if (!Object.prototype.hasOwnProperty.call(byKey, key)) throw new ScmError(ERR.PARAM, 'unknown parameter "' + key + '"', { key });
+  }
+  const out = {};
+  for (const s of spec) {
+    let v = p[s.key];
+    if (v === undefined) {
+      if (s.default === null) continue;
+      v = s.default;
+    }
+    if (s.type === 'number') {
+      if (typeof v !== 'number') throw new ScmError(ERR.PARAM, s.key + ' must be a number', { key: s.key });
+      if (!Number.isFinite(v)) throw new ScmError(ERR.NON_FINITE, s.key + ' is not finite', { key: s.key });
+      if ((s.min !== undefined && v < s.min) || (s.max !== undefined && v > s.max)) {
+        throw new ScmError(ERR.PARAM, s.key + ' must be ' + s.min + ' to ' + s.max, { key: s.key, value: v });
+      }
+    } else if (s.type === 'select') {
+      if (typeof v !== 'string' || s.options.indexOf(v) < 0) {
+        throw new ScmError(ERR.PARAM, s.key + ' must be one of ' + s.options.join(', '), { key: s.key });
+      }
+    } else if (s.type === 'boolean') {
+      if (typeof v !== 'boolean') throw new ScmError(ERR.PARAM, s.key + ' must be true or false', { key: s.key });
+    } else if (s.type === 'bits') {
+      if (typeof v !== 'string' || !/^[01]{7}$/.test(v)) throw new ScmError(ERR.PARAM, s.key + ' must be 7 characters of 0 and 1, site 1 first', { key: s.key });
+    } else if (s.type === 'seed') {
+      if (typeof v !== 'string' || !/^[0-9a-f]{1,8}$/.test(v)) throw new ScmError(ERR.PARAM, s.key + ' must be 1 to 8 lower-case hex digits', { key: s.key });
+    }
+    out[s.key] = v;
+  }
+  return out;
+}
+
+/**
+ * The checks every input event passes before the law's own validateInput sees it: the same ones
+ * manifest.js makes for a file of inputs and run.js makes for an event added by hand.
+ *   E_INPUT       not a plain object, more than 16 fields, tick not a whole number or negative, unknown
+ *                 kind, a field the kind does not declare, a declared field that is missing or not a number
+ *   E_NON_FINITE  a number that is not finite
+ * It does not look at the order of ticks or at maxTicks (those belong to the file of inputs as a whole)
+ * and it does not ask the law.
+ * @param {Object} event
+ * @param {{kind: string, fields: {name: string}[]}[]} inputKinds the law's inputKinds
+ * @param {string} [where] words put before a message, for example 'input event 3: '
+ * @returns {Object} the same event
+ */
+function checkEvent(event, inputKinds, where) {
+  const w = typeof where === 'string' ? where : '';
+  if (!isPlainObject(event)) throw new ScmError(ERR.INPUT, w + 'an input event must be an object');
+  const keys = Object.keys(event);
+  if (keys.length > 16) throw new ScmError(ERR.INPUT, w + 'too many fields');
+  for (const k of keys) {
+    const v = event[k];
+    if (typeof v === 'number' && !Number.isFinite(v)) throw new ScmError(ERR.NON_FINITE, w + 'field "' + k.slice(0, 40) + '" is not finite');
+  }
+  if (!isWhole(event.tick)) throw new ScmError(ERR.INPUT, w + 'tick must be a whole number');
+  if (event.tick < 0) throw new ScmError(ERR.INPUT, w + 'tick is negative');
+  let found = null;
+  if (typeof event.kind === 'string') {
+    for (const k of Array.isArray(inputKinds) ? inputKinds : []) if (k && k.kind === event.kind) { found = k; break; }
+  }
+  if (found === null) {
+    throw new ScmError(ERR.INPUT, w + 'unknown kind ' + (typeof event.kind === 'string' ? JSON.stringify(event.kind).slice(0, 40) : 'of type ' + (event.kind === null ? 'null' : typeof event.kind)));
+  }
+  const fields = found.fields.map((f) => f.name);
+  for (const k of keys) {
+    if (k !== 'tick' && k !== 'kind' && fields.indexOf(k) < 0) throw new ScmError(ERR.INPUT, w + 'unknown field "' + k.slice(0, 40) + '"');
+  }
+  for (const f of fields) {
+    if (typeof event[f] !== 'number') throw new ScmError(ERR.INPUT, w + 'field "' + f + '" must be a number');
+  }
+  return event;
+}
+
+/** A short text is a string of 1 to LIMITS.MAX_STRING characters. */
+function isShortText(v) {
+  return typeof v === 'string' && v.length > 0 && v.length <= LIMITS.MAX_STRING;
+}
+
+__exports.deepFreeze = deepFreeze;
+__exports.plain = plain;
+__exports.isWhole = isWhole;
+__exports.isPlainObject = isPlainObject;
+__exports.readParams = readParams;
+__exports.checkEvent = checkEvent;
+__exports.isShortText = isShortText;
+};
+
+// ---- src/observe/glyphs.js ----
+__defs["src/observe/glyphs.js"] = function (__exports, __req) {
+// The glyph registry: how the site values of one kind of state are drawn and said in words.
+//
+// A glyph is looked up by id. A law names its glyph (Law v2, field `glyph`); nothing outside this file
+// decides how a kind of state looks. Both renderers read from here: the SVG witness (src/observe/witness.js)
+// takes `draw`, the studio plate (src/ui/viewport.js) takes `plate`, and every text alternative takes
+// `describe`. A new kind of state is one registerGlyph call in its own file; no file in src/ui changes.
+//
+// A glyph reads site values and returns text and plain data. It holds no reference to a run, touches no
+// document and cannot change a state. Nothing is told by colour alone.
+//
+//   glyph = {
+//     id,
+//     draw(values, layout)  -> {body, words, encoding, loss}   the SVG marks of the witness, and what they lose
+//     legend()              -> [{text}]                        how to read the plate without colour
+//     describe(values)      -> string                          the state in plain words
+//     plate: {                                                 the studio's live picture, as data
+//       site(v, r, site)    -> {cls, mark, ring, body, needle, zero, text}   site = the entry of layout.sites, for a glyph that reads more than the value
+//       line(values, edge)  -> string                          a class for a line, or ''
+//       lineNote(values, edge, k, descriptors) -> string       a short note under a line name, or ''
+//       marksChange         boolean                            ring a site whose value just changed
+//       diff(d)             -> string|null                     a difference written out; null = "differs" only
+//       change(before, after) -> string                        what an input changed, in words, or ''
+//     },
+//     table: {row, cell(v) -> string, note, stateNote},        the table of raw values
+//     invalidReading,                                          words for a tick whose reading is invalid
+//   }
+// `draw`, `legend` and `describe` are required. The rest has plain defaults (a number beside each site).
+//
+// The three glyphs of the first slice draw on the one hand-made seven-point layout of src/projection.js. They
+// accept a layout argument and do not read it. Their drawing code was moved here from witness.js unchanged:
+// the bytes of every witness, and so every witness digest, are the same as before the move.
+// The fourth glyph, 'plain', reads the layout: a ring and a number at every site the layout names, however
+// many there are. A new law can name it and be drawn with no glyph of its own.
+//
+// WHERE A NEW GLYPH IS REGISTERED: in the module of the law that names it. That module imports registerGlyph
+// and calls it once while it loads; the catalog imports the law, so the glyph exists wherever the law does.
+
+const { ScmError } = __req("src/kernel/errors.js");
+const { PROJECTION } = __req("src/projection.js");
+const { dsin, dcos } = __req("src/detmath.js");
+
+const COLOR = Object.freeze({
+  ground: '#0b1020', line: '#6366F1', on: '#22D3EE', plus: '#34D399', minus: '#F97316', phase: '#A855F7', mark: '#EC4899', text: '#E2E8F0', dim: '#94A3B8',
+});
+
+const DEAD_BAND = 0.05; // the same dead band as the sign pattern of scm/features/e1/0.1
+
+function esc(s) {
+  return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+}
+
+function f1(v) {
+  return v.toFixed(1);
+}
+
+function signed(v, digits) {
+  const t = Math.abs(v).toFixed(digits);
+  if (Number(t) === 0) return t;
+  return (v < 0 ? '-' : '+') + t;
+}
+
+/** Fixed decimals with a real minus sign and an explicit plus, so sign never rests on colour. */
+function formatNumber(v, digits) {
+  if (v === null || v === undefined) return 'none';
+  if (typeof v !== 'number') return String(v);
+  if (!Number.isFinite(v)) return String(v);
+  const d = digits === undefined ? 3 : digits;
+  const text = Math.abs(v).toFixed(d);
+  if (Number(text) === 0) return text;
+  return (v < 0 ? '\u2212' : '+') + text;
+}
+
+function siteLabel(site, x, y) {
+  return '<text x="' + (x - 58) + '" y="' + (y - 40) + '" font-size="34" fill="' + COLOR.dim + '" text-anchor="middle">' + site + '</text>';
+}
+
+function valueText(x, y, text) {
+  return '<text x="' + x + '" y="' + (y + 84) + '" font-size="30" fill="' + COLOR.text + '" text-anchor="middle">' + esc(text) + '</text>';
+}
+
+// ---------------------------------------------------------------------------------------------
+// The witness marks. Moved from witness.js without a change.
+// ---------------------------------------------------------------------------------------------
+
+function drawBits(values) {
+  const on = [];
+  const off = [];
+  let s = '';
+  for (let site = 1; site <= 7; site++) {
+    const [x, y] = PROJECTION.points[site];
+    const v = values[site - 1] ? 1 : 0;
+    (v ? on : off).push(site);
+    s += '<g><title>Site ' + site + ' is ' + v + '</title>';
+    if (v) s += '<circle cx="' + x + '" cy="' + y + '" r="40" fill="' + COLOR.on + '" stroke="' + COLOR.ground + '" stroke-width="6"/>';
+    else s += '<circle cx="' + x + '" cy="' + y + '" r="37" fill="' + COLOR.ground + '" stroke="' + COLOR.on + '" stroke-width="6"/>';
+    s += '<text x="' + x + '" y="' + (y + 13) + '" font-size="38" font-weight="700" fill="' + (v ? COLOR.ground : COLOR.on) + '" text-anchor="middle">' + v + '</text>';
+    s += siteLabel(site, x, y) + '</g>';
+  }
+  const words = 'Sites on: ' + (on.length ? on.join(', ') : 'none') + '. Sites off: ' + (off.length ? off.join(', ') : 'none') + '.';
+  return { body: s, words,
+    encoding: ['A site that is 1 is a filled disc with the digit 1; a site that is 0 is a ring with the digit 0.', 'The small number beside a site is its label, 1 to 7.'],
+    loss: [] };
+}
+
+function drawReal(values) {
+  let s = '';
+  const parts = [];
+  for (let site = 1; site <= 7; site++) {
+    const [x, y] = PROJECTION.points[site];
+    const v = values[site - 1];
+    const mag = Math.abs(v) > 1.5 ? 1.5 : Math.abs(v);
+    const r = 16 + 28 * mag / 1.5;
+    const kind = v > DEAD_BAND ? 'plus' : v < -DEAD_BAND ? 'minus' : 'undecided';
+    const txt = signed(v, 3);
+    parts.push('site ' + site + ' ' + kind + ' ' + txt);
+    s += '<g><title>Site ' + site + ': x = ' + txt + ' (' + kind + ')</title>';
+    if (kind === 'undecided') {
+      s += '<circle cx="' + x + '" cy="' + y + '" r="' + f1(r) + '" fill="' + COLOR.ground + '" stroke="' + COLOR.dim + '" stroke-width="5" stroke-dasharray="8 8"/>';
+    } else {
+      const c = kind === 'plus' ? COLOR.plus : COLOR.minus;
+      s += '<circle cx="' + x + '" cy="' + y + '" r="' + f1(r) + '" fill="' + c + '" stroke="' + COLOR.ground + '" stroke-width="6"/>';
+      s += '<path d="M' + f1(x - r * 0.55) + ' ' + y + ' h' + f1(r * 1.1) + (kind === 'plus' ? ' M' + x + ' ' + f1(y - r * 0.55) + ' v' + f1(r * 1.1) : '') + '" stroke="' + COLOR.ground + '" stroke-width="8" fill="none"/>';
+    }
+    s += siteLabel(site, x, y) + valueText(x, y, txt) + '</g>';
+  }
+  return { body: s, words: 'Values: ' + parts.join('; ') + '.',
+    encoding: ['Disc size grows with |x| and stops growing at |x| = 1.5.', 'A plus mark and a filled disc: x above ' + DEAD_BAND + '. A minus mark and a filled disc: x below -' + DEAD_BAND + '. A dashed ring with no mark: |x| inside the dead band, sign not decided.', 'The number under a site is x to three decimals.'],
+    loss: ['Values are rounded to three decimals in the text; disc size saturates at |x| = 1.5.', 'The outside drive u is part of the state and is not drawn.'] };
+}
+
+function drawPhase(values) {
+  let s = '';
+  const parts = [];
+  const R = 44;
+  for (let site = 1; site <= 7; site++) {
+    const [x, y] = PROJECTION.points[site];
+    const v = values[site - 1];
+    const txt = signed(v, 3);
+    parts.push('site ' + site + ' ' + txt);
+    const nx = x + R * dcos(v);
+    const ny = y - R * dsin(v); // counter-clockwise is positive: the picture's y axis points down
+    s += '<g><title>Site ' + site + ': phase ' + txt + ' radians</title>';
+    s += '<circle cx="' + x + '" cy="' + y + '" r="' + R + '" fill="' + COLOR.ground + '" stroke="' + COLOR.phase + '" stroke-width="5"/>';
+    s += '<line x1="' + (x + R - 10) + '" y1="' + y + '" x2="' + (x + R + 10) + '" y2="' + y + '" stroke="' + COLOR.dim + '" stroke-width="4"/>';
+    s += '<line x1="' + x + '" y1="' + y + '" x2="' + f1(nx) + '" y2="' + f1(ny) + '" stroke="' + COLOR.text + '" stroke-width="7" stroke-linecap="round"/>';
+    s += '<circle cx="' + f1(nx) + '" cy="' + f1(ny) + '" r="9" fill="' + COLOR.mark + '"/>';
+    s += siteLabel(site, x, y) + valueText(x, y, txt) + '</g>';
+  }
+  return { body: s, words: 'Phases in radians: ' + parts.join('; ') + '.',
+    encoding: ['Each site is a dial. The needle points along the phase: zero is to the right (the short tick), positive turns counter-clockwise.', 'The number under a site is the phase wrapped into -PI..PI, to three decimals.'],
+    loss: ['Phases are wrapped into -PI..PI: how many whole turns a site has made is not shown.', 'The common phase of all seven sites is drawn, but no relative descriptor depends on it.', 'The outside drive u is part of the state and is not drawn.'] };
+}
+
+/** A ring and a number at every site of the layout. Sizes are made for a view box about 1000 units wide. */
+function drawPlain(values, layout) {
+  if (!layout || !Array.isArray(layout.sites)) throw new ScmError('E_LAW_SHAPE', 'the plain glyph draws on a layout and was given none');
+  let s = '';
+  const parts = [];
+  layout.sites.forEach((site, i) => {
+    const txt = signed(values[i], 3);
+    parts.push('site ' + site.id + ' ' + txt);
+    s += '<g><title>Site ' + esc(site.id) + ': ' + txt + '</title>';
+    s += '<circle cx="' + site.x + '" cy="' + site.y + '" r="40" fill="' + COLOR.ground + '" stroke="' + COLOR.text + '" stroke-width="5"/>';
+    s += siteLabel(esc(site.id), site.x, site.y) + valueText(site.x, site.y, txt) + '</g>';
+  });
+  return { body: s, words: 'Values: ' + parts.join('; ') + '.',
+    encoding: ['Each site is a ring. The number under it is its value to three decimals.', 'The small text beside a site is its id.'],
+    loss: ['Values are rounded to three decimals. The ring has one size: nothing but the number tells a value.'] };
+}
+
+// ---------------------------------------------------------------------------------------------
+// The registry
+// ---------------------------------------------------------------------------------------------
+
+/** The numbers of every site, as words. Used when a glyph has nothing better to say. */
+function listValues(head, values) {
+  return head + values.map((v, i) => 'site ' + (i + 1) + ' ' + formatNumber(v, 3)).join(', ') + '.';
+}
+
+const NOT_USABLE = ' the reading of this tick is not usable; see the numeric events below';
+
+const PLAIN_PLATE = Object.freeze({
+  site(v, r) { return { cls: '', mark: '', ring: r, body: null, needle: null, zero: false, text: formatNumber(v, 3) }; },
+  line() { return ''; },
+  lineNote() { return ''; },
+  marksChange: false,
+  diff(d) { return formatNumber(d, 3); },
+  change() { return ''; },
+});
+
+const PLAIN_TABLE = Object.freeze({
+  row: 'Value',
+  cell(v) { return formatNumber(v, 2); },
+  note: 'The table rounds to two decimals. The serialized state below is exact.',
+  stateNote: null,
+});
+
+function complete(id, glyph) {
+  return Object.freeze({
+    id,
+    draw: glyph.draw,
+    legend: glyph.legend,
+    describe: glyph.describe,
+    plate: Object.freeze(Object.assign({}, PLAIN_PLATE, glyph.plate || {})),
+    table: Object.freeze(Object.assign({}, PLAIN_TABLE, glyph.table || {})),
+    invalidReading: typeof glyph.invalidReading === 'string' ? glyph.invalidReading : NOT_USABLE,
+  });
+}
+
+const GLYPHS = new Map();
+
+/**
+ * Add a glyph under an id. Call it while a module loads, never later: a picture must not depend on what
+ * ran before it. An id is registered once; a second registration is refused.
+ */
+function registerGlyph(id, glyph) {
+  if (typeof id !== 'string' || !id) throw new ScmError('E_MANIFEST', 'a glyph needs an id');
+  if (GLYPHS.has(id)) throw new ScmError('E_MANIFEST', 'glyph ' + id + ' is registered already');
+  for (const part of ['draw', 'legend', 'describe']) {
+    if (!glyph || typeof glyph[part] !== 'function') throw new ScmError('E_MANIFEST', 'glyph ' + id + ' has no ' + part + ' function');
+  }
+  GLYPHS.set(id, complete(id, glyph));
+}
+
+/** The ids registered, sorted. */
+function glyphIds() {
+  return [...GLYPHS.keys()].sort();
+}
+
+/** @returns the glyph registered under `id`; throws E_UNKNOWN_LAW when there is none */
+function glyphFor(id) {
+  const glyph = typeof id === 'string' ? GLYPHS.get(id) : undefined;
+  if (!glyph) throw new ScmError('E_UNKNOWN_LAW', 'no witness for state kind ' + String(id));
+  return glyph;
+}
+
+/** The stand-in for "no law" and for a kind nobody registered: plain numbers, no witness, no legend. */
+const BLANK_GLYPH = complete('none', {
+  draw() { throw new ScmError('E_UNKNOWN_LAW', 'no witness for state kind none'); },
+  legend() { return []; },
+  describe(values) { return listValues('Value: ', values); },
+});
+
+/**
+ * The glyph id a law names. Law v2 says it in `glyph`. A law of the first interface names none: its glyph
+ * is registered under the name of its kind of state, so that name is passed along as the id.
+ * Null when the law names nothing.
+ */
+function glyphIdOf(law) {
+  if (!law) return null;
+  if (typeof law.glyph === 'string' && GLYPHS.has(law.glyph)) return law.glyph;
+  const shaped = law.state ? law.state.kind : undefined;
+  const named = shaped || law.stateKind;
+  if (typeof named === 'string' && named) return named;
+  return typeof law.glyph === 'string' ? law.glyph : null;
+}
+
+/** The glyph of a law; throws E_UNKNOWN_LAW when the law names none that is registered. */
+function glyphOfLaw(law) {
+  return glyphFor(glyphIdOf(law));
+}
+
+/** The glyph of a law for the studio, which must draw something for every law: BLANK_GLYPH when none is registered. */
+function plateGlyph(law) {
+  const id = glyphIdOf(law);
+  return id !== null && GLYPHS.has(id) ? GLYPHS.get(id) : BLANK_GLYPH;
+}
+
+/** The same, by id (the plate is handed an id, never a law). */
+function plateGlyphById(id) {
+  return typeof id === 'string' && GLYPHS.has(id) ? GLYPHS.get(id) : BLANK_GLYPH;
+}
+
+/** The legend that goes with a law: how to read the marks without colour. */
+function legendFor(law) {
+  return plateGlyph(law).legend().map((item) => item.text);
+}
+
+/** Plain words for a state, used as the text alternative of every picture of it. */
+function describeState(law, values, tick) {
+  if (!law || !values) return 'No state to show.';
+  return 'Tick ' + tick + '. ' + plateGlyph(law).describe(values);
+}
+
+// ---------------------------------------------------------------------------------------------
+// The three glyphs of this slice
+// ---------------------------------------------------------------------------------------------
+
+registerGlyph('bits7', {
+  draw(values) { return drawBits(values); },
+  legend() {
+    return [
+      { text: 'Filled disc with 1: the site is on. Open ring with 0: off.' },
+      { text: 'A line is drawn heavier the more of its three sites are on.' },
+      { text: 'Dashed outer ring: this site changed in the last step.' },
+    ];
+  },
+  describe(values) {
+    const on = [];
+    for (let i = 0; i < values.length; i++) if (values[i]) on.push(i + 1);
+    return on.length ? 'Sites on: ' + on.join(', ') + '.' : 'No site is on.';
+  },
+  plate: {
+    site(v, r) {
+      if (v) return { cls: 'is-on', mark: '1', ring: r, body: r - 7, needle: null, zero: false, text: 'on' };
+      return { cls: 'is-off', mark: '0', ring: r, body: null, needle: null, zero: false, text: 'off' };
+    },
+    line(values, edge) {
+      let on = 0;
+      for (const site of edge) if (values[site - 1]) on++;
+      return 'has-' + on;
+    },
+    lineNote(values, edge) {
+      let on = 0;
+      for (const site of edge) if (values[site - 1]) on++;
+      return on + ' of 3 on';
+    },
+    marksChange: true,
+    diff() { return null; },
+    change(before, after) {
+      const changed = [];
+      for (let i = 0; i < after.length; i++) if (before[i] !== after[i]) changed.push('site ' + (i + 1) + ' is now ' + (after[i] ? 'on' : 'off'));
+      return changed.length ? changed.join(', ') + '.' : 'The state did not change.';
+    },
+  },
+  table: { row: 'Value', cell(v) { return String(v); }, note: null, stateNote: null },
+  invalidReading: ' this describes the READING of this tick, not the run: more than one site changed in one tick, so no single fold explains the step and the observer names none. The run itself is still complete and exact.',
+});
+
+registerGlyph('real7', {
+  draw(values) { return drawReal(values); },
+  legend() {
+    return [
+      { text: 'Disc size is the size of the value. The mark inside is its sign; the number is beside the site.' },
+      { text: 'Solid disc: plus. Outlined disc: minus.' },
+    ];
+  },
+  describe(values) { return listValues('Value: ', values); },
+  plate: {
+    site(v, r) {
+      return {
+        cls: v > 0 ? 'is-plus' : v < 0 ? 'is-minus' : 'is-zero',
+        mark: v > 0 ? '+' : v < 0 ? '\u2212' : '0',
+        ring: r + 8, body: 12 + 38 * Math.min(1, Math.abs(v) / 1.5), needle: null, zero: false,
+        text: formatNumber(v, 3),
+      };
+    },
+    lineNote(values, edge) {
+      let p = 1;
+      for (const site of edge) p *= values[site - 1];
+      return 'product ' + formatNumber(p, 2);
+    },
+  },
+});
+
+registerGlyph('plain', {
+  draw(values, layout) { return drawPlain(values, layout); },
+  legend() { return [{ text: 'Each site is a ring with its value beside it.' }]; },
+  describe(values) { return listValues('Value: ', values); },
+});
+
+registerGlyph('phase7', {
+  draw(values) { return drawPhase(values); },
+  legend() {
+    return [
+      { text: 'The needle is the phase, and the number beside the site is the phase in radians. Zero points right; a positive phase turns counter-clockwise.' },
+      { text: 'Only differences between needles are physical in this law; a common turn of all seven changes nothing.' },
+    ];
+  },
+  describe(values) { return listValues('Phase in radians: ', values); },
+  plate: {
+    // zero points right, a positive phase turns counter-clockwise
+    site(v, r) { return { cls: 'is-phase', mark: '', ring: r, body: 6, needle: v, zero: true, text: formatNumber(v, 3) }; },
+    lineNote(values, edge, k, descriptors) {
+      const w = descriptors ? descriptors['windingL' + k] : undefined;
+      if (w === undefined) return '';
+      return w === null ? 'winding not valid' : 'winding ' + formatNumber(w, 0);
+    },
+  },
+  table: { row: 'Phase', stateNote: 'The table shows the phase wrapped into one turn. The serialized state keeps it unwrapped.' },
+});
+
+__exports.esc = esc;
+__exports.formatNumber = formatNumber;
+__exports.registerGlyph = registerGlyph;
+__exports.glyphIds = glyphIds;
+__exports.glyphFor = glyphFor;
+__exports.glyphIdOf = glyphIdOf;
+__exports.glyphOfLaw = glyphOfLaw;
+__exports.plateGlyph = plateGlyph;
+__exports.plateGlyphById = plateGlyphById;
+__exports.legendFor = legendFor;
+__exports.describeState = describeState;
+__exports.COLOR = COLOR;
+__exports.BLANK_GLYPH = BLANK_GLYPH;
+};
+
+// ---- src/kernel/e3/graph.js ----
+__defs["src/kernel/e3/graph.js"] = function (__exports, __req) {
+// E3: the state of the growth law and its hard limits. A graph of typed nodes, each with a bounded whole
+// resource, and typed bonds. Whole numbers only; nothing here draws a random number or reads a clock.
+// Runs unchanged in node and in a browser. Protocol: experiments/protocols/e3-growth-v0.1.md, section 3.
+//
+//   state = { types: int[], res: int[], bonds: [a, b, type][], halt: 'none'|'nodes'|'bonds'|'ticks' }   frozen
+//   Node k (1..n) is entry k - 1 of types and res. Nodes are numbered in order of creation and never removed.
+//   A bond has a < b; bonds are sorted by a, then b; no pair twice. A bond is never removed.
+
+const { ScmError } = __req("src/kernel/errors.js");
+const { ERR } = __req("src/kernel/contracts.js");
+const { digestOf } = __req("src/kernel/digest.js");
+
+/** The hard limits of law version 0.1.0. A parameter can lower the first two, never raise one. */
+const E3 = Object.freeze({
+  NODE_CAP: 64,    // nodes of one graph
+  BOND_CAP: 256,   // bonds of one graph
+  TICK_CAP: 200,   // ticks of one run
+  DEGREE_CAP: 8,   // bonds of one node
+  RES_CAP: 31,     // resource of one node
+  FEED_MAX: 8,     // amount of one feed event
+  PORTS_MAX: 8,    // start nodes
+});
+
+const NODE_TYPES = Object.freeze(['tip', 'stem', 'hub']);
+const BOND_TYPES = Object.freeze(['grown', 'bridge']);
+const TIP = 0;
+const STEM = 1;
+const HUB = 2;
+const GROWN = 0;
+const BRIDGE = 1;
+const HALTS = Object.freeze(['none', 'nodes', 'bonds', 'ticks']);
+const STATE_SCHEMA = 'scm/state/e3-graph/0.1';
+
+function bad(message) {
+  throw new ScmError(ERR.STATE_RANGE, message);
+}
+
+const whole = (v, lo, hi) => typeof v === 'number' && Number.isInteger(v) && v >= lo && v <= hi;
+
+/** The number of bonds of each node: entry k - 1 is node k. */
+function degreesOf(state) {
+  const deg = new Array(state.types.length).fill(0);
+  for (const b of state.bonds) { deg[b[0] - 1] += 1; deg[b[1] - 1] += 1; }
+  return deg;
+}
+
+/** The neighbours of each node, as lists of [node, bond type], in order of node number. Entry k - 1 is node k. */
+function neighboursOf(state) {
+  const adj = state.types.map(() => []);
+  for (const [a, b, t] of state.bonds) { adj[a - 1].push([b, t]); adj[b - 1].push([a, t]); }
+  for (const list of adj) list.sort((x, y) => x[0] - y[0]);
+  return adj;
+}
+
+/** Throw E_STATE_RANGE unless `s` is a whole E3 state inside every hard limit. Returns the state. */
+function checkState(s) {
+  if (!s || typeof s !== 'object' || !Array.isArray(s.types) || !Array.isArray(s.res) || !Array.isArray(s.bonds)) bad('an E3 state is {types, res, bonds, halt}');
+  const n = s.types.length;
+  if (n < 1 || n > E3.NODE_CAP) bad('an E3 state has 1 to ' + E3.NODE_CAP + ' nodes');
+  if (s.res.length !== n) bad('an E3 state has one resource for each node');
+  for (let i = 0; i < n; i++) {
+    if (!whole(s.types[i], 0, NODE_TYPES.length - 1)) bad('node ' + (i + 1) + ' has no known type');
+    if (!whole(s.res[i], 0, E3.RES_CAP)) bad('the resource of node ' + (i + 1) + ' is not a whole number from 0 to ' + E3.RES_CAP);
+  }
+  if (s.bonds.length > E3.BOND_CAP) bad('an E3 state has at most ' + E3.BOND_CAP + ' bonds');
+  const deg = new Array(n).fill(0);
+  let last = 0;
+  for (const b of s.bonds) {
+    if (!Array.isArray(b) || b.length !== 3 || !whole(b[0], 1, n) || !whole(b[1], 1, n) || !(b[0] < b[1]) || !whole(b[2], 0, BOND_TYPES.length - 1)) bad('a bond is [a, b, type] with a below b');
+    const key = b[0] * (E3.NODE_CAP + 1) + b[1];
+    if (key <= last) bad('bonds are sorted and no pair is bonded twice');
+    last = key;
+    deg[b[0] - 1] += 1;
+    deg[b[1] - 1] += 1;
+  }
+  for (let i = 0; i < n; i++) if (deg[i] > E3.DEGREE_CAP) bad('node ' + (i + 1) + ' has more than ' + E3.DEGREE_CAP + ' bonds');
+  if (HALTS.indexOf(s.halt) < 0) bad('halt is one of ' + HALTS.join(', '));
+  return s;
+}
+
+/** A frozen state from parts. The bonds are sorted here; the parts are copied. Checked. */
+function makeState(types, res, bonds, halt) {
+  const sorted = bonds.map((b) => Object.freeze([b[0], b[1], b[2]])).sort((x, y) => (x[0] - y[0]) || (x[1] - y[1]));
+  return checkState(Object.freeze({ types: Object.freeze(types.slice()), res: Object.freeze(res.slice()), bonds: Object.freeze(sorted), halt }));
+}
+
+/** The plain value a trace holds. types is one digit per node. */
+function serializeState(s) {
+  checkState(s);
+  return { schema: STATE_SCHEMA, types: s.types.join(''), res: s.res.slice(), bonds: s.bonds.map((b) => [b[0], b[1], b[2]]), halt: s.halt };
+}
+
+function parseState(value) {
+  if (!value || typeof value !== 'object' || value.schema !== STATE_SCHEMA || typeof value.types !== 'string' || !/^[0-9]+$/.test(value.types)
+    || !Array.isArray(value.res) || !Array.isArray(value.bonds) || !value.bonds.every((b) => Array.isArray(b))) {
+    bad('not a serialized E3 state (' + STATE_SCHEMA + ')');
+  }
+  const types = value.types.split('').map(Number);
+  // the bonds are checked as given: a stored state whose bonds are out of order is refused, not repaired
+  return checkState(Object.freeze({ types: Object.freeze(types), res: Object.freeze(value.res.slice()), bonds: Object.freeze(value.bonds.map((b) => Object.freeze(b.slice()))), halt: value.halt }));
+}
+
+function stateDigest(s) {
+  return digestOf(serializeState(s));
+}
+
+/** One number per node, for a picture: its resource. */
+function siteValues(s) {
+  return checkState(s).res.slice();
+}
+
+/**
+ * One number per node of the larger state. 0: the node is the same on both sides (there, same type, same
+ * resource). Otherwise the difference of the resources (a missing node counts as resource 0), or 1 when
+ * that difference is 0 and the node still differs in type or is on one side only.
+ */
+function siteDiff(a, b) {
+  const n = Math.max(a.types.length, b.types.length);
+  const out = [];
+  for (let i = 0; i < n; i++) {
+    const inA = i < a.types.length;
+    const inB = i < b.types.length;
+    const d = (inA ? a.res[i] : 0) - (inB ? b.res[i] : 0);
+    if (d !== 0) out.push(d);
+    else out.push(inA && inB && a.types[i] === b.types[i] ? 0 : 1);
+  }
+  return out;
+}
+
+/** Nodes that differ (by siteDiff) plus bonds that are in one state and not, with the same type, in the other. */
+function distance(a, b) {
+  let d = siteDiff(a, b).reduce((sum, v) => sum + (v !== 0 ? 1 : 0), 0);
+  const key = (x) => x[0] + ' ' + x[1] + ' ' + x[2];
+  const inA = new Set(a.bonds.map(key));
+  const inB = new Set(b.bonds.map(key));
+  for (const k of inA) if (!inB.has(k)) d += 1;
+  for (const k of inB) if (!inA.has(k)) d += 1;
+  return d;
+}
+
+__exports.degreesOf = degreesOf;
+__exports.neighboursOf = neighboursOf;
+__exports.checkState = checkState;
+__exports.makeState = makeState;
+__exports.serializeState = serializeState;
+__exports.parseState = parseState;
+__exports.stateDigest = stateDigest;
+__exports.siteValues = siteValues;
+__exports.siteDiff = siteDiff;
+__exports.distance = distance;
+__exports.E3 = E3;
+__exports.NODE_TYPES = NODE_TYPES;
+__exports.BOND_TYPES = BOND_TYPES;
+__exports.TIP = TIP;
+__exports.STEM = STEM;
+__exports.HUB = HUB;
+__exports.GROWN = GROWN;
+__exports.BRIDGE = BRIDGE;
+__exports.HALTS = HALTS;
+__exports.STATE_SCHEMA = STATE_SCHEMA;
+};
+
+// ---- src/observe/features-e3.js ----
+__defs["src/observe/features-e3.js"] = function (__exports, __req) {
+// Features of an E3 state (feature schema scm/features/e3/0.1). Whole numbers, from the state alone.
+// Definitions: experiments/protocols/e3-growth-v0.1.md, section 5. Nothing here reads a seed, a parameter,
+// a stimulus or a rule name, and nothing here changes a state.
+//
+// refinementClasses is a DESCRIPTOR: the number of classes colour refinement ends with. Two graphs with the
+// same value, or the same refinement, are not shown to be the same graph. structureDigest is the digest of
+// the structure as numbered; it is not a canonical form either.
+// The adjacency spectrum is left out: it is not a whole number.
+
+const { digestOf } = __req("src/kernel/digest.js");
+const { E3, TIP, NODE_TYPES, degreesOf, neighboursOf } = __req("src/kernel/e3/graph.js");
+
+const FEATURE_SCHEMA_E3 = 'scm/features/e3/0.1';
+
+/** The ten numbers of the feature vector of a run, in the order of the protocol. */
+const FEATURE_ORDER = Object.freeze(['nodes', 'bonds', 'components', 'leaves', 'branchPoints', 'maxDegree', 'triangles', 'paths2', 'front', 'refinementClasses']);
+
+function componentsOf(state) {
+  const parent = state.types.map((t, i) => i);
+  const find = (i) => { while (parent[i] !== i) { parent[i] = parent[parent[i]]; i = parent[i]; } return i; };
+  for (const [a, b] of state.bonds) parent[find(a - 1)] = find(b - 1);
+  let n = 0;
+  for (let i = 0; i < parent.length; i++) if (find(i) === i) n += 1;
+  return n;
+}
+
+function trianglesOf(adj) {
+  // each triangle a < b < c is counted once, at its smallest node
+  let n = 0;
+  for (let a = 1; a <= adj.length; a++) {
+    const up = adj[a - 1].map((x) => x[0]).filter((x) => x > a);
+    for (let i = 0; i < up.length; i++) {
+      const near = adj[up[i] - 1];
+      for (let j = i + 1; j < up.length; j++) if (near.some((x) => x[0] === up[j])) n += 1;
+    }
+  }
+  return n;
+}
+
+/**
+ * Colour refinement, started from the node types. A round gives each node the pair (its colour, the sorted
+ * list of (bond type, colour) of its neighbours); the distinct pairs are ranked in sorted order and the rank
+ * is the new colour, so no node number enters. It stops when a round adds no class.
+ * @returns {number} the number of classes at the end
+ */
+function refinementClasses(state) {
+  const adj = neighboursOf(state);
+  let colour = state.types.slice();
+  let count = new Set(colour).size;
+  for (let round = 0; round < state.types.length; round++) {
+    const sig = colour.map((c, i) => c + '|' + adj[i].map((x) => x[1] + ':' + colour[x[0] - 1]).sort().join(','));
+    const ranked = [...new Set(sig)].sort();
+    const next = sig.map((s) => ranked.indexOf(s));
+    if (ranked.length === count) break;
+    colour = next;
+    count = ranked.length;
+  }
+  return count;
+}
+
+/** The digest of the structure as numbered: node types and bonds, no resource. */
+function structureDigest(state) {
+  return digestOf({ schema: 'scm/e3/structure/0.1', types: state.types.join(''), bonds: state.bonds.map((b) => [b[0], b[1], b[2]]) });
+}
+
+/** Every per-tick feature of a state. */
+function featuresE3(state) {
+  const deg = degreesOf(state);
+  const histogram = new Array(E3.DEGREE_CAP + 1).fill(0);
+  let leaves = 0;
+  let branchPoints = 0;
+  let maxDegree = 0;
+  let paths2 = 0;
+  for (const d of deg) {
+    histogram[d] += 1;
+    if (d === 1) leaves += 1;
+    if (d >= 3) branchPoints += 1;
+    if (d > maxDegree) maxDegree = d;
+    paths2 += (d * (d - 1)) / 2;
+  }
+  const typeCounts = NODE_TYPES.map(() => 0);
+  let totalResource = 0;
+  for (let i = 0; i < state.types.length; i++) { typeCounts[state.types[i]] += 1; totalResource += state.res[i]; }
+  return {
+    nodes: state.types.length,
+    bonds: state.bonds.length,
+    components: componentsOf(state),
+    leaves,
+    branchPoints,
+    maxDegree,
+    triangles: trianglesOf(neighboursOf(state)),
+    paths2,
+    front: typeCounts[TIP],
+    totalResource,
+    degreeHistogram: histogram,
+    typeCounts,
+    halted: state.halt === 'none' ? 0 : 1,
+    refinementClasses: refinementClasses(state),
+    structureDigest: structureDigest(state),
+  };
+}
+
+/** The feature vector of the protocol from the descriptors of one tick. */
+function featureVector(descriptors) {
+  return FEATURE_ORDER.map((k) => descriptors[k]);
+}
+
+__exports.refinementClasses = refinementClasses;
+__exports.structureDigest = structureDigest;
+__exports.featuresE3 = featuresE3;
+__exports.featureVector = featureVector;
+__exports.FEATURE_SCHEMA_E3 = FEATURE_SCHEMA_E3;
+__exports.FEATURE_ORDER = FEATURE_ORDER;
+};
+
+// ---- src/observe/layout-graph.js ----
+__defs["src/observe/layout-graph.js"] = function (__exports, __req) {
+// A picture layout for a graph that grows: a ring with a fixed place for every node number.
+//
+// Node k sits at one of 64 places on a circle. The places are handed out in an order that spreads the first
+// few nodes round the whole ring (the six bits of k - 1 read backwards), so a node never moves when another
+// is added. Positions are computed from the node number alone. THEY CARRY NO INFORMATION: two nodes drawn
+// close together are no closer in the graph than two drawn far apart. Whole-number coordinates, from the
+// deterministic sine of src/detmath.js, so the layout is the same on every engine.
+
+const { dsin, dcos, TAU } = __req("src/detmath.js");
+
+const GRAPH_RING_PROJECTION = 'scm/projection/graph-ring/0.1';
+
+const PLACES = 64;
+const CENTRE = 500;
+const RADIUS = 390;
+
+function reversed6(k) {
+  let out = 0;
+  for (let bit = 0; bit < 6; bit++) if (k & (1 << bit)) out |= 1 << (5 - bit);
+  return out;
+}
+
+const SPOTS = Object.freeze(Array.from({ length: PLACES }, (unused, k) => {
+  const a = (TAU * reversed6(k)) / PLACES;
+  return Object.freeze({ x: Math.round(CENTRE + RADIUS * dsin(a)), y: Math.round(CENTRE - RADIUS * dcos(a)) });
+}));
+
+/** The radius of one node mark when `count` nodes are on the ring: smaller as the ring fills, 12 to 40. */
+function markRadius(count) {
+  let used = 1;
+  while (used < count) used *= 2; // the nodes present fill a ring of this many evenly spaced places
+  if (used < 2) return 40;
+  const chord = 2 * RADIUS * dsin(TAU / (2 * used));
+  return Math.max(12, Math.min(40, Math.floor(chord * 0.36)));
+}
+
+/**
+ * @param {{name: string}[]} nodes one entry per node, in order of node number; name = the word for its type
+ * @param {[number, number, string][]} bonds [a, b, word for the bond type]
+ * @returns the layout of Law v2 (src/kernel/lawkit/shape.js), with two more fields a glyph may read:
+ *          sites[k].type (the word for the node type) and siteRadius
+ */
+function ringLayout(nodes, bonds) {
+  if (nodes.length > PLACES) throw new RangeError('the ring has ' + PLACES + ' places');
+  return {
+    projectionId: GRAPH_RING_PROJECTION,
+    viewBox: [0, 0, 1000, 1000],
+    sites: nodes.map((node, k) => ({ id: k + 1, x: SPOTS[k].x, y: SPOTS[k].y, type: node.name })),
+    edges: bonds.map(([a, b, word]) => ({ id: 'b' + a + '-' + b, sites: [a, b], label: word + ' bond ' + a + ' to ' + b })),
+    siteRadius: markRadius(nodes.length),
+    loss: [
+      'Every node has a fixed place on a ring, set by its number alone. Positions, distances and crossings carry no information.',
+      'A grown bond and a bridge bond are drawn with the same stroke; the title of a stroke says which it is.',
+    ],
+    scaffold: {
+      summary: 'A graph of ' + nodes.length + ' nodes and ' + bonds.length + ' bonds, drawn on a ring.',
+      encoding: 'Each straight stroke is one bond between two nodes.',
+      loss: 'The strokes show which nodes are bonded and nothing of the rule that made the bonds.',
+    },
+  };
+}
+
+__exports.markRadius = markRadius;
+__exports.ringLayout = ringLayout;
+__exports.GRAPH_RING_PROJECTION = GRAPH_RING_PROJECTION;
+};
+
+// ---- src/kernel/e3/rules.js ----
+__defs["src/kernel/e3/rules.js"] = function (__exports, __req) {
+// E3: the rule tables and the one function that takes a state one tick on.
+//
+// A rule table is DATA: a list of conditions on a node and its neighbourhood, each with one action. A manifest
+// names a table by the flat parameter ruleSet and never carries a table or code. The tables are designed by
+// hand: everything they build is class A (experiments/protocols/e3-growth-v0.1.md, section 3).
+//
+// One tick, in this order: the hard limits, the feeds, flow, proposals (one per node at most), then the
+// proposals sorted by rule and node number and taken one by one, each accepted or rejected. The order in
+// which proposals were found does not matter (resolve sorts a copy). The only random draw is the choice
+// among several bridge targets; its stream depends on the seed, the tick and the proposing node and on
+// nothing else, so a run is a pure function of its manifest and inputs.
+// Runs unchanged in node and in a browser.
+
+const { createRng, mixSeed, hashString } = __req("src/prng.js");
+const { digestOf } = __req("src/kernel/digest.js");
+const { E3, TIP, STEM, HUB, GROWN, BRIDGE, makeState } = __req("src/kernel/e3/graph.js");
+
+function freezeData(value) {
+  if (value && typeof value === 'object' && !Object.isFrozen(value)) {
+    Object.freeze(value);
+    for (const k of Object.keys(value)) freezeData(value[k]);
+  }
+  return value;
+}
+
+const BRANCH_WHEN = [
+  { type: STEM, minRes: 5, minDegree: 0, maxDegree: 2 },
+  { type: TIP, minRes: 3, minDegree: 0, maxDegree: 1 },
+  { type: TIP, minRes: 2, minDegree: 1, maxDegree: 1 },
+];
+const BRANCH_THEN = [
+  { id: 'fork', act: 'sprout', cost: 3, give: 2, child: TIP, becomes: null },
+  { id: 'extend', act: 'sprout', cost: 2, give: 1, child: TIP, becomes: STEM },
+  { id: 'bridge', act: 'bridge', cost: 1, targetType: TIP, targetMaxDegree: 1, becomes: HUB },
+];
+/** The five orders that are not the original one: entry k says which action condition k gets. */
+const SHUFFLES = [[0, 2, 1], [1, 0, 2], [1, 2, 0], [2, 0, 1], [2, 1, 0]];
+
+function ruleTable(order) {
+  return { mode: 'rules', flow: { gap: 2 }, rules: BRANCH_WHEN.map((when, k) => ({ when: Object.assign({}, when), then: Object.assign({}, BRANCH_THEN[order[k]]) })) };
+}
+
+const TABLES = { 'branch-v1': ruleTable([0, 1, 2]) };
+SHUFFLES.forEach((order, k) => { TABLES['branch-v1-shuffle-' + (k + 1)] = ruleTable(order); });
+TABLES['random-growth'] = { mode: 'random' };
+TABLES['direct-draw'] = { mode: 'draw' };
+
+/** Every rule table by name. Frozen data; no function inside. */
+const RULE_SETS = freezeData(TABLES);
+const RULE_SET_NAMES = Object.freeze(Object.keys(RULE_SETS));
+
+/** The digest of one table: it enters the topology digest of every manifest that names the table. */
+function ruleSetDigest(name) {
+  return digestOf({ schema: 'scm/e3/rule-set/0.1', name, table: RULE_SETS[name] });
+}
+
+// ------------------------------------------------------------------------------------------ working copy
+
+function workOf(state) {
+  const adj = state.types.map(() => []);
+  for (const [a, b] of state.bonds) { adj[a - 1].push(b); adj[b - 1].push(a); }
+  return { types: state.types.slice(), res: state.res.slice(), bonds: state.bonds.map((b) => [b[0], b[1], b[2]]), adj };
+}
+
+function addBond(w, a, b, type) {
+  w.bonds.push(a < b ? [a, b, type] : [b, a, type]);
+  w.adj[a - 1].push(b);
+  w.adj[b - 1].push(a);
+}
+
+function addNode(w, type, res) {
+  w.types.push(type);
+  w.res.push(res);
+  w.adj.push([]);
+  return w.types.length;
+}
+
+function meets(when, w, node) {
+  const deg = w.adj[node - 1].length;
+  return w.types[node - 1] === when.type && w.res[node - 1] >= when.minRes && deg >= when.minDegree && deg <= when.maxDegree;
+}
+
+/** The nodes exactly two bonds from `node` that a bridge may take, in order of node number. */
+function targetsOf(w, node, then) {
+  const near = w.adj[node - 1];
+  const seen = new Set();
+  for (const mid of near) {
+    for (const far of w.adj[mid - 1]) {
+      if (far === node || near.indexOf(far) >= 0) continue;
+      if (w.types[far - 1] === then.targetType && w.adj[far - 1].length <= then.targetMaxDegree) seen.add(far);
+    }
+  }
+  return [...seen].sort((x, y) => x - y);
+}
+
+/** Which of `count` choices: a stream of its own for each (seed, tick, node). */
+function draw(seed, tick, node, count) {
+  if (count <= 1) return 0;
+  return createRng(mixSeed(mixSeed(seed, tick + 1), node)).int(count);
+}
+
+/**
+ * The proposals of one tick: each node offers the action of the first rule whose condition it meets.
+ * @returns {{rule: number, node: number, target?: number}[]} in order of node number
+ */
+function propose(table, w, seed, tick) {
+  const out = [];
+  for (let node = 1; node <= w.types.length; node++) {
+    for (let k = 0; k < table.rules.length; k++) {
+      const rule = table.rules[k];
+      if (!meets(rule.when, w, node)) continue;
+      if (rule.then.act === 'bridge') {
+        const targets = targetsOf(w, node, rule.then);
+        if (!targets.length) continue; // a bridge rule is met only when a target exists
+        out.push({ rule: k, node, target: targets[draw(seed, tick, node, targets.length)] });
+      } else {
+        out.push({ rule: k, node });
+      }
+      break;
+    }
+  }
+  return out;
+}
+
+/**
+ * Take the proposals one by one, sorted by rule and then by node number, whatever order they come in.
+ * A proposal is accepted when its condition still holds, it passes every limit and its target is still free.
+ * Each rejected one is a numeric event; an accepted one changes the working copy.
+ */
+function resolve(table, w, proposals, limits, numericEvents) {
+  const sorted = proposals.slice().sort((x, y) => (x.rule - y.rule) || (x.node - y.node));
+  const reject = (p, why) => numericEvents.push({ kind: 'rejected-proposal', site: p.node, value: p.rule + 1, detail: why });
+  for (const p of sorted) {
+    const rule = table.rules[p.rule];
+    const then = rule.then;
+    const at = p.node - 1;
+    if (!meets(rule.when, w, p.node) || w.res[at] < then.cost) { reject(p, 'conflict'); continue; }
+    if (w.bonds.length >= limits.maxBonds || w.adj[at].length >= E3.DEGREE_CAP) { reject(p, 'cap'); continue; }
+    if (then.act === 'sprout') {
+      if (w.types.length >= limits.maxNodes) { reject(p, 'cap'); continue; }
+      w.res[at] -= then.cost;
+      addBond(w, p.node, addNode(w, then.child, then.give), GROWN);
+    } else {
+      const t = p.target - 1;
+      if (w.adj[at].indexOf(p.target) >= 0 || w.types[t] !== then.targetType || w.adj[t].length > then.targetMaxDegree) { reject(p, 'conflict'); continue; }
+      if (w.adj[t].length >= E3.DEGREE_CAP) { reject(p, 'cap'); continue; }
+      w.res[at] -= then.cost;
+      addBond(w, p.node, p.target, BRIDGE);
+    }
+    if (then.becomes !== null) w.types[at] = then.becomes;
+  }
+}
+
+function flow(table, w, numericEvents) {
+  if (!table.flow) return;
+  const gap = table.flow.gap;
+  const move = new Array(w.res.length).fill(0);
+  for (const [a, b] of w.bonds) {
+    const ra = w.res[a - 1];
+    const rb = w.res[b - 1];
+    if (ra - rb >= gap && ra >= w.adj[a - 1].length) { move[a - 1] -= 1; move[b - 1] += 1; }
+    else if (rb - ra >= gap && rb >= w.adj[b - 1].length) { move[b - 1] -= 1; move[a - 1] += 1; }
+  }
+  for (let i = 0; i < move.length; i++) give(w, i + 1, move[i], numericEvents);
+}
+
+/** Add to a resource. What would pass the bound is lost, and the loss is recorded. */
+function give(w, node, amount, numericEvents) {
+  const next = w.res[node - 1] + amount;
+  if (next > E3.RES_CAP) {
+    numericEvents.push({ kind: 'clip', site: node, value: next - E3.RES_CAP, detail: 'resource above ' + E3.RES_CAP + ': ' + (next - E3.RES_CAP) + ' lost' });
+    w.res[node - 1] = E3.RES_CAP;
+  } else {
+    w.res[node - 1] = next;
+  }
+}
+
+function randomGrowth(model, w, tick) {
+  const rng = createRng(mixSeed(mixSeed(model.seed, hashString('e3-random-growth')), tick));
+  const open = () => { const list = []; for (let k = 1; k <= w.types.length; k++) if (w.adj[k - 1].length < E3.DEGREE_CAP) list.push(k); return list; };
+  if (w.types.length < model.targetNodes && w.types.length < model.maxNodes && w.bonds.length < model.maxBonds) {
+    const list = open();
+    if (list.length) addBond(w, list[rng.int(list.length)], addNode(w, TIP, 0), GROWN);
+  }
+  // an extra bond only when the nodes still to come leave room for it under targetBonds
+  const toCome = Math.max(0, Math.min(model.targetNodes, model.maxNodes) - w.types.length);
+  if (w.bonds.length + toCome < model.targetBonds && w.bonds.length < model.maxBonds) {
+    const list = open();
+    const pairs = [];
+    for (let i = 0; i < list.length; i++) for (let j = i + 1; j < list.length; j++) if (w.adj[list[i] - 1].indexOf(list[j]) < 0) pairs.push([list[i], list[j]]);
+    if (pairs.length) { const pick = pairs[rng.int(pairs.length)]; addBond(w, pick[0], pick[1], BRIDGE); }
+  }
+}
+
+/** The direct drawing: one new stem at the end of the chain the fed node is on. */
+function drawFeed(model, w, site, numericEvents) {
+  const seen = new Set([site]);
+  const stack = [site];
+  let end = site;
+  while (stack.length) {
+    const k = stack.pop();
+    if (k > end) end = k;
+    for (const next of w.adj[k - 1]) if (!seen.has(next)) { seen.add(next); stack.push(next); }
+  }
+  if (w.types.length >= model.maxNodes || w.bonds.length >= model.maxBonds || w.adj[end - 1].length >= E3.DEGREE_CAP) {
+    numericEvents.push({ kind: 'rejected-proposal', site, value: 0, detail: 'cap' });
+    return;
+  }
+  addBond(w, end, addNode(w, STEM, 0), GROWN);
+}
+
+/** The limit a state stands at before a step, or null. */
+function limitReached(model, state, tick) {
+  if (tick >= E3.TICK_CAP) return { halt: 'ticks', count: tick, detail: 'the run is at the limit of ' + E3.TICK_CAP + ' ticks' };
+  if (state.types.length >= model.maxNodes) return { halt: 'nodes', count: state.types.length, detail: 'the graph holds ' + state.types.length + ' nodes, the limit of this model' };
+  if (state.bonds.length >= model.maxBonds) return { halt: 'bonds', count: state.bonds.length, detail: 'the graph holds ' + state.bonds.length + ' bonds, the limit of this model' };
+  return null;
+}
+
+/**
+ * One tick. Pure: the state passed in is not changed, and the answer is a new frozen state.
+ * @param {Object} model the prepared model: {seed, table, maxNodes, maxBonds, targetNodes, targetBonds}
+ * @param {Object} state
+ * @param {{kind: 'feed', site: number, amount: number}[]} events the input events of this tick, in order
+ * @param {number} tick
+ * @returns {{state: Object, numericEvents: Object[], fatal: null}}
+ */
+function advance(model, state, events, tick) {
+  const numericEvents = [];
+  const rejectInputs = (why) => { for (const ev of events) numericEvents.push({ kind: 'rejected-input', site: ev.site, value: ev.amount, detail: why }); };
+  if (state.halt !== 'none') {
+    rejectInputs('the run has halted on a limit');
+    return { state: makeState(state.types, state.res, state.bonds, state.halt), numericEvents, fatal: null };
+  }
+  const limit = limitReached(model, state, tick);
+  if (limit !== null) {
+    numericEvents.push({ kind: 'cap', site: null, value: limit.count, detail: limit.detail + '; growth has ended' });
+    rejectInputs('the run has halted on a limit');
+    return { state: makeState(state.types, state.res, state.bonds, limit.halt), numericEvents, fatal: null };
+  }
+  const table = model.table;
+  const w = workOf(state);
+  for (const ev of events) {
+    if (ev.site > w.types.length) {
+      numericEvents.push({ kind: 'rejected-input', site: ev.site, value: ev.amount, detail: 'node ' + ev.site + ' does not exist at this tick' });
+      continue;
+    }
+    give(w, ev.site, ev.amount, numericEvents);
+    if (table.mode === 'draw') drawFeed(model, w, ev.site, numericEvents);
+  }
+  if (table.mode === 'rules') {
+    flow(table, w, numericEvents);
+    resolve(table, w, propose(table, w, model.seed, tick), model, numericEvents);
+  } else if (table.mode === 'random') {
+    randomGrowth(model, w, tick);
+  }
+  return { state: makeState(w.types, w.res, w.bonds, 'none'), numericEvents, fatal: null };
+}
+
+/** A mutable working copy of a state, for tests of propose and resolve. */
+function workingCopy(state) {
+  return workOf(state);
+}
+
+__exports.ruleSetDigest = ruleSetDigest;
+__exports.propose = propose;
+__exports.resolve = resolve;
+__exports.limitReached = limitReached;
+__exports.advance = advance;
+__exports.workingCopy = workingCopy;
+__exports.RULE_SETS = RULE_SETS;
+__exports.RULE_SET_NAMES = RULE_SET_NAMES;
+};
+
+// ---- src/kernel/e3/law.js ----
+__defs["src/kernel/e3/law.js"] = function (__exports, __req) {
+// E3 as a law: bounded growth on a graph under a designed table of local rules.
+// Law scm.e3.growth 0.1.0, written directly in the Law v2 shape (src/kernel/lawkit/shape.js). Whole numbers
+// only, whole ticks, no step size. It lives outside src/kernel/laws/ and is listed in the catalog.
+//
+// EVERYTHING HERE IS DESIGNED. The rule tables are written by hand; what they build is class A. Growth is
+// bounded by hard limits that are checked before each step (./graph.js, E3). Nothing grown here is a finding.
+// Protocol: experiments/protocols/e3-growth-v0.1.md.
+
+const { ERR } = __req("src/kernel/contracts.js");
+const { ScmError } = __req("src/kernel/errors.js");
+const { digestOf } = __req("src/kernel/digest.js");
+const { deepFreeze, readParams, isWhole } = __req("src/kernel/lawkit/params.js");
+const { hexToSeed } = __req("src/prng.js");
+const { registerGlyph, COLOR, esc } = __req("src/observe/glyphs.js");
+const { FEATURE_SCHEMA_E3, FEATURE_ORDER, featuresE3, featureVector } = __req("src/observe/features-e3.js");
+const { ringLayout } = __req("src/observe/layout-graph.js");
+const { E3, NODE_TYPES, BOND_TYPES, TIP, STATE_SCHEMA, makeState, checkState, serializeState, parseState, stateDigest, siteValues, siteDiff, distance } = __req("src/kernel/e3/graph.js");
+const { RULE_SETS, RULE_SET_NAMES, ruleSetDigest, advance } = __req("src/kernel/e3/rules.js");
+
+const E3_LAW_ID = 'scm.e3.growth';
+const E3_LAW_VERSION = '0.1.0';
+const PREFIX = 'scm.e3.';
+const GLYPH = 'graph';
+
+const PARAM_SPEC = deepFreeze([
+  { key: 'ruleSet', label: 'Rule table', type: 'select', options: RULE_SET_NAMES.slice(), default: 'branch-v1',
+    help: 'A named table of local rules, designed by hand. branch-v1 is the table under test; the shuffle tables hand its three actions to its three conditions in another order; random-growth and direct-draw are controls with no rule.' },
+  { key: 'ports', label: 'Start nodes', type: 'number', min: 1, max: E3.PORTS_MAX, default: 4, help: 'Isolated tips at tick 0. A stimulus feeds them.' },
+  { key: 'startRes', label: 'Start resource of each', type: 'number', min: 0, max: E3.RES_CAP, default: 2, help: 'Whole number. With 2, the table branch-v1 grows nothing until something is fed.' },
+  { key: 'maxNodes', label: 'Node limit', type: 'number', min: 2, max: E3.NODE_CAP, default: E3.NODE_CAP, help: 'Growth ends when the graph holds this many nodes. At most ' + E3.NODE_CAP + '.' },
+  { key: 'maxBonds', label: 'Bond limit', type: 'number', min: 1, max: E3.BOND_CAP, default: E3.BOND_CAP, help: 'Growth ends when the graph holds this many bonds. At most ' + E3.BOND_CAP + '.' },
+  { key: 'targetNodes', label: 'Random growth: nodes to reach', type: 'number', min: 1, max: E3.NODE_CAP, default: 32, help: 'Read by the table random-growth only.' },
+  { key: 'targetBonds', label: 'Random growth: bonds to reach', type: 'number', min: 0, max: E3.BOND_CAP, default: 40, help: 'Read by the table random-growth only.' },
+]);
+
+const MEASURES = deepFreeze([
+  { key: 'nodes', label: 'Nodes', unit: 'nodes', lo: 0, hi: E3.NODE_CAP, definition: 'The number of nodes at this tick.', validity: 'Exact at every tick.' },
+  { key: 'bonds', label: 'Bonds', unit: 'bonds', lo: 0, hi: null, definition: 'The number of bonds at this tick.', validity: 'Exact at every tick.' },
+  { key: 'front', label: 'Tips', unit: 'nodes', lo: 0, hi: E3.NODE_CAP, definition: 'The number of nodes of type tip at this tick.', validity: 'Exact at every tick.' },
+  { key: 'branchPoints', label: 'Nodes with three or more bonds', unit: 'nodes', lo: 0, hi: null, definition: 'The number of nodes that have at least three bonds.', validity: 'Exact at every tick.' },
+  { key: 'triangles', label: 'Triangles', unit: 'triangles', lo: 0, hi: null, definition: 'The number of sets of three nodes that are bonded each to each.', validity: 'Exact at every tick.' },
+  { key: 'totalResource', label: 'Resource held', unit: 'units', lo: 0, hi: null, definition: 'The sum of the resources of all nodes. It rises only by a feed.', validity: 'Exact at every tick.' },
+  { key: 'refinementClasses', label: 'Colour-refinement classes', unit: 'classes', lo: 0, hi: E3.NODE_CAP, definition: 'The number of classes colour refinement ends with, started from the node types. A descriptor: equal values do not show two graphs to be the same.', validity: 'Exact at every tick.' },
+]);
+
+function params(parameters) {
+  const p = readParams(parameters, PARAM_SPEC);
+  for (const k of Object.keys(p)) {
+    if (typeof p[k] === 'number' && !isWhole(p[k])) throw new ScmError(ERR.PARAM, k + ' must be a whole number', { key: k });
+  }
+  if (p.ports > p.maxNodes) throw new ScmError(ERR.PARAM, 'ports must not be above maxNodes', { key: 'ports' });
+  return p;
+}
+
+function makeObserver() {
+  let violations = 0;
+  let haltedAt = null;
+  let last = null;
+  let lastFeatures = null;
+  let total = 0;
+  return {
+    observe(tick, prev, state, info) {
+      const f = featuresE3(state);
+      let ok = state.res.every((r) => isWhole(r) && r >= 0 && r <= E3.RES_CAP);
+      const symbols = [];
+      let addedNodes = 0;
+      let addedBonds = 0;
+      if (prev !== null && prev !== undefined) {
+        let fed = 0;
+        for (const ev of (info && Array.isArray(info.inputs) ? info.inputs : [])) if (isWhole(ev.amount)) fed += ev.amount;
+        if (f.totalResource > total + fed) ok = false;
+        addedNodes = state.types.length - prev.types.length;
+        addedBonds = state.bonds.length - prev.bonds.length;
+        const halting = state.halt !== 'none' && prev.halt === 'none';
+        if (addedNodes > 0) symbols.push(PREFIX + 'node-added');
+        if (addedBonds > addedNodes) symbols.push(PREFIX + 'cycle-closed');
+        if (halting) symbols.push(PREFIX + 'halted');
+        if (addedNodes === 0 && addedBonds === 0 && !halting) symbols.push(PREFIX + 'still');
+        if (halting) haltedAt = tick;
+      }
+      if (!ok) violations += 1;
+      total = f.totalResource;
+      last = state;
+      lastFeatures = f;
+      return { descriptors: Object.assign({ addedNodes, addedBonds }, f), quality: ok ? 'valid' : 'invalid', symbols };
+    },
+    finish() {
+      const validity = {};
+      for (const m of MEASURES) validity[m.key] = { valid: true, reason: 'a whole number counted from the state', validFromTick: 0 };
+      return {
+        metrics: {
+          nodes: last ? last.types.length : 0,
+          bonds: last ? last.bonds.length : 0,
+          halt: last ? last.halt : 'none',
+          haltedAtTick: haltedAt,
+          capHit: !!last && last.halt !== 'none',
+          resourceViolations: violations,
+          featureVector: lastFeatures ? featureVector(lastFeatures) : null,
+        },
+        validity,
+        symbols: [],
+      };
+    },
+  };
+}
+
+function layoutOf(model, state) {
+  return ringLayout(state.types.map((t) => ({ name: NODE_TYPES[t] })), state.bonds.map((b) => [b[0], b[1], BOND_TYPES[b[2]]]));
+}
+
+// ------------------------------------------------------------------------------------------ the glyph
+// A tip is an open ring, a stem a filled disc, a hub a filled disc inside a second ring; the number in a
+// mark is the resource of the node. The node type comes from the layout (sites[k].type), which the law
+// builds from the state, so the picture is still drawn from the state alone.
+
+function drawGraph(values, layout) {
+  const r = typeof layout.siteRadius === 'number' ? layout.siteRadius : 40;
+  const count = {};
+  let s = '';
+  layout.sites.forEach((site, i) => {
+    const type = site.type || NODE_TYPES[TIP];
+    count[type] = (count[type] || 0) + 1;
+    const v = values[i];
+    const open = type === NODE_TYPES[TIP];
+    s += '<g><title>Node ' + esc(site.id) + ' (' + esc(type) + '): resource ' + v + '</title>';
+    if (type === 'hub') s += '<circle cx="' + site.x + '" cy="' + site.y + '" r="' + (r + 6) + '" fill="none" stroke="' + COLOR.text + '" stroke-width="3"/>';
+    s += '<circle cx="' + site.x + '" cy="' + site.y + '" r="' + r + '" fill="' + (open ? COLOR.ground : COLOR.on) + '" stroke="' + (open ? COLOR.on : COLOR.ground) + '" stroke-width="4"/>';
+    s += '<text x="' + site.x + '" y="' + (site.y + Math.round(r * 0.36)) + '" font-size="' + r + '" font-weight="700" fill="' + (open ? COLOR.on : COLOR.ground) + '" text-anchor="middle">' + v + '</text>';
+    s += '<text x="' + site.x + '" y="' + (site.y - r - 8) + '" font-size="' + Math.max(12, Math.round(r * 0.6)) + '" fill="' + COLOR.dim + '" text-anchor="middle">' + esc(site.id) + '</text></g>';
+  });
+  const kinds = NODE_TYPES.map((t) => (count[t] || 0) + ' ' + t + (count[t] === 1 ? '' : 's')).join(', ');
+  return {
+    body: s,
+    words: 'Nodes: ' + kinds + '. Resource of each node, in order of its number: ' + values.join(' ') + '.',
+    encoding: ['An open ring is a tip, a filled disc is a stem, a filled disc inside a second ring is a hub.', 'The number in a mark is the resource of the node; the small number above it is the node number.', 'Marks are drawn smaller as the ring fills; their size says nothing.'],
+    loss: [],
+  };
+}
+
+registerGlyph(GLYPH, {
+  draw(values, layout) { return drawGraph(values, layout); },
+  legend() {
+    return [
+      { text: 'Open ring: a tip. Filled disc: a stem. A smaller disc inside a ring: a hub. The word beside a node says its type too. The number in the mark is the resource of the node.' },
+      { text: 'Each stroke is a bond. Every node keeps one place on the ring for the whole run; places carry no information.' },
+      { text: 'Dashed outer ring: the resource of this node changed in the last step.' },
+    ];
+  },
+  describe(values) { return values.length + ' nodes. Resource of each, in order of node number: ' + values.join(' ') + '.'; },
+  plate: {
+    site(v, r, site) {
+      const type = site && site.type ? site.type : NODE_TYPES[TIP];
+      if (type === NODE_TYPES[TIP]) return { cls: 'is-off', mark: String(v), ring: r, body: null, needle: null, zero: false, text: type };
+      return { cls: 'is-on', mark: String(v), ring: r, body: type === 'hub' ? r * 0.62 : r, needle: null, zero: false, text: type };
+    },
+    marksChange: true,
+    diff(d) { return (d > 0 ? '+' : '\u2212') + Math.abs(d); },
+    change(before, after) {
+      const added = after.length - before.length;
+      let fed = 0;
+      for (let i = 0; i < before.length && i < after.length; i++) if (after[i] !== before[i]) fed += 1;
+      return (added > 0 ? added + (added === 1 ? ' node was' : ' nodes were') + ' added. ' : 'No node was added. ') + 'The resource of ' + fed + (fed === 1 ? ' node' : ' nodes') + ' changed.';
+    },
+  },
+  table: { row: 'Resource', cell(v) { return String(v); }, note: null, stateNote: 'The table shows the resource of each node. Types, bonds and the halt word are in the serialized state.' },
+});
+
+// ------------------------------------------------------------------------------------------ the law
+
+const E3_LAW = Object.freeze({
+  id: E3_LAW_ID,
+  version: E3_LAW_VERSION,
+  numericMode: 'bit-exact',
+  stateKind: 'graph64',
+  featureSchema: FEATURE_SCHEMA_E3,
+  title: 'E3: bounded growth on a graph (designed rules)',
+  summary: 'A graph of typed nodes grows from a few start nodes while input events feed resource into them. A named table of local rules says when a node sprouts a new node or bonds to a node two bonds away. Whole numbers only. Growth is bounded: at most ' + E3.NODE_CAP + ' nodes, ' + E3.BOND_CAP + ' bonds and ' + E3.TICK_CAP + ' ticks, checked before each step.',
+  designed: Object.freeze([
+    'Every rule table is written by hand: the conditions, the costs, the order of the rules. What a table builds is class A.',
+    'Three node types (tip, stem, hub), two bond types (grown, bridge), a resource from 0 to ' + E3.RES_CAP + ' per node.',
+    'Flow: one unit moves along a bond from the richer to the poorer end when they differ by 2 or more.',
+    'One proposal per node per tick; proposals are taken in the order rule, then node number; a seeded draw chooses among several bridge targets.',
+    'The limits: ' + E3.NODE_CAP + ' nodes, ' + E3.BOND_CAP + ' bonds, ' + E3.DEGREE_CAP + ' bonds per node, ' + E3.TICK_CAP + ' ticks. Reaching one ends growth and is recorded.',
+    'That fed nodes grow and unfed ones do not follows from the table and is not a result.',
+    'The ring picture: a fixed place for each node number. Positions carry no information.',
+  ]),
+  paramSpec: PARAM_SPEC,
+  measures: MEASURES,
+  inputKinds: deepFreeze([{ kind: 'feed', label: 'Feed: add resource to a node', fields: [{ name: 'site', type: 'int', min: 1, max: E3.NODE_CAP }, { name: 'amount', type: 'int', min: 1, max: E3.FEED_MAX }] }]),
+  idleLabel: null,
+  prepare(manifest) {
+    const p = params(manifest.parameters);
+    if (manifest.maxTicks > E3.TICK_CAP) throw new ScmError(ERR.PARAM, 'law ' + E3_LAW_ID + ' runs at most ' + E3.TICK_CAP + ' ticks; maxTicks ' + manifest.maxTicks + ' is refused');
+    return deepFreeze({
+      seed: hexToSeed(manifest.seed),
+      ruleSet: p.ruleSet,
+      table: RULE_SETS[p.ruleSet],
+      ports: p.ports,
+      startRes: p.startRes,
+      maxNodes: p.maxNodes,
+      maxBonds: p.maxBonds,
+      targetNodes: p.targetNodes,
+      targetBonds: p.targetBonds,
+      describe: { ruleSet: p.ruleSet, ruleSetDigest: ruleSetDigest(p.ruleSet), limits: { nodes: p.maxNodes, bonds: p.maxBonds, ticks: E3.TICK_CAP, bondsPerNode: E3.DEGREE_CAP, resource: E3.RES_CAP } },
+    });
+  },
+  validateInput(model, ev) {
+    if (!isWhole(ev.site) || ev.site < 1 || ev.site > E3.NODE_CAP) throw new ScmError(ERR.INPUT, 'feed names a node, a whole number from 1 to ' + E3.NODE_CAP);
+    if (!isWhole(ev.amount) || ev.amount < 1 || ev.amount > E3.FEED_MAX) throw new ScmError(ERR.INPUT, 'feed gives a whole amount from 1 to ' + E3.FEED_MAX);
+  },
+  init(model) {
+    return makeState(new Array(model.ports).fill(TIP), new Array(model.ports).fill(model.startRes), [], 'none');
+  },
+  step(model, state, events, tick) {
+    return advance(model, checkState(state), events, tick);
+  },
+  serializeState,
+  parseState,
+  stateDigest,
+  siteValues,
+  distance,
+  siteDiff,
+  labelInput(ev) { return 'scm.label.e3.feed-node-' + ev.site + '-amount-' + ev.amount; },
+  createObserver() { return makeObserver(); },
+  // the Law v2 fields
+  time: Object.freeze({ kind: 'ticks' }),
+  state: Object.freeze({
+    kind: 'graph64', schema: STATE_SCHEMA, unit: 'resource', exact: true, wrapped: false,
+    size: () => E3.NODE_CAP, vector: () => null, serialize: serializeState, parse: parseState, digest: stateDigest, siteValues, distance, siteDiff,
+  }),
+  glyph: GLYPH,
+  layout: layoutOf,
+  topology(parameters) {
+    const p = params(parameters);
+    const rules = ruleSetDigest(p.ruleSet);
+    return deepFreeze({ digest: digestOf({ schema: 'scm/e3/topology/0.1', ruleSet: p.ruleSet, ruleSetDigest: rules, ports: p.ports }), ruleSet: p.ruleSet, ruleSetDigest: rules, ports: p.ports });
+  },
+  ports: deepFreeze({
+    in: [{ name: 'feed', kind: 'event', unit: 'resource', shape: [2], timebase: 'tick' }],
+    out: [{ name: 'features', kind: 'whole', unit: '1', shape: [FEATURE_ORDER.length], timebase: 'tick', read: (state) => featureVector(featuresE3(state)) }],
+  }),
+  symbols: Object.freeze({ prefix: PREFIX }),
+  controls: deepFreeze([
+    { id: 'shuffled-rules', title: 'Shuffled rules: the same conditions with the actions in another order', parameters: { ruleSet: 'branch-v1-shuffle-3' } },
+    { id: 'random-growth', title: 'Random growth to given node and bond counts, no rule', parameters: { ruleSet: 'random-growth' } },
+    { id: 'direct-draw', title: 'Direct drawing of the stimulus, no rule (class B baseline)', parameters: { ruleSet: 'direct-draw' } },
+  ]),
+});
+
+__exports.E3_LAW_ID = E3_LAW_ID;
+__exports.E3_LAW_VERSION = E3_LAW_VERSION;
+__exports.E3_LAW = E3_LAW;
+};
+
 // ---- src/kernel/lawkit/catalog.js ----
 __defs["src/kernel/lawkit/catalog.js"] = function (__exports, __req) {
 // The engine's list of laws, as Law v2. Only a law listed here can run; a manifest never names code to load.
@@ -4306,9 +5729,10 @@ const { ERR } = __req("src/kernel/contracts.js");
 const { CODE } = __req("src/kernel/codes.js");
 const { LAWS } = __req("src/kernel/registry.js");
 const { normalizeLaw } = __req("src/kernel/lawkit/shape.js");
+const { E3_LAW } = __req("src/kernel/e3/law.js");
 
-/** Laws added after the first slice, oldest first. Empty until the first new law. */
-const ADDED = Object.freeze([]);
+/** Laws added after the first slice, oldest first. */
+const ADDED = Object.freeze([E3_LAW]);
 
 function build(laws) {
   const out = [];
@@ -5206,144 +6630,6 @@ __exports.runSim = runSim;
 __exports.replayVerify = replayVerify;
 };
 
-// ---- src/kernel/lawkit/params.js ----
-__defs["src/kernel/lawkit/params.js"] = function (__exports, __req) {
-// Small helpers for code outside the wall: one copy each, so new laws, the step check and the
-// experiment runner do not each write their own. The files behind the wall (src/kernel/laws/common.js,
-// manifest.js, run.js) keep their private copies until round two is closed; tests/lawkit-kit.test.mjs
-// checks that readParams here and the one in laws/common.js give the same answer and the same refusal.
-// Runs unchanged in node and in a browser. Contract: docs/CONTRACTS.md, section 12.
-
-const { ERR, LIMITS } = __req("src/kernel/contracts.js");
-const { ScmError } = __req("src/kernel/errors.js");
-const { canonicalJson } = __req("src/kernel/digest.js");
-
-/** Deep-freeze plain data (lists and objects), in place. Returns the value. */
-function deepFreeze(value) {
-  if (value && typeof value === 'object' && !Object.isFrozen(value)) {
-    Object.freeze(value);
-    for (const k of Object.keys(value)) deepFreeze(value[k]);
-  }
-  return value;
-}
-
-/** A fresh plain copy through the canonical form. Throws E_CANON for a value the canonical form cannot hold. */
-function plain(value) {
-  return JSON.parse(canonicalJson(value));
-}
-
-/** True for a whole number. */
-function isWhole(v) {
-  return typeof v === 'number' && Number.isInteger(v);
-}
-
-/** True for an object that is not a list, not a typed array and not an instance of a class. */
-function isPlainObject(v) {
-  if (v === null || typeof v !== 'object' || Array.isArray(v) || ArrayBuffer.isView(v)) return false;
-  const proto = Object.getPrototypeOf(v);
-  return proto === Object.prototype || proto === null;
-}
-
-/**
- * Read law parameters against a paramSpec (docs/CONTRACTS.md, section 6.1). Unknown keys, wrong types and
- * values out of range are refused (E_PARAM); a number that is not finite is refused with E_NON_FINITE.
- * A missing key takes the default. A spec entry with default null is optional and stays absent.
- * @param {Object|null|undefined} parameters
- * @param {{key: string, type: string, min?: number, max?: number, options?: string[], default: *}[]} spec
- * @returns {Object} plain values by key, in the order of the spec
- */
-function readParams(parameters, spec) {
-  const p = parameters === undefined || parameters === null ? {} : parameters;
-  if (typeof p !== 'object' || Array.isArray(p)) throw new ScmError(ERR.PARAM, 'parameters must be an object');
-  const byKey = {};
-  for (const s of spec) byKey[s.key] = s;
-  for (const key of Object.keys(p)) {
-    if (!Object.prototype.hasOwnProperty.call(byKey, key)) throw new ScmError(ERR.PARAM, 'unknown parameter "' + key + '"', { key });
-  }
-  const out = {};
-  for (const s of spec) {
-    let v = p[s.key];
-    if (v === undefined) {
-      if (s.default === null) continue;
-      v = s.default;
-    }
-    if (s.type === 'number') {
-      if (typeof v !== 'number') throw new ScmError(ERR.PARAM, s.key + ' must be a number', { key: s.key });
-      if (!Number.isFinite(v)) throw new ScmError(ERR.NON_FINITE, s.key + ' is not finite', { key: s.key });
-      if ((s.min !== undefined && v < s.min) || (s.max !== undefined && v > s.max)) {
-        throw new ScmError(ERR.PARAM, s.key + ' must be ' + s.min + ' to ' + s.max, { key: s.key, value: v });
-      }
-    } else if (s.type === 'select') {
-      if (typeof v !== 'string' || s.options.indexOf(v) < 0) {
-        throw new ScmError(ERR.PARAM, s.key + ' must be one of ' + s.options.join(', '), { key: s.key });
-      }
-    } else if (s.type === 'boolean') {
-      if (typeof v !== 'boolean') throw new ScmError(ERR.PARAM, s.key + ' must be true or false', { key: s.key });
-    } else if (s.type === 'bits') {
-      if (typeof v !== 'string' || !/^[01]{7}$/.test(v)) throw new ScmError(ERR.PARAM, s.key + ' must be 7 characters of 0 and 1, site 1 first', { key: s.key });
-    } else if (s.type === 'seed') {
-      if (typeof v !== 'string' || !/^[0-9a-f]{1,8}$/.test(v)) throw new ScmError(ERR.PARAM, s.key + ' must be 1 to 8 lower-case hex digits', { key: s.key });
-    }
-    out[s.key] = v;
-  }
-  return out;
-}
-
-/**
- * The checks every input event passes before the law's own validateInput sees it: the same ones
- * manifest.js makes for a file of inputs and run.js makes for an event added by hand.
- *   E_INPUT       not a plain object, more than 16 fields, tick not a whole number or negative, unknown
- *                 kind, a field the kind does not declare, a declared field that is missing or not a number
- *   E_NON_FINITE  a number that is not finite
- * It does not look at the order of ticks or at maxTicks (those belong to the file of inputs as a whole)
- * and it does not ask the law.
- * @param {Object} event
- * @param {{kind: string, fields: {name: string}[]}[]} inputKinds the law's inputKinds
- * @param {string} [where] words put before a message, for example 'input event 3: '
- * @returns {Object} the same event
- */
-function checkEvent(event, inputKinds, where) {
-  const w = typeof where === 'string' ? where : '';
-  if (!isPlainObject(event)) throw new ScmError(ERR.INPUT, w + 'an input event must be an object');
-  const keys = Object.keys(event);
-  if (keys.length > 16) throw new ScmError(ERR.INPUT, w + 'too many fields');
-  for (const k of keys) {
-    const v = event[k];
-    if (typeof v === 'number' && !Number.isFinite(v)) throw new ScmError(ERR.NON_FINITE, w + 'field "' + k.slice(0, 40) + '" is not finite');
-  }
-  if (!isWhole(event.tick)) throw new ScmError(ERR.INPUT, w + 'tick must be a whole number');
-  if (event.tick < 0) throw new ScmError(ERR.INPUT, w + 'tick is negative');
-  let found = null;
-  if (typeof event.kind === 'string') {
-    for (const k of Array.isArray(inputKinds) ? inputKinds : []) if (k && k.kind === event.kind) { found = k; break; }
-  }
-  if (found === null) {
-    throw new ScmError(ERR.INPUT, w + 'unknown kind ' + (typeof event.kind === 'string' ? JSON.stringify(event.kind).slice(0, 40) : 'of type ' + (event.kind === null ? 'null' : typeof event.kind)));
-  }
-  const fields = found.fields.map((f) => f.name);
-  for (const k of keys) {
-    if (k !== 'tick' && k !== 'kind' && fields.indexOf(k) < 0) throw new ScmError(ERR.INPUT, w + 'unknown field "' + k.slice(0, 40) + '"');
-  }
-  for (const f of fields) {
-    if (typeof event[f] !== 'number') throw new ScmError(ERR.INPUT, w + 'field "' + f + '" must be a number');
-  }
-  return event;
-}
-
-/** A short text is a string of 1 to LIMITS.MAX_STRING characters. */
-function isShortText(v) {
-  return typeof v === 'string' && v.length > 0 && v.length <= LIMITS.MAX_STRING;
-}
-
-__exports.deepFreeze = deepFreeze;
-__exports.plain = plain;
-__exports.isWhole = isWhole;
-__exports.isPlainObject = isPlainObject;
-__exports.readParams = readParams;
-__exports.checkEvent = checkEvent;
-__exports.isShortText = isShortText;
-};
-
 // ---- src/kernel/e0/protocol.js ----
 __defs["src/kernel/e0/protocol.js"] = function (__exports, __req) {
 // The frozen E0 protocol and its digest. The digest is digestFileText of the file (line ends made LF).
@@ -5621,6 +6907,363 @@ const COMPOSE_V01 = Object.freeze({
 __exports.COMPOSE_V01 = COMPOSE_V01;
 };
 
+// ---- src/kernel/protocols/e3-growth-v0.1.js ----
+__defs["src/kernel/protocols/e3-growth-v0.1.js"] = function (__exports, __req) {
+// Protocol e3-growth-v0.1 as an entry of the protocol registry (./index.js).
+//
+// Standing 'pre-registered'. It covers the law scm.e3.growth, so the one door (../manifest2.js) refuses its
+// training and held-out RUN seeds for that law until a grant in ./grants.js names them. No grant exists.
+//
+// What the door does NOT guard: the pattern seeds (the seeds of the stimulus files). A stimulus is an input
+// file, and the door never sees the seed it was made from. They are listed here so that the tools of the
+// protocol and its tests read one list; keeping them unused until the pass is a rule of the protocol text,
+// held by the people and the runner, not by code.
+//
+// The digest is digestFileText of the file (line ends made LF); the registry test fails when they disagree.
+
+const { E3_LAW, E3_LAW_ID, E3_LAW_VERSION } = __req("src/kernel/e3/law.js");
+
+const NONE = Object.freeze([]);
+const family = (prefix, count) => Object.freeze(Array.from({ length: count }, (unused, i) => prefix + (i + 1).toString(16).padStart(8 - prefix.length, '0')));
+
+const E3_GROWTH_ID = 'e3-growth-v0.1';
+const E3_GROWTH_DIGEST = 'sha256:931e12462a8183b880e4272f92fa5a06498b0544521d364cc8661cbca2302e15';
+
+/** Run seeds: 20 for training, 20 held out. */
+const E3_TRAIN_SEEDS = family('a3', 20);
+const E3_HELD_OUT_SEEDS = family('b3', 20);
+/** Pattern seeds, one for each run seed of the same number. Not guarded by the door (see above). */
+const E3_PATTERN_SEEDS = Object.freeze({ train: family('a31', 20), heldOut: family('b31', 20) });
+/**
+ * Control seeds: the random-stimulus pattern seeds of each split, ONE FOR EACH UNIT (60: the unit with run seed
+ * number i from 1 and class number c from 0 uses number 3(i - 1) + c + 1), and the bootstrap seed.
+ */
+const E3_CONTROL_SEEDS = Object.freeze({ randomStimulusTrain: family('cc31', 60), randomStimulusHeldOut: family('cc32', 60), bootstrap: 'cc300001' });
+
+/** What every planned run has in common (section 7). */
+const E3_PLAN = Object.freeze({
+  maxTicks: 48,
+  parameters: Object.freeze({ ports: 4, startRes: 2, maxNodes: 64, maxBonds: 256 }),
+  ruleSets: Object.freeze(['branch-v1', 'branch-v1-shuffle-1', 'branch-v1-shuffle-2', 'branch-v1-shuffle-3', 'branch-v1-shuffle-4', 'branch-v1-shuffle-5', 'random-growth', 'direct-draw']),
+  arms: Object.freeze(['real', 'random-stimulus', 'random-growth', 'shuffled-1', 'shuffled-2', 'shuffled-3', 'shuffled-4', 'shuffled-5', 'direct-draw', 'no-stimulus']),
+  runsPerSplit: 500,
+});
+
+const E3_GROWTH_V01 = Object.freeze({
+  id: E3_GROWTH_ID,
+  file: 'experiments/protocols/e3-growth-v0.1.md',
+  digest: E3_GROWTH_DIGEST,
+  standing: 'pre-registered',
+  round: null,
+  hasPlan: true,
+  laws: Object.freeze([Object.freeze({ id: E3_LAW_ID, version: E3_LAW_VERSION })]),
+  seeds: Object.freeze({
+    train: E3_TRAIN_SEEDS,
+    heldOut: E3_HELD_OUT_SEEDS,
+    control: Object.freeze([...E3_CONTROL_SEEDS.randomStimulusTrain, ...E3_CONTROL_SEEDS.randomStimulusHeldOut, E3_CONTROL_SEEDS.bootstrap]),
+    spent: NONE,
+  }),
+  patternSeeds: E3_PATTERN_SEEDS,
+  freezeFile: null,
+  /**
+   * Has the manifest the seed, length and parameters of a run of the plan? "On the plan" and nothing more.
+   * A run of this protocol is a manifest WITH its stimulus file, and this check sees the manifest alone: it
+   * cannot tell whether the stimulus is the planned one. The second argument is not used for that reason.
+   * @returns {{planned: boolean, reason: string, split: string|null}}
+   */
+  planned(manifest) {
+    const no = (reason) => ({ planned: false, reason, split: null });
+    if (!manifest || manifest.lawId !== E3_LAW_ID) return no('the protocol covers law ' + E3_LAW_ID + ' only');
+    const seed = manifest.seed;
+    const split = E3_TRAIN_SEEDS.indexOf(seed) >= 0 ? 'train' : E3_HELD_OUT_SEEDS.indexOf(seed) >= 0 ? 'heldOut' : null;
+    if (split === null) return no('seed ' + String(seed) + ' is not one of the 20 training or 20 held-out seeds of ' + E3_GROWTH_ID);
+    if (manifest.maxTicks !== E3_PLAN.maxTicks) return no('a planned run has ' + E3_PLAN.maxTicks + ' ticks');
+    // a parameter a manifest leaves out has the default of the law
+    const p = {};
+    for (const spec of E3_LAW.paramSpec) p[spec.key] = spec.default;
+    Object.assign(p, manifest.parameters);
+    for (const k of Object.keys(E3_PLAN.parameters)) {
+      if (p[k] !== E3_PLAN.parameters[k]) return no('a planned run has ' + k + ' ' + E3_PLAN.parameters[k]);
+    }
+    if (E3_PLAN.ruleSets.indexOf(p.ruleSet) < 0) return no('the rule table is not one of the plan');
+    return { planned: true, reason: 'seed, length and parameters of the plan, table ' + p.ruleSet + '; the stimulus file is not checked here', split };
+  },
+  /**
+   * No blocks. A block (./blocks.js) is a grid of parameters with empty inputs; a unit of this protocol is
+   * a seed with a stimulus file, and one arm takes two parameters from the result of another run. The plan
+   * is section 7 of the text; a plan module that builds the manifests does not exist yet.
+   */
+  blocks() {
+    return NONE;
+  },
+});
+
+__exports.E3_GROWTH_ID = E3_GROWTH_ID;
+__exports.E3_GROWTH_DIGEST = E3_GROWTH_DIGEST;
+__exports.E3_TRAIN_SEEDS = E3_TRAIN_SEEDS;
+__exports.E3_HELD_OUT_SEEDS = E3_HELD_OUT_SEEDS;
+__exports.E3_PATTERN_SEEDS = E3_PATTERN_SEEDS;
+__exports.E3_CONTROL_SEEDS = E3_CONTROL_SEEDS;
+__exports.E3_PLAN = E3_PLAN;
+__exports.E3_GROWTH_V01 = E3_GROWTH_V01;
+};
+
+// ---- src/kernel/protocols/kute-utility-v0.1.js ----
+__defs["src/kernel/protocols/kute-utility-v0.1.js"] = function (__exports, __req) {
+// Protocol kute-utility-v0.1 as an entry of the protocol registry (./index.js), and its corpus as data.
+//
+// Standing 'pre-registered': the text was written before any run on a corpus seed.
+//
+// It covers corpora and byte counts, not a law, so `laws` is empty: a manifest of E0, E1 or E2 is never
+// "under" this protocol, and the protocols of those laws are unchanged. The corpus is made of runs of those
+// three laws all the same, so the entry names them under `reserves`: the door (../manifest2.js) reads that
+// list for seed refusal ONLY and refuses every corpus seed for those laws (fit and select as training seeds,
+// evaluation as held-out seeds) until the grants of this protocol are in ./grants.js. tools/kute/corpus.mjs
+// asks the protocol gate as well before it builds anything on these seeds.
+//
+// The digest is digestFileText of the file (line ends made LF); tests/kute-corpus.test.mjs fails when the
+// file and this constant disagree. This file imports nothing.
+
+const NONE = Object.freeze([]);
+const deep = (o) => {
+  if (o && typeof o === 'object' && !Object.isFrozen(o)) { Object.values(o).forEach(deep); Object.freeze(o); }
+  return o;
+};
+
+/** Vocabulary sizes of section 5. */
+const KUTE_VOCAB_SIZES = Object.freeze([64, 128, 256, 512]);
+/** SHA-256 of the one executable this protocol measures (section 7), and the line it prints. */
+const KUTE_SHA256 = '2768d52b692e0e17fe58b5d9766f60f43cf5a700d061553ac76fc0ff6eaa2853';
+const KUTE_VERSION_LINE = 'kute 0.10.0';
+/** Digest (text with LF line ends) of experiments/fixtures/kute-corpus-digests.json, the frozen split (section 2). */
+const KUTE_FIXTURE_DIGEST = 'sha256:b7c1de4c96a6941c5587e649eba606d27d0f582038c9c7af2c4d2336fccdf111';
+/** A kick every this many ticks (section 2). */
+const KUTE_KICK_EVERY = 50;
+const KUTE_KICK_DELTAS = Object.freeze([-1, -0.5, 0.5, 1]);
+
+const KUTE_SPLITS = Object.freeze(['fit', 'select', 'evaluation']);
+const KUTE_LENGTHS = Object.freeze(['short', 'long']);
+const SPLIT_LETTER = Object.freeze({ fit: 'a', select: 'b', evaluation: 'e' });
+const COUNTS = Object.freeze({ fit: [16, 8], select: [8, 4], evaluation: [16, 16] });
+
+/** The seeds of one group digit, split and length: c8, digit, split letter, length digit, three hex digits from 001. */
+function family(digit, split, lengthIndex) {
+  const out = [];
+  for (let i = 1; i <= COUNTS[split][lengthIndex]; i++) out.push('c8' + digit + SPLIT_LETTER[split] + lengthIndex + i.toString(16).padStart(3, '0'));
+  return out;
+}
+
+function group(id, digit, lawId, recipe, dt, parameters, short, long) {
+  const seeds = {};
+  for (const split of KUTE_SPLITS) seeds[split] = { short: family(digit, split, 0), long: family(digit, split, 1) };
+  return { id, lawId, recipe, dt, parameters, ticks: { short, long }, seeds };
+}
+
+/**
+ * The corpus: {id, groups: [{id, lawId, recipe: 'walk'|'kick', dt: number|null, parameters, ticks: {short, long},
+ * seeds: {fit|select|evaluation: {short: string[], long: string[]}}}]}. tools/kute/corpus.mjs turns it into runs.
+ */
+const KUTE_SPEC = deep({
+  id: 'kute-utility-v0.1',
+  groups: [
+    group('e0-walk', '0', 'scm.e0.fano-fold', 'walk', null, { pairTopology: 'none', tripleTopology: 'fano' }, 24, 4000),
+    group('e1-kick', '1', 'scm.e1.dissipative', 'kick', 0.01, { pairTopology: 'k7', beta: 0.1, tripleTopology: 'fano', gamma: 0.3 }, 400, 4000),
+    group('e2-kick', '2', 'scm.e2.phase', 'kick', 0.02,
+      { pairTopology: 'k7', K2: 0.1, tripleTopology: 'fano', K3: 0.3, deltaMode: 'uniform', delta: 0.7853981633974483 }, 400, 4000),
+  ],
+});
+
+function seedsOf(splits) {
+  const out = [];
+  for (const g of KUTE_SPEC.groups) for (const split of splits) for (const length of KUTE_LENGTHS) out.push(...g.seeds[split][length]);
+  return Object.freeze(out);
+}
+
+const KUTE_UTILITY_V01 = Object.freeze({
+  id: 'kute-utility-v0.1',
+  file: 'experiments/protocols/kute-utility-v0.1.md',
+  digest: 'sha256:ca998ce971acdf9272e1a5bc9a6d69d4c002ff0464eb92001fe5a95f38c91737',
+  standing: 'pre-registered',
+  round: null,
+  hasPlan: false,
+  laws: NONE,
+  /** The laws the corpus runs. Read by the door for seed refusal only; it makes no manifest "under" this protocol. */
+  reserves: deep(KUTE_SPEC.groups.map((g) => ({ id: g.lawId }))),
+  /** train = the fit and select seeds; heldOut = the evaluation seeds. No control topology, nothing spent. */
+  seeds: Object.freeze({ train: seedsOf(['fit', 'select']), heldOut: seedsOf(['evaluation']), control: NONE, spent: NONE }),
+  freezeFile: null,
+  /** No manifest is a planned run of this protocol in the registry's sense: a corpus run carries no protocol digest. */
+  planned() {
+    return { planned: false, reason: 'the protocol covers corpora and byte counts, not a manifest', split: null };
+  },
+  /** No blocks: the corpus is KUTE_SPEC above, not a grid of a law. */
+  blocks() {
+    return NONE;
+  },
+});
+
+__exports.KUTE_VOCAB_SIZES = KUTE_VOCAB_SIZES;
+__exports.KUTE_SHA256 = KUTE_SHA256;
+__exports.KUTE_VERSION_LINE = KUTE_VERSION_LINE;
+__exports.KUTE_FIXTURE_DIGEST = KUTE_FIXTURE_DIGEST;
+__exports.KUTE_KICK_EVERY = KUTE_KICK_EVERY;
+__exports.KUTE_KICK_DELTAS = KUTE_KICK_DELTAS;
+__exports.KUTE_SPLITS = KUTE_SPLITS;
+__exports.KUTE_LENGTHS = KUTE_LENGTHS;
+__exports.KUTE_SPEC = KUTE_SPEC;
+__exports.KUTE_UTILITY_V01 = KUTE_UTILITY_V01;
+};
+
+// ---- src/kernel/protocols/calibration-v0.1.js ----
+__defs["src/kernel/protocols/calibration-v0.1.js"] = function (__exports, __req) {
+// Protocol calibration-v0.1 as an entry of the protocol registry (./index.js).
+//
+// Standing 'calibration': it measures the decision rule of e1-e2-v0.2 (how often the paired bootstrap marks
+// one control against the other seven, and how large a planted shift it finds). It is evidence about the
+// method only. It has no held-out seeds and names no candidate.
+//
+// It covers E1 and E2, so the one door (../manifest2.js) refuses its seeds for both laws until its training
+// grant is in ./grants.js. Its seeds are a family of their own (ca000001 to ca000064); a test holds them
+// apart from the lists of every other protocol.
+//
+// The eight control topologies are the eight of e1-e2-v0.2: the very list of ../laws/protocol.js, not a copy.
+// They are parameters of the plan (tripleSeed), so `seeds.control` is left empty here and no sharing has to
+// be declared in ./index.js. The seven lines are in no block: this protocol never runs them.
+//
+// It imports two files only, both already among the files the round-two tools pin (contracts.js and
+// ../laws/protocol.js), so registering it adds one file to that list and no more. For that reason `planned`
+// is written here and does not call inPlan of ./blocks.js; a test holds the two to the same answers.
+//
+// This file refuses nothing and releases nothing. The digest is digestFileText of the protocol file;
+// tests/calibration.test.mjs fails when the file and this constant differ.
+
+const { LAW, LAW_VERSION } = __req("src/kernel/contracts.js");
+const { PROTOCOL_PLANS } = __req("src/kernel/laws/protocol.js");
+
+const NONE = Object.freeze([]);
+const QUARTER_PI = 0.7853981633974483;
+
+const CALIBRATION_ID = 'calibration-v0.1';
+const CALIBRATION_DIGEST = 'sha256:54956247b4d89ffe657d1beedd5b3238189a6bbe8f7ead06ef507feda5d6f8d7';
+
+/** The 100 calibration seeds, ca000001 to ca000064, in order. */
+const CALIBRATION_SEEDS = Object.freeze(Array.from({ length: 100 }, (_, i) => 'ca' + (i + 1).toString(16).padStart(6, '0')));
+
+/** The eight control topologies of e1-e2-v0.2 (its own list). */
+const CALIBRATION_CONTROLS = PROTOCOL_PLANS['e1-e2-v0.2'].controlSeeds;
+
+/** The grid of section 4: the cells of e1-e2-v0.2 with a triple strength above 0. */
+const CALIBRATION_GRID = Object.freeze({
+  e1: Object.freeze({ dt: 0.01, maxTicks: 4000, beta: Object.freeze([0, 0.1, 0.3]), gamma: Object.freeze([0.1, 0.3, 0.6]) }),
+  e2: Object.freeze({ dt: 0.02, maxTicks: 2000, K2: Object.freeze([0, 0.1, 0.3]), K3: Object.freeze([0.1, 0.3, 0.6]), delta: Object.freeze([0, QUARTER_PI, -QUARTER_PI]) }),
+});
+
+const one = (set) => [{ set }];
+const each = (name, values) => values.map((v) => ({ set: { [name]: v } }));
+const controls = () => CALIBRATION_CONTROLS.map((s) => ({ set: { tripleTopology: 'shuffled-triple', tripleSeed: s } }));
+
+function freezeBlocks(blocks) {
+  for (const b of blocks) {
+    for (const f of b.factors) { for (const a of f) { Object.freeze(a.set); Object.freeze(a); } Object.freeze(f); }
+    Object.freeze(b.factors);
+    Object.freeze(b);
+  }
+  return Object.freeze(blocks);
+}
+
+/**
+ * The plan as blocks (./blocks.js): one block per law, the eight controls in every cell, no seven lines.
+ * With no argument it is the plan of the protocol. The plan module hands in other seeds and a smaller grid
+ * for a development pass; such blocks carry no protocol digest and are on no plan.
+ * @param {{seeds?: string[], split?: string|null, protocolDigest?: string|null, e1?: Object, e2?: Object}} [o]
+ */
+function calibrationBlocks(o) {
+  const g1 = Object.assign({}, CALIBRATION_GRID.e1, o && o.e1);
+  const g2 = Object.assign({}, CALIBRATION_GRID.e2, o && o.e2);
+  const head = {
+    split: o && o.split !== undefined ? o.split : 'train',
+    protocolDigest: o && o.protocolDigest !== undefined ? o.protocolDigest : CALIBRATION_DIGEST,
+    lawVersion: LAW_VERSION,
+    seeds: o && o.seeds ? o.seeds : CALIBRATION_SEEDS,
+  };
+  return freezeBlocks([
+    Object.assign({ id: CALIBRATION_ID + '/e1', slug: 'calibration-v0-1-e1', part: 'the E1 grid of the calibration', lawId: LAW.E1, dt: g1.dt, maxTicks: g1.maxTicks, factors: [
+      one({ alpha: 1, weightMode: 'seeded-balanced', initAmplitude: 0.5, pairTopology: 'k7', initMode: 'seeded' }),
+      each('beta', g1.beta),
+      each('gamma', g1.gamma),
+      controls(),
+    ] }, head),
+    Object.assign({ id: CALIBRATION_ID + '/e2', slug: 'calibration-v0-1-e2', part: 'the E2 grid of the calibration', lawId: LAW.E2, dt: g2.dt, maxTicks: g2.maxTicks, factors: [
+      one({ weightMode: 'seeded-balanced', omegaMode: 'seeded', omegaSpread: 1, initMode: 'seeded', normalization: 'none', pairTopology: 'k7' }),
+      each('K2', g2.K2),
+      each('K3', g2.K3),
+      controls(),
+      g2.delta.map((d) => (d === 0 ? { set: { deltaMode: 'zero' } } : { set: { deltaMode: 'uniform', delta: d } })),
+    ] }, head),
+  ]);
+}
+
+let ownBlocks = null;
+let ownKeys = null;   // law id -> Set of parameter keys of the planned combinations
+
+const keyOf = (parameters) => JSON.stringify(Object.keys(parameters).sort().map((k) => [k, parameters[k]]));
+
+function planKeys() {
+  if (!ownKeys) {
+    ownKeys = new Map(CALIBRATION_V01.blocks().map((b) => [b.lawId, new Set(
+      b.factors.reduce((partials, factor) => partials.flatMap((p) => factor.map((alt) => Object.assign({}, p, alt.set))), [{}]).map(keyOf),
+    )]));
+  }
+  return ownKeys;
+}
+
+const CALIBRATION_V01 = Object.freeze({
+  id: CALIBRATION_ID,
+  file: 'experiments/protocols/calibration-v0.1.md',
+  digest: CALIBRATION_DIGEST,
+  standing: 'calibration',
+  round: null,
+  hasPlan: true,
+  laws: Object.freeze([
+    Object.freeze({ id: LAW.E1, version: LAW_VERSION }),
+    Object.freeze({ id: LAW.E2, version: LAW_VERSION }),
+  ]),
+  seeds: Object.freeze({ train: CALIBRATION_SEEDS, heldOut: NONE, control: NONE, spent: NONE }),
+  freezeFile: null,
+  /**
+   * Is the manifest one of the 28,800 runs of the plan? "On the plan" and nothing more: not that the run
+   * was made, nor when, nor by which tool.
+   * @returns {{planned: boolean, reason: string, split: string|null}}
+   */
+  planned(manifest, emptyInputDigest) {
+    const no = (reason) => ({ planned: false, reason, split: null });
+    if (!manifest || typeof manifest !== 'object') return no('no manifest');
+    if (manifest.protocolDigest !== CALIBRATION_DIGEST) return no('it does not carry the digest of ' + CALIBRATION_ID);
+    const block = CALIBRATION_V01.blocks().find((b) => b.lawId === manifest.lawId);
+    if (!block) return no('the plan has no runs of law ' + String(manifest.lawId));
+    if (block.seeds.indexOf(manifest.seed) < 0) return no('seed ' + String(manifest.seed) + ' is not a seed of the plan');
+    if (emptyInputDigest && manifest.inputDigest !== emptyInputDigest) return no('it has input events; planned runs have none');
+    if (manifest.maxTicks !== block.maxTicks) return no('planned runs of this law have ' + block.maxTicks + ' ticks');
+    if (manifest.dt !== block.dt) return no('planned runs of this law use dt ' + block.dt);
+    const given = manifest.parameters && typeof manifest.parameters === 'object' ? manifest.parameters : {};
+    if (!planKeys().get(block.lawId).has(keyOf(given))) return no('its parameters are not a planned combination');
+    return { planned: true, reason: block.part, split: block.split };
+  },
+  blocks() {
+    if (!ownBlocks) ownBlocks = calibrationBlocks();
+    return ownBlocks;
+  },
+});
+
+__exports.calibrationBlocks = calibrationBlocks;
+__exports.CALIBRATION_ID = CALIBRATION_ID;
+__exports.CALIBRATION_DIGEST = CALIBRATION_DIGEST;
+__exports.CALIBRATION_SEEDS = CALIBRATION_SEEDS;
+__exports.CALIBRATION_CONTROLS = CALIBRATION_CONTROLS;
+__exports.CALIBRATION_GRID = CALIBRATION_GRID;
+__exports.CALIBRATION_V01 = CALIBRATION_V01;
+};
+
 // ---- src/kernel/protocols/index.js ----
 __defs["src/kernel/protocols/index.js"] = function (__exports, __req) {
 // The protocol registry: every protocol this checkout can name, in one list, with one shape.
@@ -5631,6 +7274,7 @@ __defs["src/kernel/protocols/index.js"] = function (__exports, __req) {
 //   round: string|null,            'round one', 'round two', or null for a protocol without rounds
 //   hasPlan: boolean,              false when the protocol has no grid and no seed list (E0)
 //   laws: {id, version}[],
+//   reserves?: {id}[],             only for a protocol that covers no law: the laws for which the door refuses its seeds
 //   seeds: {train: string[], heldOut: string[], control: string[], spent: string[]},
 //   planned(manifest, emptyInputDigest) -> {planned: boolean, reason: string, split: string|null},
 //   blocks(release?) -> Block[]    the plan as data (./blocks.js)
@@ -5649,9 +7293,12 @@ __defs["src/kernel/protocols/index.js"] = function (__exports, __req) {
 const { E0_V01 } = __req("src/kernel/protocols/e0-v0.1.js");
 const { E1_E2_V01, E1_E2_V02 } = __req("src/kernel/protocols/e1-e2.js");
 const { COMPOSE_V01 } = __req("src/kernel/protocols/compose-v0.1.js");
+const { E3_GROWTH_V01 } = __req("src/kernel/protocols/e3-growth-v0.1.js");
+const { KUTE_UTILITY_V01 } = __req("src/kernel/protocols/kute-utility-v0.1.js");
+const { CALIBRATION_V01 } = __req("src/kernel/protocols/calibration-v0.1.js");
 
 /** Every protocol this checkout can name. Protocols of one law are in order, oldest first. */
-const PROTOCOLS = Object.freeze([E0_V01, E1_E2_V01, E1_E2_V02, COMPOSE_V01]);
+const PROTOCOLS = Object.freeze([E0_V01, E1_E2_V01, E1_E2_V02, COMPOSE_V01, E3_GROWTH_V01, KUTE_UTILITY_V01, CALIBRATION_V01]);
 
 const STANDINGS = Object.freeze(['calibration', 'dry-run', 'pre-registered']);
 
@@ -5781,7 +7428,10 @@ function protocolSentence(status) {
   if (status.state === 'unknown-digest') {
     return 'protocol unknown: the digest the manifest carries cannot be checked (' + status.reason + ')';
   }
-  const standing = STANDING_WORDS[status.standing] || String(status.standing);
+  // A calibration with a plan (calibration-v0.1) measures a decision rule with statistics; E0's exact checks are the other kind.
+  const standing = status.standing === 'calibration' && status.hasPlan
+    ? 'calibration of a decision rule: no claim about any law'
+    : STANDING_WORDS[status.standing] || String(status.standing);
   const named = 'protocol ' + status.protocolId + (status.round ? ' (' + status.round + ')' : '');
   if (status.standing === 'dry-run') {
     return (status.planned ? 'a planned run of ' + named + ' (' + status.reason + ')' : 'uses the measure definitions of ' + named + ', not a planned run (' + status.reason + ')') + ': ' + standing;
@@ -5849,7 +7499,9 @@ __defs["src/kernel/manifest2.js"] = function (__exports, __req) {
 // under ./protocols/release.js; that is untouched. This door adds the same refusal for EVERY OTHER registered
 // protocol, for every law it covers: a held-out seed (E_HELD_OUT_SEED) and an unused training seed
 // (E_SEED_NOT_RELEASED) are refused, before a model is built, until the grant of that protocol and split is
-// in ./protocols/grants.js. That list is empty.
+// in ./protocols/grants.js. That list is empty. A protocol that covers no law but whose corpus is made of runs
+// of laws (kute-utility-v0.1) names those laws under `reserves`; the door reads that list for this refusal
+// and for nothing else, so no manifest is "under" such a protocol.
 //
 // doorWith is for tests: the same door over the shipped lists PLUS laws, protocols and grants given by the
 // caller. It can only add. A given law cannot take the id of a shipped one, a given protocol cannot take the
@@ -5945,7 +7597,7 @@ function build(laws, protocols, grants) {
   /** Throw for a seed that a protocol other than e1-e2 reserves for this law and has not released. */
   function refuseReserved(lawId, seed) {
     for (const p of protocols) {
-      if (WALL_PROTOCOL_IDS.indexOf(p.id) >= 0 || !p.laws.some((l) => l.id === lawId)) continue;
+      if (WALL_PROTOCOL_IDS.indexOf(p.id) >= 0 || !(p.reserves || p.laws).some((l) => l.id === lawId)) continue;
       const r = status.released[p.id] || { train: false, heldOut: false };
       if (p.seeds.heldOut.indexOf(seed) >= 0 && !r.heldOut) {
         throw new ScmError(ERR.HELD_OUT_SEED, 'seed ' + seed + ' is a held-out seed of protocol ' + p.id + '; it is reserved and is not run');
@@ -6629,6 +8281,130 @@ __exports.E2_PRESETS = E2_PRESETS;
 __exports.LAW_COMPARISONS = LAW_COMPARISONS;
 };
 
+// ---- src/kernel/e3/stimulus.js ----
+__defs["src/kernel/e3/stimulus.js"] = function (__exports, __req) {
+// E3: a stimulus, as a file of input events made from a class and a pattern seed.
+// experiments/protocols/e3-growth-v0.1.md, section 4. A stimulus is 8 feeds of amount 6 on ticks 0 to 11 to
+// the 4 ports, at most one per tick and port. Pure: the same class and pattern seed give the same events.
+// A pattern seed is the seed of a stimulus, not of a run: the door of the kernel never sees it.
+
+const { ScmError } = __req("src/kernel/errors.js");
+const { ERR, SCHEMA } = __req("src/kernel/contracts.js");
+const { createRng, hexToSeed } = __req("src/prng.js");
+
+const STIMULUS = Object.freeze({ PORTS: 4, TICKS: 12, FEEDS: 8, AMOUNT: 6, RUN_TICKS: 48 });
+/** The three classes a readback is asked to tell apart, in the order ties are broken. */
+const STIMULUS_CLASSES = Object.freeze(['focus-1', 'focus-2', 'focus-4']);
+/** The two controls: a class-free stimulus of equal weight, and none. */
+const STIMULUS_CONTROLS = Object.freeze(['random', 'none']);
+
+/** `count` of the numbers 0 .. n - 1, drawn without repeat, sorted. */
+function some(rng, n, count) {
+  const pool = Array.from({ length: n }, (unused, k) => k);
+  const out = [];
+  for (let k = 0; k < count; k++) out.push(pool.splice(rng.int(pool.length), 1)[0]);
+  return out.sort((x, y) => x - y);
+}
+
+/**
+ * @param {string} cls one of STIMULUS_CLASSES or STIMULUS_CONTROLS
+ * @param {string} patternSeed 8 lower-case hex digits
+ * @returns {{schema: string, events: {tick, kind: 'feed', site, amount}[]}} an inputs file, events in order of tick, then site
+ */
+function stimulusEvents(cls, patternSeed) {
+  if (typeof patternSeed !== 'string' || !/^[0-9a-f]{8}$/.test(patternSeed)) throw new ScmError(ERR.PARAM, 'a pattern seed is 8 lower-case hex digits');
+  if (STIMULUS_CLASSES.indexOf(cls) < 0 && STIMULUS_CONTROLS.indexOf(cls) < 0) throw new ScmError(ERR.PARAM, 'no stimulus class named ' + String(cls).slice(0, 40));
+  const rng = createRng(hexToSeed(patternSeed)).fork('e3-stimulus-' + cls);
+  const cells = []; // [tick, port]
+  if (cls === 'random') {
+    for (const k of some(rng, STIMULUS.TICKS * STIMULUS.PORTS, STIMULUS.FEEDS)) cells.push([Math.floor(k / STIMULUS.PORTS), 1 + (k % STIMULUS.PORTS)]);
+  } else if (cls !== 'none') {
+    const ports = Number(cls.slice('focus-'.length));
+    for (const p of some(rng, STIMULUS.PORTS, ports)) {
+      for (const tick of some(rng, STIMULUS.TICKS, STIMULUS.FEEDS / ports)) cells.push([tick, p + 1]);
+    }
+  }
+  cells.sort((x, y) => (x[0] - y[0]) || (x[1] - y[1]));
+  return { schema: SCHEMA.INPUT, events: cells.map(([tick, site]) => ({ tick, kind: 'feed', site, amount: STIMULUS.AMOUNT })) };
+}
+
+__exports.stimulusEvents = stimulusEvents;
+__exports.STIMULUS = STIMULUS;
+__exports.STIMULUS_CLASSES = STIMULUS_CLASSES;
+__exports.STIMULUS_CONTROLS = STIMULUS_CONTROLS;
+};
+
+// ---- src/kernel/e3/presets.js ----
+__defs["src/kernel/e3/presets.js"] = function (__exports, __req) {
+// Ready-made E3 runs for the studio and the tests. Development seeds only (dd…), for the run and for the
+// stimulus pattern alike; none of them is on the plan of protocol e3-growth-v0.1 and none is evidence.
+// Each carries the protocol digest because it uses the protocol's definitions of the measures.
+
+const { makeManifest } = __req("src/kernel/manifest2.js");
+const { E3_LAW_ID } = __req("src/kernel/e3/law.js");
+const { stimulusEvents, STIMULUS } = __req("src/kernel/e3/stimulus.js");
+const { E3_GROWTH_DIGEST } = __req("src/kernel/protocols/e3-growth-v0.1.js");
+
+const SEED = 'dd000031';
+const PATTERN = 'dd0000a1';
+/**
+ * Node and bond counts of the last tick of the preset e3-grow-spread. The random-growth preset grows to
+ * these counts. Written here by hand; tests/e3-protocol.test.mjs runs the preset and fails when they differ.
+ */
+const E3_PAIRED_COUNTS = Object.freeze({ nodes: 18, bonds: 17 });
+
+function preset(id, title, description, derivation, cls, parameters, maxTicks) {
+  const inputs = stimulusEvents(cls, PATTERN);
+  const manifest = makeManifest({
+    modelId: id,
+    lawId: E3_LAW_ID,
+    seed: SEED,
+    maxTicks: maxTicks || STIMULUS.RUN_TICKS,
+    parameters,
+    protocolDigest: E3_GROWTH_DIGEST,
+  }, inputs);
+  return Object.freeze({ id, lawId: E3_LAW_ID, title, description, derivation, manifest, inputs: Object.freeze(inputs) });
+}
+
+const DESIGNED = ' The rule table is designed: what it builds is authored, and nothing here is a finding.';
+
+const E3_PRESETS = Object.freeze([
+  preset('e3-grow-spread', 'E3: growth, feeds spread over four start nodes',
+    'Four start nodes, the table branch-v1, 48 ticks. Eight feeds of 6 units go to all four start nodes (stimulus class focus-4) in the first twelve ticks. Fed tips sprout, stems fork, and tips two bonds apart bridge.' + DESIGNED,
+    'authored', 'focus-4', { ruleSet: 'branch-v1' }),
+  preset('e3-grow-one', 'E3: growth, all feeds to one start node',
+    'The same table and seed with all eight feeds sent to one start node (stimulus class focus-1). Three start nodes stay as they were.' + DESIGNED,
+    'authored', 'focus-1', { ruleSet: 'branch-v1' }),
+  preset('e3-no-stimulus', 'E3 control: no stimulus',
+    'The same manifest parameters with no input event. With a start resource of 2 no rule of branch-v1 is met, so the four start nodes stay alone for all 48 ticks. That follows from the table.',
+    'authored', 'none', { ruleSet: 'branch-v1' }),
+  preset('e3-shuffled-rules', 'E3 control: shuffled rules',
+    'The stimulus of the first preset under the table branch-v1-shuffle-4: the same three conditions with the three actions handed out in another order.' + DESIGNED,
+    'authored', 'focus-4', { ruleSet: 'branch-v1-shuffle-4' }),
+  preset('e3-random-growth', 'E3 control: random growth to the same counts',
+    'No rule. One node per tick is bonded to a node drawn from a seeded stream, and further bonds are drawn the same way, until the graph has the ' + E3_PAIRED_COUNTS.nodes + ' nodes and ' + E3_PAIRED_COUNTS.bonds + ' bonds that the first preset ends with. The feeds are taken in and change no structure.',
+    'authored', 'focus-4', { ruleSet: 'random-growth', targetNodes: E3_PAIRED_COUNTS.nodes, targetBonds: E3_PAIRED_COUNTS.bonds }),
+  preset('e3-direct-draw', 'E3 baseline: the stimulus drawn directly',
+    'No growth rule. Each feed adds one node to the chain of the start node it was sent to, so the picture is a drawing of the stimulus. Class B: a designed mapping puts the stimulus into the structure.',
+    'encoded', 'focus-4', { ruleSet: 'direct-draw' }),
+  preset('e3-small-limit', 'E3: growth stopped by a node limit of 12',
+    'The first preset with the node limit lowered to 12. The limit is checked before each step: when the graph holds 12 nodes the run halts, the halt is recorded as a numeric event, and later feeds are rejected and recorded.' + DESIGNED,
+    'authored', 'focus-4', { ruleSet: 'branch-v1', maxNodes: 12 }),
+]);
+
+const E3_COMPARISONS = Object.freeze([
+  Object.freeze({ id: 'e3-spread-vs-one', title: 'E3: feeds spread over four nodes against all to one', description: 'Two stimulus classes under one table and one seed. That the graphs differ follows from the table; whether the class can be read back better than the controls allow is the question of protocol e3-growth-v0.1, and no preset answers it.', left: 'e3-grow-spread', right: 'e3-grow-one' }),
+  Object.freeze({ id: 'e3-stimulus-vs-none', title: 'E3: stimulus against no stimulus', description: 'With no feed the table grows nothing. Designed, not found.', left: 'e3-grow-spread', right: 'e3-no-stimulus' }),
+  Object.freeze({ id: 'e3-rules-vs-shuffled', title: 'E3: the table against a shuffled table', description: 'The same stimulus and seed under branch-v1 and under one of its five shuffles.', left: 'e3-grow-spread', right: 'e3-shuffled-rules' }),
+  Object.freeze({ id: 'e3-rules-vs-random', title: 'E3: the table against random growth to the same counts', description: 'Both end with the same number of nodes and bonds. A feature that only counts nodes and bonds cannot tell them apart.', left: 'e3-grow-spread', right: 'e3-random-growth' }),
+  Object.freeze({ id: 'e3-rules-vs-direct', title: 'E3: the table against the direct drawing', description: 'The direct drawing puts the stimulus into the structure by a designed mapping (class B). It is the baseline growth has to be compared with.', left: 'e3-grow-spread', right: 'e3-direct-draw' }),
+]);
+
+__exports.E3_PAIRED_COUNTS = E3_PAIRED_COUNTS;
+__exports.E3_PRESETS = E3_PRESETS;
+__exports.E3_COMPARISONS = E3_COMPARISONS;
+};
+
 // ---- src/kernel/presets.js ----
 __defs["src/kernel/presets.js"] = function (__exports, __req) {
 // Every ready-made run and every side-by-side pair, in one list. The studio, the command line and the
@@ -6645,9 +8421,10 @@ const { ScmError } = __req("src/kernel/errors.js");
 const { CODE } = __req("src/kernel/codes.js");
 const { E0_PRESETS, E0_COMPARISONS } = __req("src/kernel/e0/presets.js");
 const { E1_PRESETS, E2_PRESETS, LAW_COMPARISONS } = __req("src/kernel/laws/presets.js");
+const { E3_PRESETS, E3_COMPARISONS } = __req("src/kernel/e3/presets.js");
 
-const PRESET_LISTS = Object.freeze([E0_PRESETS, E1_PRESETS, E2_PRESETS]);
-const COMPARISON_LISTS = Object.freeze([E0_COMPARISONS, LAW_COMPARISONS]);
+const PRESET_LISTS = Object.freeze([E0_PRESETS, E1_PRESETS, E2_PRESETS, E3_PRESETS]);
+const COMPARISON_LISTS = Object.freeze([E0_COMPARISONS, LAW_COMPARISONS, E3_COMPARISONS]);
 
 let presets = null;
 let comparisons = null;
@@ -6701,405 +8478,6 @@ function allComparisons() {
 
 __exports.allPresets = allPresets;
 __exports.allComparisons = allComparisons;
-};
-
-// ---- src/observe/glyphs.js ----
-__defs["src/observe/glyphs.js"] = function (__exports, __req) {
-// The glyph registry: how the site values of one kind of state are drawn and said in words.
-//
-// A glyph is looked up by id. A law names its glyph (Law v2, field `glyph`); nothing outside this file
-// decides how a kind of state looks. Both renderers read from here: the SVG witness (src/observe/witness.js)
-// takes `draw`, the studio plate (src/ui/viewport.js) takes `plate`, and every text alternative takes
-// `describe`. A new kind of state is one registerGlyph call in its own file; no file in src/ui changes.
-//
-// A glyph reads site values and returns text and plain data. It holds no reference to a run, touches no
-// document and cannot change a state. Nothing is told by colour alone.
-//
-//   glyph = {
-//     id,
-//     draw(values, layout)  -> {body, words, encoding, loss}   the SVG marks of the witness, and what they lose
-//     legend()              -> [{text}]                        how to read the plate without colour
-//     describe(values)      -> string                          the state in plain words
-//     plate: {                                                 the studio's live picture, as data
-//       site(v, r)          -> {cls, mark, ring, body, needle, zero, text}
-//       line(values, edge)  -> string                          a class for a line, or ''
-//       lineNote(values, edge, k, descriptors) -> string       a short note under a line name, or ''
-//       marksChange         boolean                            ring a site whose value just changed
-//       diff(d)             -> string|null                     a difference written out; null = "differs" only
-//       change(before, after) -> string                        what an input changed, in words, or ''
-//     },
-//     table: {row, cell(v) -> string, note, stateNote},        the table of raw values
-//     invalidReading,                                          words for a tick whose reading is invalid
-//   }
-// `draw`, `legend` and `describe` are required. The rest has plain defaults (a number beside each site).
-//
-// The three glyphs of the first slice draw on the one hand-made seven-point layout of src/projection.js. They
-// accept a layout argument and do not read it. Their drawing code was moved here from witness.js unchanged:
-// the bytes of every witness, and so every witness digest, are the same as before the move.
-// The fourth glyph, 'plain', reads the layout: a ring and a number at every site the layout names, however
-// many there are. A new law can name it and be drawn with no glyph of its own.
-//
-// WHERE A NEW GLYPH IS REGISTERED: in the module of the law that names it. That module imports registerGlyph
-// and calls it once while it loads; the catalog imports the law, so the glyph exists wherever the law does.
-
-const { ScmError } = __req("src/kernel/errors.js");
-const { PROJECTION } = __req("src/projection.js");
-const { dsin, dcos } = __req("src/detmath.js");
-
-const COLOR = Object.freeze({
-  ground: '#0b1020', line: '#6366F1', on: '#22D3EE', plus: '#34D399', minus: '#F97316', phase: '#A855F7', mark: '#EC4899', text: '#E2E8F0', dim: '#94A3B8',
-});
-
-const DEAD_BAND = 0.05; // the same dead band as the sign pattern of scm/features/e1/0.1
-
-function esc(s) {
-  return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
-}
-
-function f1(v) {
-  return v.toFixed(1);
-}
-
-function signed(v, digits) {
-  const t = Math.abs(v).toFixed(digits);
-  if (Number(t) === 0) return t;
-  return (v < 0 ? '-' : '+') + t;
-}
-
-/** Fixed decimals with a real minus sign and an explicit plus, so sign never rests on colour. */
-function formatNumber(v, digits) {
-  if (v === null || v === undefined) return 'none';
-  if (typeof v !== 'number') return String(v);
-  if (!Number.isFinite(v)) return String(v);
-  const d = digits === undefined ? 3 : digits;
-  const text = Math.abs(v).toFixed(d);
-  if (Number(text) === 0) return text;
-  return (v < 0 ? '\u2212' : '+') + text;
-}
-
-function siteLabel(site, x, y) {
-  return '<text x="' + (x - 58) + '" y="' + (y - 40) + '" font-size="34" fill="' + COLOR.dim + '" text-anchor="middle">' + site + '</text>';
-}
-
-function valueText(x, y, text) {
-  return '<text x="' + x + '" y="' + (y + 84) + '" font-size="30" fill="' + COLOR.text + '" text-anchor="middle">' + esc(text) + '</text>';
-}
-
-// ---------------------------------------------------------------------------------------------
-// The witness marks. Moved from witness.js without a change.
-// ---------------------------------------------------------------------------------------------
-
-function drawBits(values) {
-  const on = [];
-  const off = [];
-  let s = '';
-  for (let site = 1; site <= 7; site++) {
-    const [x, y] = PROJECTION.points[site];
-    const v = values[site - 1] ? 1 : 0;
-    (v ? on : off).push(site);
-    s += '<g><title>Site ' + site + ' is ' + v + '</title>';
-    if (v) s += '<circle cx="' + x + '" cy="' + y + '" r="40" fill="' + COLOR.on + '" stroke="' + COLOR.ground + '" stroke-width="6"/>';
-    else s += '<circle cx="' + x + '" cy="' + y + '" r="37" fill="' + COLOR.ground + '" stroke="' + COLOR.on + '" stroke-width="6"/>';
-    s += '<text x="' + x + '" y="' + (y + 13) + '" font-size="38" font-weight="700" fill="' + (v ? COLOR.ground : COLOR.on) + '" text-anchor="middle">' + v + '</text>';
-    s += siteLabel(site, x, y) + '</g>';
-  }
-  const words = 'Sites on: ' + (on.length ? on.join(', ') : 'none') + '. Sites off: ' + (off.length ? off.join(', ') : 'none') + '.';
-  return { body: s, words,
-    encoding: ['A site that is 1 is a filled disc with the digit 1; a site that is 0 is a ring with the digit 0.', 'The small number beside a site is its label, 1 to 7.'],
-    loss: [] };
-}
-
-function drawReal(values) {
-  let s = '';
-  const parts = [];
-  for (let site = 1; site <= 7; site++) {
-    const [x, y] = PROJECTION.points[site];
-    const v = values[site - 1];
-    const mag = Math.abs(v) > 1.5 ? 1.5 : Math.abs(v);
-    const r = 16 + 28 * mag / 1.5;
-    const kind = v > DEAD_BAND ? 'plus' : v < -DEAD_BAND ? 'minus' : 'undecided';
-    const txt = signed(v, 3);
-    parts.push('site ' + site + ' ' + kind + ' ' + txt);
-    s += '<g><title>Site ' + site + ': x = ' + txt + ' (' + kind + ')</title>';
-    if (kind === 'undecided') {
-      s += '<circle cx="' + x + '" cy="' + y + '" r="' + f1(r) + '" fill="' + COLOR.ground + '" stroke="' + COLOR.dim + '" stroke-width="5" stroke-dasharray="8 8"/>';
-    } else {
-      const c = kind === 'plus' ? COLOR.plus : COLOR.minus;
-      s += '<circle cx="' + x + '" cy="' + y + '" r="' + f1(r) + '" fill="' + c + '" stroke="' + COLOR.ground + '" stroke-width="6"/>';
-      s += '<path d="M' + f1(x - r * 0.55) + ' ' + y + ' h' + f1(r * 1.1) + (kind === 'plus' ? ' M' + x + ' ' + f1(y - r * 0.55) + ' v' + f1(r * 1.1) : '') + '" stroke="' + COLOR.ground + '" stroke-width="8" fill="none"/>';
-    }
-    s += siteLabel(site, x, y) + valueText(x, y, txt) + '</g>';
-  }
-  return { body: s, words: 'Values: ' + parts.join('; ') + '.',
-    encoding: ['Disc size grows with |x| and stops growing at |x| = 1.5.', 'A plus mark and a filled disc: x above ' + DEAD_BAND + '. A minus mark and a filled disc: x below -' + DEAD_BAND + '. A dashed ring with no mark: |x| inside the dead band, sign not decided.', 'The number under a site is x to three decimals.'],
-    loss: ['Values are rounded to three decimals in the text; disc size saturates at |x| = 1.5.', 'The outside drive u is part of the state and is not drawn.'] };
-}
-
-function drawPhase(values) {
-  let s = '';
-  const parts = [];
-  const R = 44;
-  for (let site = 1; site <= 7; site++) {
-    const [x, y] = PROJECTION.points[site];
-    const v = values[site - 1];
-    const txt = signed(v, 3);
-    parts.push('site ' + site + ' ' + txt);
-    const nx = x + R * dcos(v);
-    const ny = y - R * dsin(v); // counter-clockwise is positive: the picture's y axis points down
-    s += '<g><title>Site ' + site + ': phase ' + txt + ' radians</title>';
-    s += '<circle cx="' + x + '" cy="' + y + '" r="' + R + '" fill="' + COLOR.ground + '" stroke="' + COLOR.phase + '" stroke-width="5"/>';
-    s += '<line x1="' + (x + R - 10) + '" y1="' + y + '" x2="' + (x + R + 10) + '" y2="' + y + '" stroke="' + COLOR.dim + '" stroke-width="4"/>';
-    s += '<line x1="' + x + '" y1="' + y + '" x2="' + f1(nx) + '" y2="' + f1(ny) + '" stroke="' + COLOR.text + '" stroke-width="7" stroke-linecap="round"/>';
-    s += '<circle cx="' + f1(nx) + '" cy="' + f1(ny) + '" r="9" fill="' + COLOR.mark + '"/>';
-    s += siteLabel(site, x, y) + valueText(x, y, txt) + '</g>';
-  }
-  return { body: s, words: 'Phases in radians: ' + parts.join('; ') + '.',
-    encoding: ['Each site is a dial. The needle points along the phase: zero is to the right (the short tick), positive turns counter-clockwise.', 'The number under a site is the phase wrapped into -PI..PI, to three decimals.'],
-    loss: ['Phases are wrapped into -PI..PI: how many whole turns a site has made is not shown.', 'The common phase of all seven sites is drawn, but no relative descriptor depends on it.', 'The outside drive u is part of the state and is not drawn.'] };
-}
-
-/** A ring and a number at every site of the layout. Sizes are made for a view box about 1000 units wide. */
-function drawPlain(values, layout) {
-  if (!layout || !Array.isArray(layout.sites)) throw new ScmError('E_LAW_SHAPE', 'the plain glyph draws on a layout and was given none');
-  let s = '';
-  const parts = [];
-  layout.sites.forEach((site, i) => {
-    const txt = signed(values[i], 3);
-    parts.push('site ' + site.id + ' ' + txt);
-    s += '<g><title>Site ' + esc(site.id) + ': ' + txt + '</title>';
-    s += '<circle cx="' + site.x + '" cy="' + site.y + '" r="40" fill="' + COLOR.ground + '" stroke="' + COLOR.text + '" stroke-width="5"/>';
-    s += siteLabel(esc(site.id), site.x, site.y) + valueText(site.x, site.y, txt) + '</g>';
-  });
-  return { body: s, words: 'Values: ' + parts.join('; ') + '.',
-    encoding: ['Each site is a ring. The number under it is its value to three decimals.', 'The small text beside a site is its id.'],
-    loss: ['Values are rounded to three decimals. The ring has one size: nothing but the number tells a value.'] };
-}
-
-// ---------------------------------------------------------------------------------------------
-// The registry
-// ---------------------------------------------------------------------------------------------
-
-/** The numbers of every site, as words. Used when a glyph has nothing better to say. */
-function listValues(head, values) {
-  return head + values.map((v, i) => 'site ' + (i + 1) + ' ' + formatNumber(v, 3)).join(', ') + '.';
-}
-
-const NOT_USABLE = ' the reading of this tick is not usable; see the numeric events below';
-
-const PLAIN_PLATE = Object.freeze({
-  site(v, r) { return { cls: '', mark: '', ring: r, body: null, needle: null, zero: false, text: formatNumber(v, 3) }; },
-  line() { return ''; },
-  lineNote() { return ''; },
-  marksChange: false,
-  diff(d) { return formatNumber(d, 3); },
-  change() { return ''; },
-});
-
-const PLAIN_TABLE = Object.freeze({
-  row: 'Value',
-  cell(v) { return formatNumber(v, 2); },
-  note: 'The table rounds to two decimals. The serialized state below is exact.',
-  stateNote: null,
-});
-
-function complete(id, glyph) {
-  return Object.freeze({
-    id,
-    draw: glyph.draw,
-    legend: glyph.legend,
-    describe: glyph.describe,
-    plate: Object.freeze(Object.assign({}, PLAIN_PLATE, glyph.plate || {})),
-    table: Object.freeze(Object.assign({}, PLAIN_TABLE, glyph.table || {})),
-    invalidReading: typeof glyph.invalidReading === 'string' ? glyph.invalidReading : NOT_USABLE,
-  });
-}
-
-const GLYPHS = new Map();
-
-/**
- * Add a glyph under an id. Call it while a module loads, never later: a picture must not depend on what
- * ran before it. An id is registered once; a second registration is refused.
- */
-function registerGlyph(id, glyph) {
-  if (typeof id !== 'string' || !id) throw new ScmError('E_MANIFEST', 'a glyph needs an id');
-  if (GLYPHS.has(id)) throw new ScmError('E_MANIFEST', 'glyph ' + id + ' is registered already');
-  for (const part of ['draw', 'legend', 'describe']) {
-    if (!glyph || typeof glyph[part] !== 'function') throw new ScmError('E_MANIFEST', 'glyph ' + id + ' has no ' + part + ' function');
-  }
-  GLYPHS.set(id, complete(id, glyph));
-}
-
-/** The ids registered, sorted. */
-function glyphIds() {
-  return [...GLYPHS.keys()].sort();
-}
-
-/** @returns the glyph registered under `id`; throws E_UNKNOWN_LAW when there is none */
-function glyphFor(id) {
-  const glyph = typeof id === 'string' ? GLYPHS.get(id) : undefined;
-  if (!glyph) throw new ScmError('E_UNKNOWN_LAW', 'no witness for state kind ' + String(id));
-  return glyph;
-}
-
-/** The stand-in for "no law" and for a kind nobody registered: plain numbers, no witness, no legend. */
-const BLANK_GLYPH = complete('none', {
-  draw() { throw new ScmError('E_UNKNOWN_LAW', 'no witness for state kind none'); },
-  legend() { return []; },
-  describe(values) { return listValues('Value: ', values); },
-});
-
-/**
- * The glyph id a law names. Law v2 says it in `glyph`. A law of the first interface names none: its glyph
- * is registered under the name of its kind of state, so that name is passed along as the id.
- * Null when the law names nothing.
- */
-function glyphIdOf(law) {
-  if (!law) return null;
-  if (typeof law.glyph === 'string' && GLYPHS.has(law.glyph)) return law.glyph;
-  const shaped = law.state ? law.state.kind : undefined;
-  const named = shaped || law.stateKind;
-  if (typeof named === 'string' && named) return named;
-  return typeof law.glyph === 'string' ? law.glyph : null;
-}
-
-/** The glyph of a law; throws E_UNKNOWN_LAW when the law names none that is registered. */
-function glyphOfLaw(law) {
-  return glyphFor(glyphIdOf(law));
-}
-
-/** The glyph of a law for the studio, which must draw something for every law: BLANK_GLYPH when none is registered. */
-function plateGlyph(law) {
-  const id = glyphIdOf(law);
-  return id !== null && GLYPHS.has(id) ? GLYPHS.get(id) : BLANK_GLYPH;
-}
-
-/** The same, by id (the plate is handed an id, never a law). */
-function plateGlyphById(id) {
-  return typeof id === 'string' && GLYPHS.has(id) ? GLYPHS.get(id) : BLANK_GLYPH;
-}
-
-/** The legend that goes with a law: how to read the marks without colour. */
-function legendFor(law) {
-  return plateGlyph(law).legend().map((item) => item.text);
-}
-
-/** Plain words for a state, used as the text alternative of every picture of it. */
-function describeState(law, values, tick) {
-  if (!law || !values) return 'No state to show.';
-  return 'Tick ' + tick + '. ' + plateGlyph(law).describe(values);
-}
-
-// ---------------------------------------------------------------------------------------------
-// The three glyphs of this slice
-// ---------------------------------------------------------------------------------------------
-
-registerGlyph('bits7', {
-  draw(values) { return drawBits(values); },
-  legend() {
-    return [
-      { text: 'Filled disc with 1: the site is on. Open ring with 0: off.' },
-      { text: 'A line is drawn heavier the more of its three sites are on.' },
-      { text: 'Dashed outer ring: this site changed in the last step.' },
-    ];
-  },
-  describe(values) {
-    const on = [];
-    for (let i = 0; i < values.length; i++) if (values[i]) on.push(i + 1);
-    return on.length ? 'Sites on: ' + on.join(', ') + '.' : 'No site is on.';
-  },
-  plate: {
-    site(v, r) {
-      if (v) return { cls: 'is-on', mark: '1', ring: r, body: r - 7, needle: null, zero: false, text: 'on' };
-      return { cls: 'is-off', mark: '0', ring: r, body: null, needle: null, zero: false, text: 'off' };
-    },
-    line(values, edge) {
-      let on = 0;
-      for (const site of edge) if (values[site - 1]) on++;
-      return 'has-' + on;
-    },
-    lineNote(values, edge) {
-      let on = 0;
-      for (const site of edge) if (values[site - 1]) on++;
-      return on + ' of 3 on';
-    },
-    marksChange: true,
-    diff() { return null; },
-    change(before, after) {
-      const changed = [];
-      for (let i = 0; i < after.length; i++) if (before[i] !== after[i]) changed.push('site ' + (i + 1) + ' is now ' + (after[i] ? 'on' : 'off'));
-      return changed.length ? changed.join(', ') + '.' : 'The state did not change.';
-    },
-  },
-  table: { row: 'Value', cell(v) { return String(v); }, note: null, stateNote: null },
-  invalidReading: ' this describes the READING of this tick, not the run: more than one site changed in one tick, so no single fold explains the step and the observer names none. The run itself is still complete and exact.',
-});
-
-registerGlyph('real7', {
-  draw(values) { return drawReal(values); },
-  legend() {
-    return [
-      { text: 'Disc size is the size of the value. The mark inside is its sign; the number is beside the site.' },
-      { text: 'Solid disc: plus. Outlined disc: minus.' },
-    ];
-  },
-  describe(values) { return listValues('Value: ', values); },
-  plate: {
-    site(v, r) {
-      return {
-        cls: v > 0 ? 'is-plus' : v < 0 ? 'is-minus' : 'is-zero',
-        mark: v > 0 ? '+' : v < 0 ? '\u2212' : '0',
-        ring: r + 8, body: 12 + 38 * Math.min(1, Math.abs(v) / 1.5), needle: null, zero: false,
-        text: formatNumber(v, 3),
-      };
-    },
-    lineNote(values, edge) {
-      let p = 1;
-      for (const site of edge) p *= values[site - 1];
-      return 'product ' + formatNumber(p, 2);
-    },
-  },
-});
-
-registerGlyph('plain', {
-  draw(values, layout) { return drawPlain(values, layout); },
-  legend() { return [{ text: 'Each site is a ring with its value beside it.' }]; },
-  describe(values) { return listValues('Value: ', values); },
-});
-
-registerGlyph('phase7', {
-  draw(values) { return drawPhase(values); },
-  legend() {
-    return [
-      { text: 'The needle is the phase, and the number beside the site is the phase in radians. Zero points right; a positive phase turns counter-clockwise.' },
-      { text: 'Only differences between needles are physical in this law; a common turn of all seven changes nothing.' },
-    ];
-  },
-  describe(values) { return listValues('Phase in radians: ', values); },
-  plate: {
-    // zero points right, a positive phase turns counter-clockwise
-    site(v, r) { return { cls: 'is-phase', mark: '', ring: r, body: 6, needle: v, zero: true, text: formatNumber(v, 3) }; },
-    lineNote(values, edge, k, descriptors) {
-      const w = descriptors ? descriptors['windingL' + k] : undefined;
-      if (w === undefined) return '';
-      return w === null ? 'winding not valid' : 'winding ' + formatNumber(w, 0);
-    },
-  },
-  table: { row: 'Phase', stateNote: 'The table shows the phase wrapped into one turn. The serialized state keeps it unwrapped.' },
-});
-
-__exports.esc = esc;
-__exports.formatNumber = formatNumber;
-__exports.registerGlyph = registerGlyph;
-__exports.glyphIds = glyphIds;
-__exports.glyphFor = glyphFor;
-__exports.glyphIdOf = glyphIdOf;
-__exports.glyphOfLaw = glyphOfLaw;
-__exports.plateGlyph = plateGlyph;
-__exports.plateGlyphById = plateGlyphById;
-__exports.legendFor = legendFor;
-__exports.describeState = describeState;
-__exports.COLOR = COLOR;
-__exports.BLANK_GLYPH = BLANK_GLYPH;
 };
 
 // ---- src/ui/session.js ----
@@ -7269,7 +8647,10 @@ function protocolStatus(manifest) {
   // that needs a planned seed, step, length and grid point as well.
   const dry = dryRun ? ' Protocol ' + st.protocolId + ' is ' + st.round + ', a DRY RUN: excluded from evidence.' : '';
   // Round two: being on the plan is all this page can check. It cannot see whether the commit of P-b exists.
-  const caution = dryRun ? '' : ' This says the manifest is on the plan, nothing more. This page cannot see commits: a round-two run made before the protocol digest is in a pushed commit, or not by the committed tools, is VOID, counts as no evidence and spends its seed (protocol 0.2, P-b and P-g). Do not run a round-two training seed by hand.';
+  // The words for round two are pinned by tests. Any other protocol with a plan gets the same caution without the names of round two.
+  const caution = dryRun ? '' : st.round === 'round two'
+    ? ' This says the manifest is on the plan, nothing more. This page cannot see commits: a round-two run made before the protocol digest is in a pushed commit, or not by the committed tools, is VOID, counts as no evidence and spends its seed (protocol 0.2, P-b and P-g). Do not run a round-two training seed by hand.'
+    : ' This says the manifest is on the plan, nothing more. This page cannot see commits or the stimulus file: a run of protocol ' + st.protocolId + ' counts only when the committed runner of that protocol made it from a pushed commit. Do not run a seed of the protocol by hand.';
   if (st.planned) return { frozen: true, planned: true, dryRun, text: 'a planned run of protocol ' + st.protocolId + ' (' + st.reason + '; ' + st.file + ').' + dry + caution, sentence, digest };
   return { frozen: false, planned: false, dryRun, text: 'uses the measure definitions of protocol ' + st.protocolId + '; NOT a protocol run (' + st.reason + '). Nothing seen here counts for or against the protocol.' + dry, sentence, digest };
 }
@@ -7744,7 +9125,9 @@ function createSession() {
 
 /**
  * Run two presets to their ends and compare them tick by tick.
- * -> {ok, a, b, lawA, lawB, comparison, layoutA, layoutB, valuesA, valuesB, ticks} or {ok:false, code, message}
+ * -> {ok, a, b, lawA, lawB, comparison, layoutA, layoutB, layoutAt, topoA, topoB, valuesA, valuesB, ticks} or {ok:false, code, message}
+ * layoutA and layoutB are the layouts of the last states. layoutAt(side, tick) is the layout of one tick, for a
+ * law whose layout follows its state; topoA and topoB are the topologies the door resolved for the two models.
  */
 function runPair(left, right) {
   return attempt(() => {
@@ -7764,6 +9147,15 @@ function runPair(left, right) {
       a, b, lawA, lawB, comparison,
       layoutA: layoutOf(lawA, simA.model, simA.state),
       layoutB: layoutOf(lawB, simB.model, simB.state),
+      layoutAt(side, tick) {
+        const first = side === 'a';
+        const rec = list(first ? a.trace : b.trace)[tick];
+        const law = first ? lawA : lawB;
+        const parsed = rec ? attempt(() => law.parseState(rec.state)) : { ok: false };
+        return parsed.ok ? layoutOf(law, first ? simA.model : simB.model, parsed.value) : (first ? this.layoutA : this.layoutB);
+      },
+      topoA: simA.topo || null,
+      topoB: simB.topo || null,
       valuesA: values(lawA, a),
       valuesB: values(lawB, b),
       ticks: Math.max(list(a.trace).length, list(b.trace).length) - 1,
@@ -7827,6 +9219,7 @@ const CY = 571;
 const BEZEL_R = 512;
 const SITE_R = 44;
 const PAD = 80;
+const NAMED_LINES = 12; // a layout of its own with more edges than this gets strokes without names
 
 /** The reference layout, in the form law.layout gives (Law v2), built from the one authored projection. */
 const REFERENCE = Object.freeze({
@@ -7855,8 +9248,11 @@ function geometryOf(given) {
   const at = new Map();
   for (const p of layout.sites) at.set(p.id, [p.x, p.y]);
   const [vx, vy, vw, vh] = layout.viewBox;
+  // a layout may say how large one site mark is (a crowded layout asks for smaller marks); the reference never does
+  const r = !reference && typeof layout.siteRadius === 'number' && Number.isFinite(layout.siteRadius) ? Math.max(8, Math.min(SITE_R, layout.siteRadius)) : SITE_R;
   return {
     layout, reference,
+    scale: r / SITE_R,
     cx: reference ? CX : vx + vw / 2,
     cy: reference ? CY : vy + vh / 2,
     xy: (site) => at.get(site),
@@ -8019,7 +9415,8 @@ function lineShapes(geo, triples) {
  *
  * frame = {
  *   glyph (the id of the law's glyph),
- *   layout: what law.layout(model, state) gave, or nothing for the reference layout of the seven points,
+ *   layout: what law.layout(model, state) gave, or nothing for the reference layout of the seven points;
+ *           a layout of its own may carry siteRadius (8 to 44) and anything its glyph reads on a site,
  *   triples: number[][] (the lines of the model; with none, and a layout of its own, the edges of the layout are drawn),
  *   pairs: number[][], values: number[]|null, previous: number[]|null   (one value per site of the layout, in its order),
  *   tick, head, horizon, description,
@@ -8028,6 +9425,7 @@ function lineShapes(geo, triples) {
  *   applied: [{kind, ...}]           input events applied in the step that led to this tick (annotation layer)
  *   diff: number[]|null               per-site difference against the other pane (comparator)
  *   lineNotes: string[]|null          one short text per triple, from the raw values (derived layer)
+ *   A layout of its own with more than 12 edges is drawn with strokes only: no line names, notes or line picking.
  * }
  */
 function createViewport(opts) {
@@ -8068,6 +9466,7 @@ function createViewport(opts) {
   let geo = null;
   let geoKey = null;
   let sites = [];
+  let placedSites = [];
   const pointXY = (site) => geo.xy(site);
 
   function useLayout(given) {
@@ -8083,12 +9482,15 @@ function createViewport(opts) {
     lineKey = null;
     pairKey = null;
     for (const placed of geo.layout.sites) buildSite(placed.id);
+    placedSites = geo.layout.sites;
   }
 
   function buildSite(site) {
     const [x, y] = pointXY(site);
     const spot = labelSpot(geo, site);
-    const g = s('g', { class: 'site', 'data-site': site });
+    // a smaller mark is the same drawing made smaller about its own centre
+    const k = geo.scale;
+    const g = s('g', { class: 'site', 'data-site': site, transform: k === 1 ? null : 'translate(' + f1(x * (1 - k)) + ' ' + f1(y * (1 - k)) + ') scale(' + k.toFixed(4) + ')' });
     const changed = s('circle', { cx: x, cy: y, r: SITE_R + 16, class: 'site-changed', visibility: 'hidden' });
     const pick = s('circle', { cx: x, cy: y, r: SITE_R + 9, class: 'site-pick', visibility: 'hidden' });
     const pick2 = s('circle', { cx: x, cy: y, r: SITE_R + 15, class: 'site-pick', visibility: 'hidden' });
@@ -8136,10 +9538,11 @@ function createViewport(opts) {
         : s('path', { d: shape.d, class: cls }));
       const glow = make('line-glow');
       const stroke = make('line-stroke');
-      const label = s('text', { x: f1(shape.label[0]), y: f1(shape.label[1]), class: 'line-name', 'text-anchor': 'middle', text: 'L' + k });
+      const named = geo.reference || triples.length <= NAMED_LINES;
+      const label = s('text', { x: f1(shape.label[0]), y: f1(shape.label[1]), class: 'line-name', 'text-anchor': 'middle', text: named ? 'L' + k : '' });
       const note = s('text', { x: f1(shape.label[0]), y: f1(shape.label[1] + 24), class: 'line-note', 'text-anchor': 'middle' });
       g.append(glow, stroke, label, note);
-      if (o.interactive) {
+      if (o.interactive && named) {
         const hit = make('line-hit');
         hit.addEventListener('click', () => { if (o.onPickLine) o.onPickLine(k); });
         g.append(hit);
@@ -8150,7 +9553,7 @@ function createViewport(opts) {
         g.append(nameHit);
       }
       gLines.append(g);
-      return { g, stroke, label, note, edge, kind: shape.kind };
+      return { g, stroke, label, note, edge, kind: shape.kind, named };
     });
   }
 
@@ -8214,7 +9617,7 @@ function createViewport(opts) {
       const lineMark = values ? glyph.plate.line(values, part.edge) : '';
       if (lineMark) cls += ' ' + lineMark;
       part.g.setAttribute('class', cls);
-      const note = layers.derived && fr.lineNotes && fr.lineNotes[k] ? fr.lineNotes[k] : '';
+      const note = part.named && layers.derived && fr.lineNotes && fr.lineNotes[k] ? fr.lineNotes[k] : '';
       if (part.note.textContent !== note) part.note.textContent = note;
     });
 
@@ -8236,7 +9639,7 @@ function createViewport(opts) {
         site.mark.textContent = '?';
       } else {
         // what one site looks like is the glyph's answer; a needle points right at zero and turns counter-clockwise
-        const look = glyph.plate.site(v, SITE_R);
+        const look = glyph.plate.site(v, SITE_R, placedSites[i]);
         site.ring.setAttribute('r', f1(look.ring));
         if (look.body !== null && look.body !== undefined) {
           site.body.setAttribute('r', f1(look.body));
@@ -8279,18 +9682,18 @@ function createViewport(opts) {
       if (ev && ev.kind === 'fold' && pointXY(ev.a) && pointXY(ev.b) && pointXY(ev.c)) {
         for (const ctl of [ev.a, ev.b]) {
           const [x, y] = pointXY(ctl);
-          const h = SITE_R + 14;
+          const h = (SITE_R + 14) * geo.scale;
           opMarks.append(s('rect', { x: x - h, y: y - h, width: h * 2, height: h * 2, class: 'op-control' }));
         }
         const [tx, ty] = pointXY(ev.c);
-        const h = SITE_R + 30;
+        const h = (SITE_R + 30) * geo.scale;
         opMarks.append(s('path', { class: 'op-target', d: 'M' + tx + ' ' + (ty - h) + 'L' + (tx + h * 0.87) + ' ' + (ty + h * 0.5) + 'L' + (tx - h * 0.87) + ' ' + (ty + h * 0.5) + 'Z' }));
         captions.push('T(' + Math.min(ev.a, ev.b) + ',' + Math.max(ev.a, ev.b) + ';' + ev.c + ')');
       } else if (ev && typeof ev.site === 'number' && pointXY(ev.site)) {
         const [x, y] = pointXY(ev.site);
-        const h = SITE_R + 14;
-        opMarks.append(s('rect', { x: x - h, y: y - h, width: h * 2, height: h * 2, class: 'op-control' }));
-        const amount = typeof ev.value === 'number' ? ev.value : ev.delta;
+        const h = (SITE_R + 14) * geo.scale;
+        opMarks.append(s('rect', { x: f1(x - h), y: f1(y - h), width: f1(h * 2), height: f1(h * 2), class: 'op-control' }));
+        const amount = typeof ev.value === 'number' ? ev.value : typeof ev.delta === 'number' ? ev.delta : ev.amount;
         captions.push(String(ev.kind) + ' site ' + ev.site + (typeof amount === 'number' ? ' ' + formatNumber(amount, 3) : ''));
       }
     }
@@ -9003,6 +10406,9 @@ const { OPS, applyOp } = __req("src/kernel/e0/ops.js");
 const { selfCheckE0 } = __req("src/kernel/e0/selfcheck.js");
 const { witnessSvg } = __req("src/observe/witness.js");
 const { plateGlyph } = __req("src/observe/glyphs.js");
+const { PROJECTION } = __req("src/projection.js");
+
+const TABLE_SITES = 16; // sites in one table of raw values; a larger state is shown as several tables
 
 let uid = 0;
 function nextId(prefix) {
@@ -9236,8 +10642,17 @@ function createExperimentPanel(app) {
         ', degree ', Array.isArray(v.degree) ? v.degree.join(' ') : 'unknown',
         part.arity === 3 ? ', every pair on exactly one triple: ' + (v.everyPairOnExactlyOneEdge ? 'yes' : 'no') : ''));
     }
-    if (!topo.triple) rows.push(el('li', { text: 'No triple structure in this model.' }));
-    if (!topo.pair) rows.push(el('li', { text: 'No pairwise structure in this model.' }));
+    // a law with a structure of its own (neither triples nor pairs of the seven points): what its topology names
+    const first = session.layoutAt(0);
+    if (first && first.projectionId !== PROJECTION.id && !topo.triple && !topo.pair) {
+      const ownKeys = Object.keys(topo).filter((k) => k !== 'digest' && (typeof topo[k] === 'string' || typeof topo[k] === 'number')).sort();
+      rows.push(el('li', { text: 'This law names its own structure. It is not a set of lines on seven points, so the line checks do not apply.' }));
+      for (const k of ownKeys) rows.push(el('li', null, k + ': ', el('code', { class: 'wrap', text: String(topo[k]) })));
+      rows.push(el('li', { text: 'The picture starts with ' + first.sites.length + (first.sites.length === 1 ? ' site and ' : ' sites and ') + first.edges.length + (first.edges.length === 1 ? ' edge' : ' edges') + '. Under the plate is the list for the tick you are looking at.' }));
+    } else {
+      if (!topo.triple) rows.push(el('li', { text: 'No triple structure in this model.' }));
+      if (!topo.pair) rows.push(el('li', { text: 'No pairwise structure in this model.' }));
+    }
     topoBox.append(el('h3', { text: 'Topology of this model' }), el('ul', { class: 'plain' }, rows));
     if (topo.triple) {
       const fano = attempt(() => validateFano(topo.triple));
@@ -9466,11 +10881,18 @@ function createReadingPanel(app) {
       rawBox.replaceChildren(el('h3', { text: 'Raw state' }));
       if (layers.raw) {
         if (values) {
-          rawBox.append(el('table', { class: 'sites-table' },
-            el('caption', { class: 'sr', text: 'Value of each site at tick ' + tick }),
-            el('thead', null, el('tr', null, el('th', { scope: 'col', text: 'Site' }), values.map((v, i) => el('th', { scope: 'col', text: String(i + 1) })))),
-            el('tbody', null, el('tr', null, el('th', { scope: 'row', text: glyph.table.row }),
-              values.map((v) => el('td', { text: glyph.table.cell(v) }))))));
+          // the name of a site is the id its layout gives it; a wide state is shown as several tables of TABLE_SITES
+          const layout = session.layoutAt(tick);
+          const ids = layout && Array.isArray(layout.sites) && layout.sites.length === values.length ? layout.sites.map((p) => p.id) : values.map((v, i) => i + 1);
+          for (let from = 0; from < values.length; from += TABLE_SITES) {
+            const part = values.slice(from, from + TABLE_SITES);
+            const span = values.length > TABLE_SITES ? ', sites ' + ids[from] + ' to ' + ids[from + part.length - 1] : '';
+            rawBox.append(el('table', { class: 'sites-table' },
+              el('caption', { class: 'sr', text: 'Value of each site at tick ' + tick + span }),
+              el('thead', null, el('tr', null, el('th', { scope: 'col', text: 'Site' }), part.map((v, i) => el('th', { scope: 'col', text: String(ids[from + i]) })))),
+              el('tbody', null, el('tr', null, el('th', { scope: 'row', text: glyph.table.row }),
+                part.map((v) => el('td', { text: glyph.table.cell(v) }))))));
+          }
           if (glyph.table.note) rawBox.append(el('p', { class: 'help', text: glyph.table.note }));
         }
         rawBox.append(
@@ -9522,7 +10944,7 @@ function createReadingPanel(app) {
         const state = session.stateAt(tick);
         const exp = app.evidence && app.evidence.exp;
         const res = attempt(() => witnessSvg({
-          law, state, tick,
+          law, state, tick, model: session.sim.model,
           runId: exp && exp.result ? exp.result.runId : 'r-live',
           modelDigest: exp && exp.result ? exp.result.modelDigest : 'sha256:live',
         }));
@@ -9807,7 +11229,7 @@ function createExportPanel(app) {
       if (which === 'bundle') return JSON.stringify({ manifest: v.manifest, inputs: v.inputs }, null, 2);
       if (which === 'witness' || which === 'witness-meta') {
         const tick = session.cursor;
-        const w = witnessSvg({ law: session.law, state: session.stateAt(tick), tick, runId: r.runId, modelDigest: r.modelDigest });
+        const w = witnessSvg({ law: session.law, model: session.sim.model, state: session.stateAt(tick), tick, runId: r.runId, modelDigest: r.modelDigest });
         return which === 'witness' ? w.svg : JSON.stringify(w.meta, null, 2);
       }
       return toRunBundle(r).files[RUN_FILES[which]];
@@ -9976,10 +11398,10 @@ function createComparator(app) {
     const law = side === 'a' ? r.lawA : r.lawB;
     const values = side === 'a' ? r.valuesA : r.valuesB;
     const t = Math.min(tick, values.length - 1);
-    const topo = app.topoOf(run.manifest);
+    const topo = app.topoOf(side === 'a' ? r.topoA : r.topoB);
     return {
       glyph: plateGlyph(law).id,
-      layout: side === 'a' ? r.layoutA : r.layoutB,
+      layout: r.layoutAt(side, t),
       triples: topo.triples, pairs: topo.pairs,
       values: values[t] || null, previous: t > 0 ? values[t - 1] : null,
       tick: t, head: values.length - 1, horizon: Math.max(1, r.ticks),
@@ -10108,6 +11530,7 @@ const LOOKALIKE = Object.freeze({
   0x0456: 'i', 0x0458: 'j', 0x0455: 's', 0x04cf: 'l', 0x0501: 'd', 0x051b: 'q', 0x051d: 'w', 0x04bb: 'h', 0x043d: 'n', 0x0433: 'r',
   0x03b1: 'a', 0x03b5: 'e', 0x03b9: 'i', 0x03ba: 'k', 0x03b7: 'n', 0x03bd: 'v', 0x03bf: 'o', 0x03c1: 'p', 0x03c4: 't', 0x03c5: 'u', 0x03c7: 'x', 0x03c3: 'o',
   0x0131: 'i', 0x0269: 'i', 0x026a: 'i', 0x0138: 'k', 0x0261: 'g', 0x0262: 'g', 0x029f: 'l', 0x0274: 'n', 0xa731: 's', 0x1d0b: 'k', 0x1d00: 'a', 0x01c0: 'l',
+  0x0251: 'a', 0x0578: 'n', 0x049b: 'k', 0x2c95: 'k',
   0x30: 'o', 0x31: 'i', 0x33: 'e', 0x34: 'a', 0x35: 's', 0x37: 't', 0x24: 's', 0x7c: 'l', 0x21: 'i',
 });
 
@@ -10154,15 +11577,24 @@ function num(v, where, min, max) {
   return v === 0 ? 0 : v;
 }
 
-function reserved(text, where) {
-  // The prefixes are looked for with digits left as digits too (an id may hold "identity.1"), the words in both forms.
+/**
+ * True when a text uses a reserved name. Three readings of the text: plain (digits left as digits: an id may
+ * hold "identity.1"), the skeleton, and the skeleton with "l" read as "i" (so that 1, capital I, small l and |
+ * stand for each other: "sigi1", "sigiI", "ldentity."). The names are folded the same way for the third.
+ * The list of look-alikes is not complete (docs/OVERLAY.md).
+ */
+function usesReservedName(text) {
   const plain = text.normalize('NFKD').replace(/[\p{M}\p{Cf}]/gu, '').toLowerCase();
   const read = skeletonOf(text);
+  const il = (t) => t.replace(/l/g, 'i');
   const startsToken = (t, p) => { for (let at = t.indexOf(p); at >= 0; at = t.indexOf(p, at + 1)) if (at === 0 || !/[\p{L}\p{N}]/u.test(t[at - 1])) return true; return false; };
-  const squeezed = [plain, read].map((t) => t.replace(/[^\p{L}\p{N}]/gu, ''));
-  if (RESERVED_PREFIXES.some((p) => startsToken(plain, p) || startsToken(read, p)) || RESERVED_WORDS.some((w) => squeezed.some((t) => t.includes(w)))) {
-    refuse(OVERLAY_CODE.IDENTITY, where + ' uses a reserved name; an overlay names no identity and no mark');
-  }
+  const squeeze = (t) => t.replace(/[^\p{L}\p{N}]/gu, '');
+  return RESERVED_PREFIXES.some((p) => startsToken(plain, p) || startsToken(read, p) || startsToken(il(read), il(p)))
+    || RESERVED_WORDS.some((w) => squeeze(plain).includes(w) || squeeze(read).includes(w) || squeeze(il(read)).includes(il(w)));
+}
+
+function reserved(text, where) {
+  if (usesReservedName(text)) refuse(OVERLAY_CODE.IDENTITY, where + ' uses a reserved name; an overlay names no identity and no mark');
 }
 
 /**
@@ -10395,6 +11827,7 @@ function overlayDigest(checked) {
 }
 
 __exports.skeletonOf = skeletonOf;
+__exports.usesReservedName = usesReservedName;
 __exports.validateOverlay = validateOverlay;
 __exports.parseOverlayText = parseOverlayText;
 __exports.overlayDigest = overlayDigest;
@@ -11568,7 +13001,7 @@ __defs["src/ui/app.js"] = function (__exports, __req) {
 // startStudio(root) is the only entry. Nothing here runs at import time.
 
 const { el, button, isTyping, now } = __req("src/ui/dom.js");
-const { createSession, listPresets, listComparisons, describeState, attempt } = __req("src/ui/session.js");
+const { createSession, listPresets, listComparisons, describeState } = __req("src/ui/session.js");
 const { createViewport } = __req("src/ui/viewport.js");
 const { plateGlyph, legendFor } = __req("src/observe/glyphs.js");
 const { createTraces } = __req("src/ui/traces.js");
@@ -11576,10 +13009,13 @@ const { createExperimentPanel, createInputPanel, createReadingPanel, createEvide
 const { createComparator } = __req("src/ui/comparator.js");
 const { createOverlayPanel } = __req("src/ui/overlay.js");
 const { createPlayPanel } = __req("src/ui/play.js");
-const { resolveTopology } = __req("src/kernel/topology.js");
+const { PROJECTION } = __req("src/projection.js");
 
 const SPEEDS = [1, 4, 20, 100, 500];
 const PREF_KEY = 'scm-studio-prefs-v1';
+const STAGE_TITLE = 'The seven points and their lines, drawn from the state';
+const LINE_LIST_TITLE = 'The lines of this model, and the note of each at this tick';
+const EDGE_LIST_MAX = 24; // edges of a law's own layout listed under the plate; the rest are counted
 
 function makeStore() {
   // Storage may be blocked where this page runs. Then preferences last for this visit only.
@@ -11680,7 +13116,8 @@ function startStudio(root) {
   keysToggle.addEventListener('change', () => { prefs.keys = keysToggle.checked; savePrefs(); notify(prefs.keys ? 'Single-letter keys are on.' : 'Single-letter keys are off. Space, Home and End still work on the page.', ''); });
   const storageNote = el('p', { class: 'help storage-note', hidden: true, text: 'Storage is not available where this page runs, so these choices are kept for this visit only.' });
   const lineList = el('ul', { class: 'line-list plain' });
-  const lineListBox = el('div', { class: 'line-list-box' }, el('p', { class: 'help line-list-title', text: 'The lines of this model, and the note of each at this tick' }), lineList);
+  const lineListTitle = el('p', { class: 'help line-list-title', text: LINE_LIST_TITLE });
+  const lineListBox = el('div', { class: 'line-list-box' }, lineListTitle, lineList);
   const legend = el('ul', { class: 'legend' });
   const layerBar = el('fieldset', { class: 'layers' },
     el('legend', { text: 'Show' }),
@@ -11693,8 +13130,10 @@ function startStudio(root) {
     storageNote);
 
   const plate = el('div', { class: 'plate' }, viewport.node);
+  const stageTitle = el('h2', { id: 'stage-title', class: 'sr', text: STAGE_TITLE });
+  const ownKeysNote = el('p', { class: 'help', id: 'own-keys-note', hidden: true, text: 'This law has sites and edges of its own. Keys 1 to 9 choose the site with that number when the picture has one; a site with a larger number is chosen on the plate or in the form under "Act on it". L and F do nothing here: this law has no lines to choose and no fold.' });
   const stage = el('section', { class: 'stage', 'aria-labelledby': 'stage-title' },
-    el('h2', { id: 'stage-title', class: 'sr', text: 'The seven points and their lines, drawn from the state' }),
+    stageTitle,
     el('div', { class: 'readout' }, readTick, readSub),
     plate,
     lineListBox,
@@ -11718,7 +13157,8 @@ function startStudio(root) {
         el('dt', null, el('kbd', { text: 'R' })), el('dd', { text: 'reset to tick 0 (asks once more when it would discard inputs you applied)' }),
         el('dt', null, el('kbd', { text: 'L' })), el('dd', { text: 'next line' }),
         el('dt', null, el('kbd', { text: '1' }), ' to ', el('kbd', { text: '7' })), el('dd', { text: 'choose a site (the target, when a line is chosen)' }),
-        el('dt', null, el('kbd', { text: 'F' })), el('dd', { text: 'apply the chosen fold' }))));
+        el('dt', null, el('kbd', { text: 'F' })), el('dd', { text: 'apply the chosen fold' })),
+      ownKeysNote));
 
   const tracePane = el('section', { class: 'pane pane-traces', 'aria-labelledby': 'sec-traces' },
     el('h2', { id: 'sec-traces', text: 'Measures over time' }),
@@ -11770,9 +13210,9 @@ function startStudio(root) {
     return describeState(session.law, session.valuesAt(tick), tick);
   }
 
-  function topoOf(manifest) {
-    const got = attempt(() => resolveTopology(manifest.parameters || {}));
-    const t = got.ok ? got.value : {};
+  /** The lines a plate draws from a topology the door resolved. A law with a structure of its own has neither part. */
+  function topoOf(given) {
+    const t = given || {};
     return {
       triples: t.triple && Array.isArray(t.triple.edges) ? t.triple.edges : [],
       pairs: t.pair && Array.isArray(t.pair.edges) ? t.pair.edges : [],
@@ -11780,11 +13220,18 @@ function startStudio(root) {
   }
 
   function simTopo() {
-    const t = (session.sim && session.sim.topo) || {};
-    return {
-      triples: t.triple && Array.isArray(t.triple.edges) ? t.triple.edges : [],
-      pairs: t.pair && Array.isArray(t.pair.edges) ? t.pair.edges : [],
-    };
+    return topoOf(session.sim && session.sim.topo);
+  }
+
+  /** True when the run is drawn on a layout of its own, not on the seven points of the first three laws. */
+  function ownLayout(layout) {
+    return !!layout && layout.projectionId !== PROJECTION.id;
+  }
+
+  /** Is there a site with this id in the picture of the tick under the cursor? */
+  function hasSite(site) {
+    const layout = session.layoutAt(session.cursor);
+    return !!layout && Array.isArray(layout.sites) && layout.sites.some((p) => p.id === site);
   }
 
   function isFoldLaw() {
@@ -11878,9 +13325,10 @@ function startStudio(root) {
     const topo = simTopo();
     if (app.selection.line !== null && app.selection.line >= topo.triples.length) app.selection = { line: null, target: null, site: null };
 
+    const layout = session.layoutAt(tick);
     viewport.render({
       glyph: plateGlyph(law).id,
-      layout: session.layoutAt(tick),
+      layout,
       triples: topo.triples, pairs: topo.pairs,
       values, previous: tick > 0 ? session.valuesAt(tick - 1) : null,
       tick, head, horizon: session.horizon,
@@ -11896,7 +13344,10 @@ function startStudio(root) {
     // control (drawn as overlapping triangles) can be told apart with certainty
     const notes = lineNotes(topo.triples, values, rec);
     const listKey = JSON.stringify(topo.triples) + '|' + (notes ? notes.join('|') : '') + '|' + prefs.layers.derived + '|' + app.selection.line;
-    if (lineList.getAttribute('data-key') !== listKey) {
+    // a layout of its own: the list is its edges, by the name the layout gives each, and it is always shown,
+    // because a plate with many edges draws them without names
+    const own = ownLayout(layout) && !topo.triples.length;
+    if (!own && lineList.getAttribute('data-key') !== listKey) {
       lineList.setAttribute('data-key', listKey);
       lineList.replaceChildren(...topo.triples.map((edge, k) => el('li', { class: app.selection.line === k ? 'is-selected' : '' },
         el('strong', { text: 'L' + k }), ' sites ' + edge.join(', '),
@@ -11904,7 +13355,22 @@ function startStudio(root) {
         prefs.layers.derived && notes && notes[k] ? ': ' + notes[k] : '')));
     }
     const isControl = topo.triples.length > 0 && session.sim && session.sim.manifest.parameters.tripleTopology === 'shuffled-triple';
-    lineListBox.className = 'line-list-box' + (isControl ? ' is-control' : '') + (topo.triples.length ? '' : ' is-empty');
+    if (own) {
+      const edges = Array.isArray(layout.edges) ? layout.edges : [];
+      const ownKey = 'own|' + layout.sites.length + '|' + JSON.stringify(edges.map((e) => e.id));
+      if (lineList.getAttribute('data-key') !== ownKey) {
+        lineList.setAttribute('data-key', ownKey);
+        const shown = edges.slice(0, EDGE_LIST_MAX);
+        const items = shown.map((e) => el('li', { text: String(e.label || e.id) }));
+        if (edges.length > shown.length) items.push(el('li', { class: 'quiet', text: 'and ' + (edges.length - shown.length) + ' more. Every one is in the serialized state under "This tick".' }));
+        lineList.replaceChildren(...items);
+        lineListTitle.textContent = (edges.length ? 'The ' + edges.length + (edges.length === 1 ? ' edge' : ' edges') + ' of the picture at this tick' : 'No edge at this tick') + ', ' + layout.sites.length + (layout.sites.length === 1 ? ' site' : ' sites');
+      }
+    } else if (lineListTitle.textContent !== LINE_LIST_TITLE) lineListTitle.textContent = LINE_LIST_TITLE;
+    lineListBox.className = 'line-list-box' + (isControl ? ' is-control' : '') + (own ? ' is-own' : '') + (topo.triples.length || own ? '' : ' is-empty');
+    const stageWords = own ? 'The sites and edges of this law, drawn from the state' : STAGE_TITLE;
+    if (stageTitle.textContent !== stageWords) stageTitle.textContent = stageWords;
+    ownKeysNote.hidden = !own;
 
     // readout and transport
     if (session.sim) {
@@ -12130,7 +13596,7 @@ function startStudio(root) {
     refresh();
   };
   app.actions.pickSite = (site, quiet) => {
-    if (!session.sim || site < 1 || site > 7) return;
+    if (!session.sim || !hasSite(site)) return;
     if (isFoldLaw()) {
       const triples = simTopo().triples;
       const line = app.selection.line;
@@ -12192,7 +13658,7 @@ function startStudio(root) {
       const n = simTopo().triples.length;
       if (n) app.actions.pickLine(app.selection.line === null ? 0 : (app.selection.line + 1) % n);
     } else if (key === 'f' || key === 'F') { if (isFoldLaw()) app.actions.applyFold(); }
-    else if (key >= '1' && key <= '7' && key.length === 1) {
+    else if (key >= '1' && key <= '9' && key.length === 1 && hasSite(Number(key))) {
       if (isFoldLaw() && app.selection.line !== null) {
         const site = Number(key);
         const triples = simTopo().triples;

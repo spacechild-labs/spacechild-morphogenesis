@@ -18,81 +18,23 @@
 // Nothing here is a claim that the tokens mean anything. A byte or token match is not a semantic match.
 
 import { spawnSync } from 'node:child_process';
-import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { gzipSync } from 'node:zlib';
 
-import { createRng, hexToSeed } from '../../src/prng.js';
-import { LAW, SCHEMA, SYM } from '../../src/kernel/contracts.js';
-import { canonicalJson, digestText } from '../../src/kernel/digest.js';
-import { makeManifest } from '../../src/kernel/manifest2.js';
-import { OPS } from '../../src/kernel/e0/ops.js';
-import { main as scm } from '../../scripts/scm.mjs';
+import { SYM } from '../../src/kernel/contracts.js';
+import { digestText } from '../../src/kernel/digest.js';
+// The corpus recipe lives in ./corpus.mjs since the utility benchmark; the names are exported here as before.
+import { corpusRun, buildRun, boundariesOk, TRAIN_SEEDS, EVAL_SEEDS, WALK_TICKS } from './corpus.mjs';
 
+export { corpusRun, TRAIN_SEEDS, EVAL_SEEDS, WALK_TICKS };
 export const PINNED_KUTE_VERSION = '0.10.0';
 export const VOCAB_ID = 'spacechild:scm:events:v0.1';
 export const VOCAB_SIZE = 256;
-export const WALK_TICKS = 24;
-// Two lists with no seed in common. They choose INPUTS (start bits and folds); E0 itself draws nothing.
-export const TRAIN_SEEDS = Object.freeze(['c0de0001', 'c0de0002', 'c0de0003', 'c0de0004', 'c0de0005', 'c0de0006',
-  'c0de0007', 'c0de0008', 'c0de0009', 'c0de000a', 'c0de000b', 'c0de000c']);
-export const EVAL_SEEDS = Object.freeze(['e7a10001', 'e7a10002', 'e7a10003', 'e7a10004', 'e7a10005', 'e7a10006']);
-
-/**
- * One corpus run. Exact recipe: root = createRng(hexToSeed(seed));
- *   start: r = root.fork('kute-init'); site i (1..7) is on when r.int(2) === 1;
- *   folds: r = root.fork('kute-walk'); for tick 0..23: k = r.int(28); k < 21 applies OPS[k]; otherwise the tick is idle.
- */
-export function corpusRun(seed) {
-  const root = createRng(hexToSeed(seed));
-  const ri = root.fork('kute-init');
-  let initBits = '';
-  for (let i = 0; i < 7; i++) initBits += ri.int(2) === 1 ? '1' : '0';
-  const rw = root.fork('kute-walk');
-  const events = [];
-  for (let t = 0; t < WALK_TICKS; t++) {
-    const k = rw.int(28);
-    if (k < 21) events.push({ tick: t, kind: 'fold', a: OPS[k].a, b: OPS[k].b, c: OPS[k].target });
-  }
-  const inputs = { schema: SCHEMA.INPUT, events };
-  const manifest = makeManifest({
-    modelId: 'kute-e0-' + seed,
-    lawId: LAW.E0,
-    seed,
-    maxTicks: WALK_TICKS,
-    parameters: { initBits, pairTopology: 'none', tripleTopology: 'fano' },
-    protocolDigest: null, // the corpus is a tooling dry run, not a run under a frozen protocol
-  }, inputs);
-  return { manifest, inputs };
-}
-
-function quiet() {}
-
-function must(code, what) {
-  if (code !== 0) throw new Error(what + ' failed with exit code ' + code);
-}
 
 /** Build one split through the command line. Returns the per-run corpus files and symbol lists. */
 function buildSplit(work, split, seeds) {
-  const runs = [];
-  mkdirSync(join(work, 'manifests'), { recursive: true });
-  mkdirSync(join(work, 'corpus', split), { recursive: true });
-  for (const seed of seeds) {
-    const { manifest, inputs } = corpusRun(seed);
-    const mPath = join(work, 'manifests', manifest.modelId + '.json');
-    writeFileSync(mPath, canonicalJson(manifest) + '\n');
-    writeFileSync(mPath.replace(/\.json$/, '.inputs.json'), canonicalJson(inputs) + '\n');
-    const runDir = join(work, 'runs', manifest.modelId);
-    must(scm(['run', '--manifest', mPath, '--out', runDir, '--force'], quiet), 'scm run ' + seed);
-    must(scm(['replay', join(runDir, 'manifest.json'), '--verify'], quiet), 'scm replay --verify ' + seed);
-    const corpus = join(work, 'corpus', split, manifest.modelId + '.jsonl');
-    const symbolsFile = join(work, 'corpus', split, manifest.modelId + '.symbols.txt');
-    must(scm(['export', '--run', runDir, '--format', 'kute-jsonl', '--out', corpus, '--symbols-out', symbolsFile], quiet), 'scm export ' + seed);
-    const symbols = readFileSync(symbolsFile, 'utf8').split('\n').filter(Boolean);
-    const annotations = readFileSync(join(runDir, 'annotations.jsonl'), 'utf8');
-    runs.push({ seed, modelId: manifest.modelId, corpus, symbols, text: readFileSync(corpus, 'utf8'), annotationLines: annotations.split('\n').filter(Boolean).length });
-  }
-  return runs;
+  return seeds.map((seed) => buildRun(work, split, corpusRun(seed)));
 }
 
 function writeCorpus(work) {
@@ -110,7 +52,7 @@ function writeCorpus(work) {
   return { train, evalRuns, trainDir, evalFile, evalSymbols };
 }
 
-function kute(exe, args, cwd) {
+export function kute(exe, args, cwd) {
   const res = spawnSync(exe, args, { cwd, encoding: 'utf8', timeout: 60000, windowsHide: true });
   return { status: res.status, stdout: res.stdout || '', stderr: res.stderr || '', error: res.error || null };
 }
@@ -120,7 +62,7 @@ function kute(exe, args, cwd) {
  * line per symbol, {"event":"<symbol>"}: only the selected field comes back, which is the point.
  * A line of any other form makes the comparison fail (it is returned as it is).
  */
-function decodedSymbols(path) {
+export function decodedSymbols(path) {
   if (!existsSync(path)) return ['<no decoded file>'];
   return readFileSync(path, 'utf8').split('\n').filter((line) => line !== '').map((line) => {
     try {
@@ -133,14 +75,14 @@ function decodedSymbols(path) {
   });
 }
 
-function sameList(a, b) {
+export function sameList(a, b) {
   if (a.length !== b.length) return false;
   for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) return false;
   return true;
 }
 
 /** The learned composites: every token of the vocabulary file that stands for two or more symbols. */
-function compositesOf(vocabJson) {
+export function compositesOf(vocabJson) {
   if (!vocabJson || !Array.isArray(vocabJson.tokens)) throw new Error('the vocabulary file has no token list');
   return vocabJson.tokens.filter((t) => Array.isArray(t.symbols) && t.symbols.length >= 2).map((t) => t.symbols);
 }
@@ -188,8 +130,7 @@ export function dryRun(argv, say) {
   const allText = c.train.concat(c.evalRuns).map((r) => r.text).join('');
   check('no operation label is in the corpus', allText.indexOf('scm.label.') < 0, report.corpus.annotationLinesKeptApart + ' annotation lines stayed in the run folders');
   check('every run begins and ends with its boundary symbols',
-    c.train.concat(c.evalRuns).every((r) => r.symbols[0] === SYM.RUN_BEGIN && r.symbols[r.symbols.length - 1] === SYM.RUN_END
-      && r.symbols.filter((s) => s === SYM.RUN_BEGIN || s === SYM.RUN_END).length === 2), '');
+    c.train.concat(c.evalRuns).every((r) => boundariesOk(r.symbols)), '');
 
   if (o.corpusOnly) {
     say('corpus written under ' + join(work, 'corpus') + '; kute was not run');

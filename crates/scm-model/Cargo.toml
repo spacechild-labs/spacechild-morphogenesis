@@ -1,0 +1,8 @@
+[package]
+name = "scm-model"
+description = "Canonical JSON with ECMAScript number text, SHA-256 digests, topology, manifest and inputs validation. Standard library only."
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[dependencies]

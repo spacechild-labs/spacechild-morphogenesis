@@ -1,0 +1,9 @@
+[package]
+name = "scm-kernel"
+description = "The Law trait, the exact fold E0, and the run loop with its five digests. Standard library only."
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[dependencies]
+scm-model = { path = "../scm-model" }

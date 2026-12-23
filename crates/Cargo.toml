@@ -1,0 +1,19 @@
+# The Rust core of SpaceChild Morphogenesis: a third, independent implementation of the exact part
+# (model, canonical digest, the exact fold E0, run digests, verification). It does not replace the
+# JavaScript kernel, which stays the reference. No dependency outside the standard library.
+[workspace]
+resolver = "2"
+members = ["scm-model", "scm-kernel", "scm-cli"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+[profile.dev]
+opt-level = 1
+debug = 0
+
+[profile.test]
+opt-level = 1
+debug = 0

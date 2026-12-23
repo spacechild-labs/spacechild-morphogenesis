@@ -1,0 +1,10 @@
+[package]
+name = "scm-cli"
+description = "scm-verify (checks a run folder) and scm-rs (validate, run, replay --verify, conform). Standard library only."
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[dependencies]
+scm-model = { path = "../scm-model" }
+scm-kernel = { path = "../scm-kernel" }

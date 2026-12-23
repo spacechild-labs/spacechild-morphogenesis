@@ -14,7 +14,8 @@
 //
 // WHAT THIS FILE DOES NOT DO. It refuses no seed and releases none. The refusal of the held-out seeds and of
 // the round-two training seeds is in ../laws/protocol.js (pinned by protocol 0.2, P-e) and is called by the
-// doors of the kernel. seedClass below DESCRIBES a seed for a reader or a tool; a test holds it to the pinned
+// doors of the kernel. For every other protocol in PROTOCOLS the refusal is in ../manifest2.js, which reads the
+// seed lists of this file; its grants are in ./grants.js. seedClass below DESCRIBES a seed for a reader or a tool; a test holds it to the pinned
 // rule. This file imports nothing from manifest.js or run.js, so both may import it.
 //
 // "control" seeds are seeds of a shuffled control topology (the parameter tripleSeed), not seeds of a run.
@@ -22,9 +23,10 @@
 
 import { E0_V01 } from './e0-v0.1.js';
 import { E1_E2_V01, E1_E2_V02 } from './e1-e2.js';
+import { COMPOSE_V01 } from './compose-v0.1.js';
 
 /** Every protocol this checkout can name. Protocols of one law are in order, oldest first. */
-export const PROTOCOLS = Object.freeze([E0_V01, E1_E2_V01, E1_E2_V02]);
+export const PROTOCOLS = Object.freeze([E0_V01, E1_E2_V01, E1_E2_V02, COMPOSE_V01]);
 
 export const STANDINGS = Object.freeze(['calibration', 'dry-run', 'pre-registered']);
 

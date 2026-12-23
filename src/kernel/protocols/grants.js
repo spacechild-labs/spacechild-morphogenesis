@@ -1,0 +1,20 @@
+// Release grants for protocols OTHER than e1-e2 (those two keep their own list, ./release.js, behind the wall).
+//
+// THIS FILE IS DATA ONLY: one frozen list. It imports nothing and holds no function. The rules that read it
+// are in ../manifest2.js (grantStatus), which does not change when a grant is added.
+//
+// With an empty list, as now: every held-out seed and every unused training seed that a registered protocol
+// lists (other than e1-e2) is refused at the one door (../manifest2.js), for every law the protocol covers.
+//
+// A grant is added by ONE commit, once, and is never edited or removed afterwards. Two grants per protocol:
+//
+//   { protocol: '<id>', protocolDigest: 'sha256:<digest of the protocol file>', split: 'train',
+//     commit: '<full id of the pushed commit that holds the protocol file and its digest>' }
+//   { protocol: '<id>', protocolDigest: 'sha256:<the same digest>', split: 'held-out',
+//     commit: '<full id of the commit that holds the sealed training results>' }
+//
+// The held-out grant of a protocol comes after its training grant. Anything else in this list (a grant of
+// e1-e2, an unknown protocol, another digest, a second grant of one split, a missing or extra field)
+// releases NOTHING, for any protocol.
+
+export const PROTOCOL_GRANTS = Object.freeze([]);

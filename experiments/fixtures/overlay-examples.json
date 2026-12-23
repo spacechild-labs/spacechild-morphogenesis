@@ -1,0 +1,2138 @@
+{
+ "schema": "scm/fixture/overlay-examples/0.1",
+ "note": "Artist overlays for the reference layout of the seven sites (docs/OVERLAY.md). \"valid\" documents pass validateOverlay; \"reported\" is the fidelity class reported on the reference layout. \"hostile\" documents are refused with \"code\": by validateOverlay, or when \"stage\" is \"compile\" by compileOverlay on the reference layout. A case with \"expand\" is made large by the reader before it is checked: items = the first item of the first layer repeated count times; segments = an L segment repeated until the path has count; depth = the group nested count deep; string = the path string made count characters long and the document then read as text. All of it is synthetic.",
+ "valid": [
+  {
+   "name": "halo",
+   "reported": "faithful",
+   "note": "Four anchors, one placed by hand 5 units off its site; the tolerance is 12.",
+   "doc": {
+    "schema": "scm/overlay/0.1",
+    "id": "halo",
+    "title": "A halo round the top, the centre and the round line",
+    "artist": "artist-01",
+    "source": "synthetic example written for this repository",
+    "licence": "CC0-1.0",
+    "revision": 1,
+    "fidelity": {
+     "class": "faithful",
+     "tolerance": 12
+    },
+    "identity": {
+     "related": false
+    },
+    "target": {
+     "projectionId": "scm/projection/fano-triangle/0.1",
+     "viewBox": [
+      0,
+      0,
+      1000,
+      1000
+     ]
+    },
+    "anchors": [
+     {
+      "id": "top",
+      "kind": "site",
+      "ref": 1,
+      "origin": "derived"
+     },
+     {
+      "id": "centre",
+      "kind": "site",
+      "ref": 7,
+      "origin": "manual",
+      "x": 503,
+      "y": 575
+     },
+     {
+      "id": "round",
+      "kind": "edge",
+      "ref": "line-6",
+      "origin": "derived"
+     },
+     {
+      "id": "foot",
+      "kind": "position",
+      "ref": [
+       0.5,
+       0.92
+      ],
+      "origin": "derived"
+     }
+    ],
+    "layers": [
+     {
+      "id": "halo",
+      "label": "Halo",
+      "items": [
+       {
+        "kind": "circle",
+        "cx": 0,
+        "cy": 0,
+        "r": 70,
+        "stroke": "mark",
+        "width": 3,
+        "opacity": 0.9,
+        "at": "top"
+       },
+       {
+        "kind": "circle",
+        "cx": 0,
+        "cy": 0,
+        "r": 70,
+        "stroke": "mark",
+        "width": 3,
+        "opacity": 0.9,
+        "at": "centre"
+       },
+       {
+        "kind": "group",
+        "at": "round",
+        "opacity": 0.8,
+        "items": [
+         {
+          "kind": "path",
+          "d": [
+           [
+            "M",
+            -250,
+            0
+           ],
+           [
+            "Q",
+            0,
+            -120,
+            250,
+            0
+           ],
+           [
+            "L",
+            250,
+            12
+           ],
+           [
+            "C",
+            120,
+            -80,
+            -120,
+            -80,
+            -250,
+            12
+           ],
+           [
+            "Z"
+           ]
+          ],
+          "stroke": "phase",
+          "width": 2,
+          "fill": "none"
+         },
+         {
+          "kind": "polyline",
+          "points": [
+           [
+            -30,
+            250
+           ],
+           [
+            0,
+            268
+           ],
+           [
+            30,
+            250
+           ]
+          ],
+          "stroke": "phase",
+          "width": 2
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "id": "words",
+      "label": "Words",
+      "items": [
+       {
+        "kind": "line",
+        "x1": -120,
+        "y1": -26,
+        "x2": 120,
+        "y2": -26,
+        "stroke": "dim",
+        "width": 1,
+        "at": "foot"
+       },
+       {
+        "kind": "text",
+        "x": 0,
+        "y": 0,
+        "text": "halo, drawn by hand",
+        "size": 22,
+        "align": "middle",
+        "fill": "dim",
+        "at": "foot"
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "name": "wash",
+   "reported": "aesthetic",
+   "note": "No anchor and no claim.",
+   "doc": {
+    "schema": "scm/overlay/0.1",
+    "id": "wash",
+    "title": "A wash of rings",
+    "artist": "artist-01",
+    "source": "synthetic example written for this repository",
+    "licence": "CC0-1.0",
+    "revision": 1,
+    "fidelity": {
+     "class": "aesthetic"
+    },
+    "identity": {
+     "related": false
+    },
+    "target": {
+     "projectionId": "scm/projection/fano-triangle/0.1",
+     "viewBox": [
+      0,
+      0,
+      1000,
+      1000
+     ]
+    },
+    "anchors": [],
+    "layers": [
+     {
+      "id": "rings",
+      "items": [
+       {
+        "kind": "circle",
+        "cx": 500,
+        "cy": 571,
+        "r": 300,
+        "stroke": "line",
+        "width": 2,
+        "opacity": 0.4
+       },
+       {
+        "kind": "circle",
+        "cx": 500,
+        "cy": 571,
+        "r": 380,
+        "stroke": "line",
+        "width": 2,
+        "opacity": 0.25
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "name": "bent",
+   "reported": "transformed",
+   "note": "Its author says it changes what the witness shows.",
+   "doc": {
+    "schema": "scm/overlay/0.1",
+    "id": "bent",
+    "title": "The top corner pulled to one side",
+    "artist": "artist-01",
+    "source": "synthetic example written for this repository",
+    "licence": "CC0-1.0",
+    "revision": 1,
+    "fidelity": {
+     "class": "transformed"
+    },
+    "identity": {
+     "related": false
+    },
+    "target": {
+     "projectionId": "scm/projection/fano-triangle/0.1",
+     "viewBox": [
+      0,
+      0,
+      1000,
+      1000
+     ]
+    },
+    "anchors": [
+     {
+      "id": "top",
+      "kind": "site",
+      "ref": 1,
+      "origin": "manual",
+      "x": 640,
+      "y": 160
+     }
+    ],
+    "layers": [
+     {
+      "id": "pull",
+      "items": [
+       {
+        "kind": "line",
+        "x1": 500,
+        "y1": 120,
+        "x2": 640,
+        "y2": 160,
+        "stroke": "minus",
+        "width": 4
+       },
+       {
+        "kind": "circle",
+        "cx": 0,
+        "cy": 0,
+        "r": 46,
+        "stroke": "minus",
+        "width": 4,
+        "at": "top"
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "name": "halo-drifted",
+   "reported": "transformed",
+   "note": "Claims faithful within 12, but the centre anchor is 40 units off its site: reported as transformed.",
+   "doc": {
+    "schema": "scm/overlay/0.1",
+    "id": "halo-drifted",
+    "title": "The same halo with its centre moved off the centre site",
+    "artist": "artist-01",
+    "source": "synthetic example written for this repository",
+    "licence": "CC0-1.0",
+    "revision": 2,
+    "fidelity": {
+     "class": "faithful",
+     "tolerance": 12
+    },
+    "identity": {
+     "related": false
+    },
+    "target": {
+     "projectionId": "scm/projection/fano-triangle/0.1",
+     "viewBox": [
+      0,
+      0,
+      1000,
+      1000
+     ]
+    },
+    "anchors": [
+     {
+      "id": "top",
+      "kind": "site",
+      "ref": 1,
+      "origin": "derived"
+     },
+     {
+      "id": "centre",
+      "kind": "site",
+      "ref": 7,
+      "origin": "manual",
+      "x": 540,
+      "y": 571
+     },
+     {
+      "id": "round",
+      "kind": "edge",
+      "ref": "line-6",
+      "origin": "derived"
+     },
+     {
+      "id": "foot",
+      "kind": "position",
+      "ref": [
+       0.5,
+       0.92
+      ],
+      "origin": "derived"
+     }
+    ],
+    "layers": [
+     {
+      "id": "halo",
+      "label": "Halo",
+      "items": [
+       {
+        "kind": "circle",
+        "cx": 0,
+        "cy": 0,
+        "r": 70,
+        "stroke": "mark",
+        "width": 3,
+        "opacity": 0.9,
+        "at": "top"
+       },
+       {
+        "kind": "circle",
+        "cx": 0,
+        "cy": 0,
+        "r": 70,
+        "stroke": "mark",
+        "width": 3,
+        "opacity": 0.9,
+        "at": "centre"
+       },
+       {
+        "kind": "group",
+        "at": "round",
+        "opacity": 0.8,
+        "items": [
+         {
+          "kind": "path",
+          "d": [
+           [
+            "M",
+            -250,
+            0
+           ],
+           [
+            "Q",
+            0,
+            -120,
+            250,
+            0
+           ],
+           [
+            "L",
+            250,
+            12
+           ],
+           [
+            "C",
+            120,
+            -80,
+            -120,
+            -80,
+            -250,
+            12
+           ],
+           [
+            "Z"
+           ]
+          ],
+          "stroke": "phase",
+          "width": 2,
+          "fill": "none"
+         },
+         {
+          "kind": "polyline",
+          "points": [
+           [
+            -30,
+            250
+           ],
+           [
+            0,
+            268
+           ],
+           [
+            30,
+            250
+           ]
+          ],
+          "stroke": "phase",
+          "width": 2
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "id": "words",
+      "label": "Words",
+      "items": [
+       {
+        "kind": "line",
+        "x1": -120,
+        "y1": -26,
+        "x2": 120,
+        "y2": -26,
+        "stroke": "dim",
+        "width": 1,
+        "at": "foot"
+       },
+       {
+        "kind": "text",
+        "x": 0,
+        "y": 0,
+        "text": "halo, drawn by hand",
+        "size": 22,
+        "align": "middle",
+        "fill": "dim",
+        "at": "foot"
+       }
+      ]
+     }
+    ]
+   }
+  }
+ ],
+ "hostile": [
+  {
+   "name": "script",
+   "code": "E_OVERLAY_PRIMITIVE",
+   "doc": {
+    "schema": "scm/overlay/0.1",
+    "id": "small",
+    "title": "A small mark",
+    "artist": "artist-01",
+    "source": "synthetic example written for this repository",
+    "licence": "CC0-1.0",
+    "revision": 1,
+    "fidelity": {
+     "class": "aesthetic"
+    },
+    "identity": {
+     "related": false
+    },
+    "target": {
+     "projectionId": "scm/projection/fano-triangle/0.1",
+     "viewBox": [
+      0,
+      0,
+      1000,
+      1000
+     ]
+    },
+    "anchors": [],
+    "layers": [
+     {
+      "id": "one",
+      "items": [
+       {
+        "kind": "script",
+        "text": "alert(1)"
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "name": "foreign-object",
+   "code": "E_OVERLAY_PRIMITIVE",
+   "doc": {
+    "schema": "scm/overlay/0.1",
+    "id": "small",
+    "title": "A small mark",
+    "artist": "artist-01",
+    "source": "synthetic example written for this repository",
+    "licence": "CC0-1.0",
+    "revision": 1,
+    "fidelity": {
+     "class": "aesthetic"
+    },
+    "identity": {
+     "related": false
+    },
+    "target": {
+     "projectionId": "scm/projection/fano-triangle/0.1",
+     "viewBox": [
+      0,
+      0,
+      1000,
+      1000
+     ]
+    },
+    "anchors": [],
+    "layers": [
+     {
+      "id": "one",
+      "items": [
+       {
+        "kind": "foreignObject",
+        "x": 0,
+        "y": 0,
+        "width": 100,
+        "height": 100
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "name": "image-with-data-url",
+   "code": "E_OVERLAY_PRIMITIVE",
+   "doc": {
+    "schema": "scm/overlay/0.1",
+    "id": "small",
+    "title": "A small mark",
+    "artist": "artist-01",
+    "source": "synthetic example written for this repository",
+    "licence": "CC0-1.0",
+    "revision": 1,
+    "fidelity": {
+     "class": "aesthetic"
+    },
+    "identity": {
+     "related": false
+    },
+    "target": {
+     "projectionId": "scm/projection/fano-triangle/0.1",
+     "viewBox": [
+      0,
+      0,
+      1000,
+      1000
+     ]
+    },
+    "anchors": [],
+    "layers": [
+     {
+      "id": "one",
+      "items": [
+       {
+        "kind": "image",
+        "href": "data:image/png;base64,AAAA"
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "name": "use-outside",
+   "code": "E_OVERLAY_PRIMITIVE",
+   "doc": {
+    "schema": "scm/overlay/0.1",
+    "id": "small",
+    "title": "A small mark",
+    "artist": "artist-01",
+    "source": "synthetic example written for this repository",
+    "licence": "CC0-1.0",
+    "revision": 1,
+    "fidelity": {
+     "class": "aesthetic"
+    },
+    "identity": {
+     "related": false
+    },
+    "target": {
+     "projectionId": "scm/projection/fano-triangle/0.1",
+     "viewBox": [
+      0,
+      0,
+      1000,
+      1000
+     ]
+    },
+    "anchors": [],
+    "layers": [
+     {
+      "id": "one",
+      "items": [
+       {
+        "kind": "use",
+        "href": "https://example.org/marks.svg#a"
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "name": "outside-href",
+   "code": "E_OVERLAY_SCHEMA",
+   "doc": {
+    "schema": "scm/overlay/0.1",
+    "id": "small",
+    "title": "A small mark",
+    "artist": "artist-01",
+    "source": "synthetic example written for this repository",
+    "licence": "CC0-1.0",
+    "revision": 1,
+    "fidelity": {
+     "class": "aesthetic"
+    },
+    "identity": {
+     "related": false
+    },
+    "target": {
+     "projectionId": "scm/projection/fano-triangle/0.1",
+     "viewBox": [
+      0,
+      0,
+      1000,
+      1000
+     ]
+    },
+    "anchors": [],
+    "layers": [
+     {
+      "id": "one",
+      "items": [
+       {
+        "href": "https://example.org/marks.svg",
+        "kind": "circle",
+        "cx": 500,
+        "cy": 571,
+        "r": 60,
+        "stroke": "mark"
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "name": "onload",
+   "code": "E_OVERLAY_SCHEMA",
+   "doc": {
+    "schema": "scm/overlay/0.1",
+    "id": "small",
+    "title": "A small mark",
+    "artist": "artist-01",
+    "source": "synthetic example written for this repository",
+    "licence": "CC0-1.0",
+    "revision": 1,
+    "fidelity": {
+     "class": "aesthetic"
+    },
+    "identity": {
+     "related": false
+    },
+    "target": {
+     "projectionId": "scm/projection/fano-triangle/0.1",
+     "viewBox": [
+      0,
+      0,
+      1000,
+      1000
+     ]
+    },
+    "anchors": [],
+    "layers": [
+     {
+      "id": "one",
+      "items": [
+       {
+        "onload": "run()",
+        "kind": "circle",
+        "cx": 500,
+        "cy": 571,
+        "r": 60,
+        "stroke": "mark"
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "name": "style-with-url",
+   "code": "E_OVERLAY_SCHEMA",
+   "doc": {
+    "schema": "scm/overlay/0.1",
+    "id": "small",
+    "title": "A small mark",
+    "artist": "artist-01",
+    "source": "synthetic example written for this repository",
+    "licence": "CC0-1.0",
+    "revision": 1,
+    "fidelity": {
+     "class": "aesthetic"
+    },
+    "identity": {
+     "related": false
+    },
+    "target": {
+     "projectionId": "scm/projection/fano-triangle/0.1",
+     "viewBox": [
+      0,
+      0,
+      1000,
+      1000
+     ]
+    },
+    "anchors": [],
+    "layers": [
+     {
+      "id": "one",
+      "items": [
+       {
+        "style": "fill:url(https://example.org/paint.svg#p)",
+        "kind": "circle",
+        "cx": 500,
+        "cy": 571,
+        "r": 60,
+        "stroke": "mark"
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "name": "fill-url",
+   "code": "E_OVERLAY_COLOUR",
+   "doc": {
+    "schema": "scm/overlay/0.1",
+    "id": "small",
+    "title": "A small mark",
+    "artist": "artist-01",
+    "source": "synthetic example written for this repository",
+    "licence": "CC0-1.0",
+    "revision": 1,
+    "fidelity": {
+     "class": "aesthetic"
+    },
+    "identity": {
+     "related": false
+    },
+    "target": {
+     "projectionId": "scm/projection/fano-triangle/0.1",
+     "viewBox": [
+      0,
+      0,
+      1000,
+      1000
+     ]
+    },
+    "anchors": [],
+    "layers": [
+     {
+      "id": "one",
+      "items": [
+       {
+        "kind": "circle",
+        "cx": 500,
+        "cy": 571,
+        "r": 60,
+        "stroke": "mark",
+        "fill": "url(#p)"
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "name": "colour-value",
+   "code": "E_OVERLAY_COLOUR",
+   "doc": {
+    "schema": "scm/overlay/0.1",
+    "id": "small",
+    "title": "A small mark",
+    "artist": "artist-01",
+    "source": "synthetic example written for this repository",
+    "licence": "CC0-1.0",
+    "revision": 1,
+    "fidelity": {
+     "class": "aesthetic"
+    },
+    "identity": {
+     "related": false
+    },
+    "target": {
+     "projectionId": "scm/projection/fano-triangle/0.1",
+     "viewBox": [
+      0,
+      0,
+      1000,
+      1000
+     ]
+    },
+    "anchors": [],
+    "layers": [
+     {
+      "id": "one",
+      "items": [
+       {
+        "kind": "circle",
+        "cx": 500,
+        "cy": 571,
+        "r": 60,
+        "stroke": "red"
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "name": "text-data-url",
+   "code": "E_OVERLAY_SCHEMA",
+   "doc": {
+    "schema": "scm/overlay/0.1",
+    "id": "small",
+    "title": "A small mark",
+    "artist": "artist-01",
+    "source": "synthetic example written for this repository",
+    "licence": "CC0-1.0",
+    "revision": 1,
+    "fidelity": {
+     "class": "aesthetic"
+    },
+    "identity": {
+     "related": false
+    },
+    "target": {
+     "projectionId": "scm/projection/fano-triangle/0.1",
+     "viewBox": [
+      0,
+      0,
+      1000,
+      1000
+     ]
+    },
+    "anchors": [],
+    "layers": [
+     {
+      "id": "one",
+      "items": [
+       {
+        "kind": "text",
+        "x": 10,
+        "y": 10,
+        "size": 20,
+        "text": "data:text/html,hello"
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "name": "text-address",
+   "code": "E_OVERLAY_SCHEMA",
+   "doc": {
+    "schema": "scm/overlay/0.1",
+    "id": "small",
+    "title": "A small mark",
+    "artist": "artist-01",
+    "source": "synthetic example written for this repository",
+    "licence": "CC0-1.0",
+    "revision": 1,
+    "fidelity": {
+     "class": "aesthetic"
+    },
+    "identity": {
+     "related": false
+    },
+    "target": {
+     "projectionId": "scm/projection/fano-triangle/0.1",
+     "viewBox": [
+      0,
+      0,
+      1000,
+      1000
+     ]
+    },
+    "anchors": [],
+    "layers": [
+     {
+      "id": "one",
+      "items": [
+       {
+        "kind": "text",
+        "x": 10,
+        "y": 10,
+        "size": 20,
+        "text": "see https://example.org/more"
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "name": "path-string",
+   "code": "E_OVERLAY_SCHEMA",
+   "doc": {
+    "schema": "scm/overlay/0.1",
+    "id": "small",
+    "title": "A small mark",
+    "artist": "artist-01",
+    "source": "synthetic example written for this repository",
+    "licence": "CC0-1.0",
+    "revision": 1,
+    "fidelity": {
+     "class": "aesthetic"
+    },
+    "identity": {
+     "related": false
+    },
+    "target": {
+     "projectionId": "scm/projection/fano-triangle/0.1",
+     "viewBox": [
+      0,
+      0,
+      1000,
+      1000
+     ]
+    },
+    "anchors": [],
+    "layers": [
+     {
+      "id": "one",
+      "items": [
+       {
+        "kind": "path",
+        "d": "M0 0L10 10",
+        "stroke": "mark"
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "name": "non-finite-number",
+   "code": "E_OVERLAY_SCHEMA",
+   "doc": {
+    "schema": "scm/overlay/0.1",
+    "id": "small",
+    "title": "A small mark",
+    "artist": "artist-01",
+    "source": "synthetic example written for this repository",
+    "licence": "CC0-1.0",
+    "revision": 1,
+    "fidelity": {
+     "class": "aesthetic"
+    },
+    "identity": {
+     "related": false
+    },
+    "target": {
+     "projectionId": "scm/projection/fano-triangle/0.1",
+     "viewBox": [
+      0,
+      0,
+      1000,
+      1000
+     ]
+    },
+    "anchors": [],
+    "layers": [
+     {
+      "id": "one",
+      "items": [
+       {
+        "kind": "circle",
+        "cx": 1e999,
+        "cy": 571,
+        "r": 60,
+        "stroke": "mark"
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "name": "number-as-text",
+   "code": "E_OVERLAY_SCHEMA",
+   "doc": {
+    "schema": "scm/overlay/0.1",
+    "id": "small",
+    "title": "A small mark",
+    "artist": "artist-01",
+    "source": "synthetic example written for this repository",
+    "licence": "CC0-1.0",
+    "revision": 1,
+    "fidelity": {
+     "class": "aesthetic"
+    },
+    "identity": {
+     "related": false
+    },
+    "target": {
+     "projectionId": "scm/projection/fano-triangle/0.1",
+     "viewBox": [
+      0,
+      0,
+      1000,
+      1000
+     ]
+    },
+    "anchors": [],
+    "layers": [
+     {
+      "id": "one",
+      "items": [
+       {
+        "kind": "circle",
+        "cx": 500,
+        "cy": 571,
+        "r": "60",
+        "stroke": "mark"
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "name": "number-out-of-range",
+   "code": "E_OVERLAY_SCHEMA",
+   "doc": {
+    "schema": "scm/overlay/0.1",
+    "id": "small",
+    "title": "A small mark",
+    "artist": "artist-01",
+    "source": "synthetic example written for this repository",
+    "licence": "CC0-1.0",
+    "revision": 1,
+    "fidelity": {
+     "class": "aesthetic"
+    },
+    "identity": {
+     "related": false
+    },
+    "target": {
+     "projectionId": "scm/projection/fano-triangle/0.1",
+     "viewBox": [
+      0,
+      0,
+      1000,
+      1000
+     ]
+    },
+    "anchors": [],
+    "layers": [
+     {
+      "id": "one",
+      "items": [
+       {
+        "kind": "circle",
+        "cx": 1000000000000,
+        "cy": 571,
+        "r": 60,
+        "stroke": "mark"
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "name": "derivation-field",
+   "code": "E_OVERLAY_SCHEMA",
+   "note": "No field can raise a derivation class: the document has none.",
+   "doc": {
+    "schema": "scm/overlay/0.1",
+    "id": "small",
+    "title": "A small mark",
+    "artist": "artist-01",
+    "source": "synthetic example written for this repository",
+    "licence": "CC0-1.0",
+    "revision": 1,
+    "fidelity": {
+     "class": "aesthetic"
+    },
+    "identity": {
+     "related": false
+    },
+    "target": {
+     "projectionId": "scm/projection/fano-triangle/0.1",
+     "viewBox": [
+      0,
+      0,
+      1000,
+      1000
+     ]
+    },
+    "anchors": [],
+    "layers": [
+     {
+      "id": "one",
+      "items": [
+       {
+        "kind": "circle",
+        "cx": 500,
+        "cy": 571,
+        "r": 60,
+        "stroke": "mark",
+        "width": 3
+       }
+      ]
+     }
+    ],
+    "derivation": "C"
+   }
+  },
+  {
+   "name": "ten-thousand-paths",
+   "code": "E_OVERLAY_BOUND",
+   "expand": {
+    "what": "items",
+    "count": 10000
+   },
+   "doc": {
+    "schema": "scm/overlay/0.1",
+    "id": "small",
+    "title": "A small mark",
+    "artist": "artist-01",
+    "source": "synthetic example written for this repository",
+    "licence": "CC0-1.0",
+    "revision": 1,
+    "fidelity": {
+     "class": "aesthetic"
+    },
+    "identity": {
+     "related": false
+    },
+    "target": {
+     "projectionId": "scm/projection/fano-triangle/0.1",
+     "viewBox": [
+      0,
+      0,
+      1000,
+      1000
+     ]
+    },
+    "anchors": [],
+    "layers": [
+     {
+      "id": "one",
+      "items": [
+       {
+        "kind": "path",
+        "d": [
+         [
+          "M",
+          0,
+          0
+         ],
+         [
+          "L",
+          10,
+          10
+         ]
+        ],
+        "stroke": "mark"
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "name": "over-long-path",
+   "code": "E_OVERLAY_BOUND",
+   "expand": {
+    "what": "segments",
+    "count": 100000
+   },
+   "doc": {
+    "schema": "scm/overlay/0.1",
+    "id": "small",
+    "title": "A small mark",
+    "artist": "artist-01",
+    "source": "synthetic example written for this repository",
+    "licence": "CC0-1.0",
+    "revision": 1,
+    "fidelity": {
+     "class": "aesthetic"
+    },
+    "identity": {
+     "related": false
+    },
+    "target": {
+     "projectionId": "scm/projection/fano-triangle/0.1",
+     "viewBox": [
+      0,
+      0,
+      1000,
+      1000
+     ]
+    },
+    "anchors": [],
+    "layers": [
+     {
+      "id": "one",
+      "items": [
+       {
+        "kind": "path",
+        "d": [
+         [
+          "M",
+          0,
+          0
+         ],
+         [
+          "L",
+          10,
+          10
+         ]
+        ],
+        "stroke": "mark"
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "name": "over-long-path-string",
+   "code": "E_OVERLAY_BOUND",
+   "expand": {
+    "what": "string",
+    "count": 300000
+   },
+   "note": "Read as text, as the command line and the studio read it: the size is refused before the text is parsed.",
+   "doc": {
+    "schema": "scm/overlay/0.1",
+    "id": "small",
+    "title": "A small mark",
+    "artist": "artist-01",
+    "source": "synthetic example written for this repository",
+    "licence": "CC0-1.0",
+    "revision": 1,
+    "fidelity": {
+     "class": "aesthetic"
+    },
+    "identity": {
+     "related": false
+    },
+    "target": {
+     "projectionId": "scm/projection/fano-triangle/0.1",
+     "viewBox": [
+      0,
+      0,
+      1000,
+      1000
+     ]
+    },
+    "anchors": [],
+    "layers": [
+     {
+      "id": "one",
+      "items": [
+       {
+        "kind": "path",
+        "d": "M0 0",
+        "stroke": "mark"
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "name": "deep-nesting",
+   "code": "E_OVERLAY_BOUND",
+   "expand": {
+    "what": "depth",
+    "count": 40
+   },
+   "doc": {
+    "schema": "scm/overlay/0.1",
+    "id": "small",
+    "title": "A small mark",
+    "artist": "artist-01",
+    "source": "synthetic example written for this repository",
+    "licence": "CC0-1.0",
+    "revision": 1,
+    "fidelity": {
+     "class": "aesthetic"
+    },
+    "identity": {
+     "related": false
+    },
+    "target": {
+     "projectionId": "scm/projection/fano-triangle/0.1",
+     "viewBox": [
+      0,
+      0,
+      1000,
+      1000
+     ]
+    },
+    "anchors": [],
+    "layers": [
+     {
+      "id": "one",
+      "items": [
+       {
+        "kind": "group",
+        "items": [
+         {
+          "kind": "circle",
+          "cx": 500,
+          "cy": 571,
+          "r": 60,
+          "stroke": "mark"
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "name": "no-licence",
+   "code": "E_OVERLAY_CREDIT",
+   "doc": {
+    "schema": "scm/overlay/0.1",
+    "id": "small",
+    "title": "A small mark",
+    "artist": "artist-01",
+    "source": "synthetic example written for this repository",
+    "revision": 1,
+    "fidelity": {
+     "class": "aesthetic"
+    },
+    "identity": {
+     "related": false
+    },
+    "target": {
+     "projectionId": "scm/projection/fano-triangle/0.1",
+     "viewBox": [
+      0,
+      0,
+      1000,
+      1000
+     ]
+    },
+    "anchors": [],
+    "layers": [
+     {
+      "id": "one",
+      "items": [
+       {
+        "kind": "circle",
+        "cx": 500,
+        "cy": 571,
+        "r": 60,
+        "stroke": "mark",
+        "width": 3
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "name": "no-artist",
+   "code": "E_OVERLAY_CREDIT",
+   "doc": {
+    "schema": "scm/overlay/0.1",
+    "id": "small",
+    "title": "A small mark",
+    "source": "synthetic example written for this repository",
+    "licence": "CC0-1.0",
+    "revision": 1,
+    "fidelity": {
+     "class": "aesthetic"
+    },
+    "identity": {
+     "related": false
+    },
+    "target": {
+     "projectionId": "scm/projection/fano-triangle/0.1",
+     "viewBox": [
+      0,
+      0,
+      1000,
+      1000
+     ]
+    },
+    "anchors": [],
+    "layers": [
+     {
+      "id": "one",
+      "items": [
+       {
+        "kind": "circle",
+        "cx": 500,
+        "cy": 571,
+        "r": 60,
+        "stroke": "mark",
+        "width": 3
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "name": "artist-not-a-handle",
+   "code": "E_OVERLAY_CREDIT",
+   "doc": {
+    "schema": "scm/overlay/0.1",
+    "id": "small",
+    "title": "A small mark",
+    "artist": "Not A Handle",
+    "source": "synthetic example written for this repository",
+    "licence": "CC0-1.0",
+    "revision": 1,
+    "fidelity": {
+     "class": "aesthetic"
+    },
+    "identity": {
+     "related": false
+    },
+    "target": {
+     "projectionId": "scm/projection/fano-triangle/0.1",
+     "viewBox": [
+      0,
+      0,
+      1000,
+      1000
+     ]
+    },
+    "anchors": [],
+    "layers": [
+     {
+      "id": "one",
+      "items": [
+       {
+        "kind": "circle",
+        "cx": 500,
+        "cy": 571,
+        "r": 60,
+        "stroke": "mark",
+        "width": 3
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "name": "no-revision",
+   "code": "E_OVERLAY_CREDIT",
+   "doc": {
+    "schema": "scm/overlay/0.1",
+    "id": "small",
+    "title": "A small mark",
+    "artist": "artist-01",
+    "source": "synthetic example written for this repository",
+    "licence": "CC0-1.0",
+    "fidelity": {
+     "class": "aesthetic"
+    },
+    "identity": {
+     "related": false
+    },
+    "target": {
+     "projectionId": "scm/projection/fano-triangle/0.1",
+     "viewBox": [
+      0,
+      0,
+      1000,
+      1000
+     ]
+    },
+    "anchors": [],
+    "layers": [
+     {
+      "id": "one",
+      "items": [
+       {
+        "kind": "circle",
+        "cx": 500,
+        "cy": 571,
+        "r": 60,
+        "stroke": "mark",
+        "width": 3
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "name": "identity-related",
+   "code": "E_OVERLAY_IDENTITY",
+   "doc": {
+    "schema": "scm/overlay/0.1",
+    "id": "small",
+    "title": "A small mark",
+    "artist": "artist-01",
+    "source": "synthetic example written for this repository",
+    "licence": "CC0-1.0",
+    "revision": 1,
+    "fidelity": {
+     "class": "aesthetic"
+    },
+    "identity": {
+     "related": true
+    },
+    "target": {
+     "projectionId": "scm/projection/fano-triangle/0.1",
+     "viewBox": [
+      0,
+      0,
+      1000,
+      1000
+     ]
+    },
+    "anchors": [],
+    "layers": [
+     {
+      "id": "one",
+      "items": [
+       {
+        "kind": "circle",
+        "cx": 500,
+        "cy": 571,
+        "r": 60,
+        "stroke": "mark",
+        "width": 3
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "name": "identity-not-declared",
+   "code": "E_OVERLAY_IDENTITY",
+   "doc": {
+    "schema": "scm/overlay/0.1",
+    "id": "small",
+    "title": "A small mark",
+    "artist": "artist-01",
+    "source": "synthetic example written for this repository",
+    "licence": "CC0-1.0",
+    "revision": 1,
+    "fidelity": {
+     "class": "aesthetic"
+    },
+    "target": {
+     "projectionId": "scm/projection/fano-triangle/0.1",
+     "viewBox": [
+      0,
+      0,
+      1000,
+      1000
+     ]
+    },
+    "anchors": [],
+    "layers": [
+     {
+      "id": "one",
+      "items": [
+       {
+        "kind": "circle",
+        "cx": 500,
+        "cy": 571,
+        "r": 60,
+        "stroke": "mark",
+        "width": 3
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "name": "reserved-namespace-id",
+   "code": "E_OVERLAY_IDENTITY",
+   "doc": {
+    "schema": "scm/overlay/0.1",
+    "id": "scm.identity.mark",
+    "title": "A small mark",
+    "artist": "artist-01",
+    "source": "synthetic example written for this repository",
+    "licence": "CC0-1.0",
+    "revision": 1,
+    "fidelity": {
+     "class": "aesthetic"
+    },
+    "identity": {
+     "related": false
+    },
+    "target": {
+     "projectionId": "scm/projection/fano-triangle/0.1",
+     "viewBox": [
+      0,
+      0,
+      1000,
+      1000
+     ]
+    },
+    "anchors": [],
+    "layers": [
+     {
+      "id": "one",
+      "items": [
+       {
+        "kind": "circle",
+        "cx": 500,
+        "cy": 571,
+        "r": 60,
+        "stroke": "mark",
+        "width": 3
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "name": "reserved-namespace-sigil",
+   "code": "E_OVERLAY_IDENTITY",
+   "doc": {
+    "schema": "scm/overlay/0.1",
+    "id": "sigil.new",
+    "title": "A small mark",
+    "artist": "artist-01",
+    "source": "synthetic example written for this repository",
+    "licence": "CC0-1.0",
+    "revision": 1,
+    "fidelity": {
+     "class": "aesthetic"
+    },
+    "identity": {
+     "related": false
+    },
+    "target": {
+     "projectionId": "scm/projection/fano-triangle/0.1",
+     "viewBox": [
+      0,
+      0,
+      1000,
+      1000
+     ]
+    },
+    "anchors": [],
+    "layers": [
+     {
+      "id": "one",
+      "items": [
+       {
+        "kind": "circle",
+        "cx": 500,
+        "cy": 571,
+        "r": 60,
+        "stroke": "mark",
+        "width": 3
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "name": "reserved-word-in-text",
+   "code": "E_OVERLAY_IDENTITY",
+   "doc": {
+    "schema": "scm/overlay/0.1",
+    "id": "small",
+    "title": "A small mark",
+    "artist": "artist-01",
+    "source": "synthetic example written for this repository",
+    "licence": "CC0-1.0",
+    "revision": 1,
+    "fidelity": {
+     "class": "aesthetic"
+    },
+    "identity": {
+     "related": false
+    },
+    "target": {
+     "projectionId": "scm/projection/fano-triangle/0.1",
+     "viewBox": [
+      0,
+      0,
+      1000,
+      1000
+     ]
+    },
+    "anchors": [],
+    "layers": [
+     {
+      "id": "one",
+      "items": [
+       {
+        "kind": "text",
+        "x": 10,
+        "y": 10,
+        "size": 20,
+        "text": "a new Sigil for her"
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "name": "reserved-word-in-title",
+   "code": "E_OVERLAY_IDENTITY",
+   "doc": {
+    "schema": "scm/overlay/0.1",
+    "id": "small",
+    "title": "For Kannaka",
+    "artist": "artist-01",
+    "source": "synthetic example written for this repository",
+    "licence": "CC0-1.0",
+    "revision": 1,
+    "fidelity": {
+     "class": "aesthetic"
+    },
+    "identity": {
+     "related": false
+    },
+    "target": {
+     "projectionId": "scm/projection/fano-triangle/0.1",
+     "viewBox": [
+      0,
+      0,
+      1000,
+      1000
+     ]
+    },
+    "anchors": [],
+    "layers": [
+     {
+      "id": "one",
+      "items": [
+       {
+        "kind": "circle",
+        "cx": 500,
+        "cy": 571,
+        "r": 60,
+        "stroke": "mark",
+        "width": 3
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "name": "unknown-anchor",
+   "code": "E_OVERLAY_ANCHOR",
+   "doc": {
+    "schema": "scm/overlay/0.1",
+    "id": "small",
+    "title": "A small mark",
+    "artist": "artist-01",
+    "source": "synthetic example written for this repository",
+    "licence": "CC0-1.0",
+    "revision": 1,
+    "fidelity": {
+     "class": "aesthetic"
+    },
+    "identity": {
+     "related": false
+    },
+    "target": {
+     "projectionId": "scm/projection/fano-triangle/0.1",
+     "viewBox": [
+      0,
+      0,
+      1000,
+      1000
+     ]
+    },
+    "anchors": [],
+    "layers": [
+     {
+      "id": "one",
+      "items": [
+       {
+        "at": "nowhere",
+        "kind": "circle",
+        "cx": 500,
+        "cy": 571,
+        "r": 60,
+        "stroke": "mark"
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "name": "tolerance-too-large",
+   "code": "E_OVERLAY_FIDELITY",
+   "doc": {
+    "schema": "scm/overlay/0.1",
+    "id": "small",
+    "title": "A small mark",
+    "artist": "artist-01",
+    "source": "synthetic example written for this repository",
+    "licence": "CC0-1.0",
+    "revision": 1,
+    "fidelity": {
+     "class": "faithful",
+     "tolerance": 400
+    },
+    "identity": {
+     "related": false
+    },
+    "target": {
+     "projectionId": "scm/projection/fano-triangle/0.1",
+     "viewBox": [
+      0,
+      0,
+      1000,
+      1000
+     ]
+    },
+    "anchors": [
+     {
+      "id": "top",
+      "kind": "site",
+      "ref": 1,
+      "origin": "derived"
+     }
+    ],
+    "layers": [
+     {
+      "id": "one",
+      "items": [
+       {
+        "kind": "circle",
+        "cx": 500,
+        "cy": 571,
+        "r": 60,
+        "stroke": "mark",
+        "width": 3
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "name": "faithful-without-anchor",
+   "code": "E_OVERLAY_FIDELITY",
+   "doc": {
+    "schema": "scm/overlay/0.1",
+    "id": "small",
+    "title": "A small mark",
+    "artist": "artist-01",
+    "source": "synthetic example written for this repository",
+    "licence": "CC0-1.0",
+    "revision": 1,
+    "fidelity": {
+     "class": "faithful",
+     "tolerance": 5
+    },
+    "identity": {
+     "related": false
+    },
+    "target": {
+     "projectionId": "scm/projection/fano-triangle/0.1",
+     "viewBox": [
+      0,
+      0,
+      1000,
+      1000
+     ]
+    },
+    "anchors": [],
+    "layers": [
+     {
+      "id": "one",
+      "items": [
+       {
+        "kind": "circle",
+        "cx": 500,
+        "cy": 571,
+        "r": 60,
+        "stroke": "mark",
+        "width": 3
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "name": "aesthetic-with-tolerance",
+   "code": "E_OVERLAY_FIDELITY",
+   "doc": {
+    "schema": "scm/overlay/0.1",
+    "id": "small",
+    "title": "A small mark",
+    "artist": "artist-01",
+    "source": "synthetic example written for this repository",
+    "licence": "CC0-1.0",
+    "revision": 1,
+    "fidelity": {
+     "class": "aesthetic",
+     "tolerance": 5
+    },
+    "identity": {
+     "related": false
+    },
+    "target": {
+     "projectionId": "scm/projection/fano-triangle/0.1",
+     "viewBox": [
+      0,
+      0,
+      1000,
+      1000
+     ]
+    },
+    "anchors": [],
+    "layers": [
+     {
+      "id": "one",
+      "items": [
+       {
+        "kind": "circle",
+        "cx": 500,
+        "cy": 571,
+        "r": 60,
+        "stroke": "mark",
+        "width": 3
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "name": "unknown-class",
+   "code": "E_OVERLAY_FIDELITY",
+   "doc": {
+    "schema": "scm/overlay/0.1",
+    "id": "small",
+    "title": "A small mark",
+    "artist": "artist-01",
+    "source": "synthetic example written for this repository",
+    "licence": "CC0-1.0",
+    "revision": 1,
+    "fidelity": {
+     "class": "derived"
+    },
+    "identity": {
+     "related": false
+    },
+    "target": {
+     "projectionId": "scm/projection/fano-triangle/0.1",
+     "viewBox": [
+      0,
+      0,
+      1000,
+      1000
+     ]
+    },
+    "anchors": [],
+    "layers": [
+     {
+      "id": "one",
+      "items": [
+       {
+        "kind": "circle",
+        "cx": 500,
+        "cy": 571,
+        "r": 60,
+        "stroke": "mark",
+        "width": 3
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "name": "another-layout",
+   "code": "E_OVERLAY_ANCHOR",
+   "stage": "compile",
+   "note": "A well-formed overlay drawn for another layout: refused when it is put on the reference layout.",
+   "doc": {
+    "schema": "scm/overlay/0.1",
+    "id": "small",
+    "title": "A small mark",
+    "artist": "artist-01",
+    "source": "synthetic example written for this repository",
+    "licence": "CC0-1.0",
+    "revision": 1,
+    "fidelity": {
+     "class": "aesthetic"
+    },
+    "identity": {
+     "related": false
+    },
+    "target": {
+     "projectionId": "scm/projection/other/0.1",
+     "viewBox": [
+      0,
+      0,
+      1000,
+      1000
+     ]
+    },
+    "anchors": [],
+    "layers": [
+     {
+      "id": "one",
+      "items": [
+       {
+        "kind": "circle",
+        "cx": 500,
+        "cy": 571,
+        "r": 60,
+        "stroke": "mark",
+        "width": 3
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "name": "site-not-in-layout",
+   "code": "E_OVERLAY_ANCHOR",
+   "stage": "compile",
+   "doc": {
+    "schema": "scm/overlay/0.1",
+    "id": "small",
+    "title": "A small mark",
+    "artist": "artist-01",
+    "source": "synthetic example written for this repository",
+    "licence": "CC0-1.0",
+    "revision": 1,
+    "fidelity": {
+     "class": "aesthetic"
+    },
+    "identity": {
+     "related": false
+    },
+    "target": {
+     "projectionId": "scm/projection/fano-triangle/0.1",
+     "viewBox": [
+      0,
+      0,
+      1000,
+      1000
+     ]
+    },
+    "anchors": [
+     {
+      "id": "far",
+      "kind": "site",
+      "ref": 9,
+      "origin": "derived"
+     }
+    ],
+    "layers": [
+     {
+      "id": "one",
+      "items": [
+       {
+        "kind": "circle",
+        "cx": 500,
+        "cy": 571,
+        "r": 60,
+        "stroke": "mark",
+        "width": 3
+       }
+      ]
+     }
+    ]
+   }
+  }
+ ]
+}

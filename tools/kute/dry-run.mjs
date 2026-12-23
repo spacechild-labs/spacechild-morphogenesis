@@ -25,7 +25,7 @@ import { gzipSync } from 'node:zlib';
 import { createRng, hexToSeed } from '../../src/prng.js';
 import { LAW, SCHEMA, SYM } from '../../src/kernel/contracts.js';
 import { canonicalJson, digestText } from '../../src/kernel/digest.js';
-import { makeManifest } from '../../src/kernel/manifest.js';
+import { makeManifest } from '../../src/kernel/manifest2.js';
 import { OPS } from '../../src/kernel/e0/ops.js';
 import { main as scm } from '../../scripts/scm.mjs';
 

@@ -26,9 +26,14 @@
 //   }
 // `draw`, `legend` and `describe` are required. The rest has plain defaults (a number beside each site).
 //
-// The three glyphs of this slice draw on the one hand-made seven-point layout of src/projection.js. They
+// The three glyphs of the first slice draw on the one hand-made seven-point layout of src/projection.js. They
 // accept a layout argument and do not read it. Their drawing code was moved here from witness.js unchanged:
 // the bytes of every witness, and so every witness digest, are the same as before the move.
+// The fourth glyph, 'plain', reads the layout: a ring and a number at every site the layout names, however
+// many there are. A new law can name it and be drawn with no glyph of its own.
+//
+// WHERE A NEW GLYPH IS REGISTERED: in the module of the law that names it. That module imports registerGlyph
+// and calls it once while it loads; the catalog imports the law, so the glyph exists wherever the law does.
 
 import { ScmError } from '../kernel/errors.js';
 import { PROJECTION } from '../projection.js';
@@ -144,6 +149,23 @@ function drawPhase(values) {
   return { body: s, words: 'Phases in radians: ' + parts.join('; ') + '.',
     encoding: ['Each site is a dial. The needle points along the phase: zero is to the right (the short tick), positive turns counter-clockwise.', 'The number under a site is the phase wrapped into -PI..PI, to three decimals.'],
     loss: ['Phases are wrapped into -PI..PI: how many whole turns a site has made is not shown.', 'The common phase of all seven sites is drawn, but no relative descriptor depends on it.', 'The outside drive u is part of the state and is not drawn.'] };
+}
+
+/** A ring and a number at every site of the layout. Sizes are made for a view box about 1000 units wide. */
+function drawPlain(values, layout) {
+  if (!layout || !Array.isArray(layout.sites)) throw new ScmError('E_LAW_SHAPE', 'the plain glyph draws on a layout and was given none');
+  let s = '';
+  const parts = [];
+  layout.sites.forEach((site, i) => {
+    const txt = signed(values[i], 3);
+    parts.push('site ' + site.id + ' ' + txt);
+    s += '<g><title>Site ' + esc(site.id) + ': ' + txt + '</title>';
+    s += '<circle cx="' + site.x + '" cy="' + site.y + '" r="40" fill="' + COLOR.ground + '" stroke="' + COLOR.text + '" stroke-width="5"/>';
+    s += siteLabel(esc(site.id), site.x, site.y) + valueText(site.x, site.y, txt) + '</g>';
+  });
+  return { body: s, words: 'Values: ' + parts.join('; ') + '.',
+    encoding: ['Each site is a ring. The number under it is its value to three decimals.', 'The small text beside a site is its id.'],
+    loss: ['Values are rounded to three decimals. The ring has one size: nothing but the number tells a value.'] };
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -329,6 +351,12 @@ registerGlyph('real7', {
       return 'product ' + formatNumber(p, 2);
     },
   },
+});
+
+registerGlyph('plain', {
+  draw(values, layout) { return drawPlain(values, layout); },
+  legend() { return [{ text: 'Each site is a ring with its value beside it.' }]; },
+  describe(values) { return listValues('Value: ', values); },
 });
 
 registerGlyph('phase7', {

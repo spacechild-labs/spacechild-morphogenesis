@@ -110,7 +110,7 @@ strong { font-weight: 650; }
 .pane-body > h3:first-child, .read-block > h3:first-child { margin-top: 0; }
 .read-block { border-top: 1px dashed var(--line); padding-top: var(--space-3); }
 .read-block > * + * { margin-top: var(--space-2); }
-.pane-compare, .pane-export, .pane-claims, .pane-traces { margin-top: var(--space-8); }
+.pane-compare, .pane-export, .pane-claims, .pane-traces, .pane-overlay { margin-top: var(--space-8); }
 
 /* ------------------------------------------------------------------ controls */
 
@@ -141,8 +141,6 @@ input[type="range"] { accent-color: var(--neon); width: 100%; min-height: 2rem; 
 .field .help { margin-top: 0.2rem; }
 .param-form { display: grid; gap: var(--space-3); }
 .check { display: inline-flex; gap: 0.45rem; align-items: center; min-height: 2rem; cursor: pointer; }
-.check.is-reserved { cursor: not-allowed; color: var(--ink-faint); }
-.check.is-reserved span::after { content: " (reserved)"; }
 
 .chips { display: flex; flex-wrap: wrap; gap: var(--space-2); }
 .chip {
@@ -467,3 +465,32 @@ summary { cursor: pointer; color: var(--ink); min-height: 2rem; padding: 0.25rem
   .op-caption-sub, .is-compact .op-caption-sub { font-size: 40px; }
   .site-diff-text, .is-compact .site-diff-text { font-size: 42px; }
 }
+
+/* ------------------------------------------------------------------ artist overlay and play */
+
+/* the switch between the studio and play: said in words on the button and beside it, not by colour alone */
+.mode-bar { display: flex; flex-wrap: wrap; gap: var(--space-3); align-items: center; margin-bottom: var(--space-3); }
+.btn-mode { border-color: var(--bloom); font-weight: 650; }
+.btn-mode[aria-pressed="true"] { background: var(--bloom); color: var(--ground-sunk); }
+.mode-note { color: var(--ink-dim); font-size: var(--step--1); }
+
+.code-area { width: 100%; }
+.overlay-views { border: 1px solid var(--line); padding: var(--space-2) var(--space-3); display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-4); }
+.overlay-figure { max-width: 34rem; }
+.overlay-stack { position: relative; border: 1px solid var(--line); background: var(--ground-sunk); }
+.overlay-stack .witness-img { border: 0; }
+.overlay-svg { display: block; width: 100%; height: auto; }
+.overlay-svg.is-over { position: absolute; inset: 0; height: 100%; }
+.overlay-caption { margin-top: var(--space-2); font-size: var(--step--1); color: var(--ink-dim); }
+.overlay-caption.is-not-witness { color: var(--ink); border-left: 3px solid var(--ember); padding-left: var(--space-3); font-weight: 650; }
+.overlay-facts > * + * { margin-top: var(--space-2); }
+
+.pane-play { max-width: 46rem; }
+.play-label {
+  display: inline-block; border: 1px dashed var(--bloom); padding: 0.15rem 0.6rem;
+  font-family: var(--font-mono); font-size: var(--step--1); color: var(--ink); letter-spacing: 0.02em;
+}
+.play-picture { max-width: 30rem; }
+.play-picture .play-label { margin-top: var(--space-2); }
+.play-reading { font-family: var(--font-mono); font-size: var(--step--1); color: var(--ink-dim); overflow-wrap: anywhere; }
+.play-seen > * + * { margin-top: var(--space-3); }

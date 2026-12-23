@@ -26,13 +26,16 @@ test('ui source: colour values live in styles/tokens.css only', () => {
 test('ui source: only the imports the contract allows', () => {
   const allowed = [
     /^\.\/[a-z]+\.js$/, // other studio files
-    /^\.\.\/kernel\/(registry|run|compare|manifest|digest|topology|contracts|presets|runbundle)\.js$/,
+    // manifest2.js is the one door: the studio imports neither manifest.js nor run.js nor registry.js
+    /^\.\.\/kernel\/(compare|manifest2|digest|topology|contracts|presets|runbundle)\.js$/,
     /^\.\.\/kernel\/lawkit\/(shape|catalog|stepcheck)\.js$/, // Law v2: the studio asks the shaped law, never a state kind
     /^\.\.\/kernel\/protocols\/index\.js$/, // the protocol registry
     /^\.\.\/kernel\/e0\/(ops|selfcheck|presets|protocol)\.js$/,
     /^\.\.\/kernel\/laws\/(presets|protocol|convergence)\.js$/,
     /^\.\.\/observe\/(witness|glyphs)\.js$/,
     /^\.\.\/projection\.js$/,
+    /^\.\.\/overlay\/(schema|compile)\.js$/, // artist overlays: the pane hands them a layout and the finished witness, never a run
+    /^\.\.\/play\/(catalog|seeds|play|notebook)\.js$/, // play mode: its own laws, seeds and notebook lines
   ];
   for (const rel of uiFiles) {
     const text = read(rel);
@@ -77,7 +80,7 @@ test('ui source: nothing happens at import time, and storage is only touched ins
   assert.ok(app.lastIndexOf('try {', ls) > app.lastIndexOf('}', ls) - 400, 'localStorage sits inside a try');
 });
 
-test('ui source: reduced motion, focus, the reserved overlay and the claims are in place', () => {
+test('ui source: reduced motion, focus, the overlay views and the claims are in place', () => {
   const css = read('styles/main.css');
   assert.match(css, /@media \(prefers-reduced-motion: reduce\)/);
   assert.match(css, /:focus-visible/);
@@ -85,8 +88,8 @@ test('ui source: reduced motion, focus, the reserved overlay and the claims are 
   const app = read('src/ui/app.js');
   assert.match(app, /prefers-reduced-motion: reduce/);
   assert.match(app, /if \(!reduced && /, 'motion starts by itself only without the reduced-motion preference');
-  assert.match(app, /id: 'layer-artist', disabled: true/);
-  assert.match(app, /not part of this slice/);
+  assert.doesNotMatch(app, /layer-artist|not part of this slice/, 'the reserved toggle is gone: the overlay has its pane');
+  assert.match(app, /createOverlayPanel\(app\)/);
   const panels = read('src/ui/panels.js');
   assert.match(panels, /What is claimed, and what is not/);
   assert.match(panels, /protocolStatus/);
@@ -95,4 +98,28 @@ test('ui source: reduced motion, focus, the reserved overlay and the claims are 
   assert.doesNotMatch(html, /Content-Security-Policy/i);
   assert.match(html, /<main id="app"/);
   assert.match(html, /lang="en"/);
+});
+
+test('ui source: play is one pane behind a marked switch, and holds no protocol, evidence or export part', () => {
+  const play = read('src/ui/play.js');
+  // what the play pane may import: the page helpers and src/play, nothing of protocols, evidence or run bundles
+  const imports = [...play.matchAll(/^import\s[^'"]*['"]([^'"]+)['"]/gm)].map((m) => m[1]);
+  assert.deepEqual(imports, ['./dom.js', './session.js', '../play/catalog.js', '../play/seeds.js', '../play/play.js', '../play/notebook.js']);
+  assert.deepEqual([...play.matchAll(/^import\s*\{([^}]*)\}\s*from\s*'\.\/session\.js'/gm)].map((m) => m[1].trim()), ['attempt'], 'of the session it takes the error catcher only');
+  const code = play.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '');
+  assert.doesNotMatch(code, /protocolStatus|createEvidencePanel|createExportPanel|toRunBundle|playExport|exportRun|verify\(|grant/i);
+  assert.match(code, /PLAY_LABEL/);
+  // no other studio file reaches into src/play: the claims side of the studio cannot load a play law
+  for (const rel of uiFiles) {
+    if (rel === 'src/ui/play.js') continue;
+    assert.doesNotMatch(read(rel), /\.\.\/play\//, rel + ' imports from src/play');
+  }
+  // the overlay pane takes no run apart: it imports the witness, the overlay code and the page helpers
+  const overlay = read('src/ui/overlay.js');
+  assert.deepEqual([...overlay.matchAll(/^import\s[^'"]*['"]([^'"]+)['"]/gm)].map((m) => m[1]),
+    ['./dom.js', './session.js', '../observe/witness.js', '../overlay/schema.js', '../overlay/compile.js']);
+  const app = read('src/ui/app.js');
+  assert.match(app, /id: 'mode-play', 'aria-pressed': 'false'/);
+  assert.match(app, /if \(app\.mode === 'play'\) return;/, 'the keys of the studio are off in play');
+  assert.match(app, /for \(const part of studioParts\) part\.hidden = playing;/);
 });

@@ -41,8 +41,7 @@ import { spawnSync } from 'node:child_process';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
-import { makeManifest } from '../../src/kernel/manifest.js';
-import { createSim } from '../../src/kernel/run.js';
+import { makeManifest, createSim } from '../../src/kernel/manifest2.js';
 import { sha256Hex } from '../../src/kernel/digest.js';
 import { lawFor } from '../../src/kernel/lawkit/catalog.js';
 

@@ -27,7 +27,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 
 import { ScmError } from '../src/kernel/errors.js';
 import { canonicalJson, digestText } from '../src/kernel/digest.js';
-import { emptyInputs } from '../src/kernel/manifest.js';
+import { emptyInputs } from '../src/kernel/manifest2.js';
 import { protocolStatusOf } from '../src/kernel/protocols/index.js';
 import { EXIT, UsageError } from './commands/_shared.mjs';
 

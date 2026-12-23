@@ -2,7 +2,7 @@
 // Checks a manifest and its inputs and prints the digests. Nothing is run.
 
 import { LIMITS } from '../../src/kernel/contracts.js';
-import { validateManifest, modelDigest } from '../../src/kernel/manifest.js';
+import { validateManifest, modelDigest } from '../../src/kernel/manifest2.js';
 import { EXIT, UsageError, parseArgs, readJson, loadInputsFor } from './_shared.mjs';
 
 function validate(argv, io) {

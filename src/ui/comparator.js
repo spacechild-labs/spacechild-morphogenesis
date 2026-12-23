@@ -99,6 +99,7 @@ export function createComparator(app) {
     const topo = app.topoOf(run.manifest);
     return {
       glyph: plateGlyph(law).id,
+      layout: side === 'a' ? r.layoutA : r.layoutB,
       triples: topo.triples, pairs: topo.pairs,
       values: values[t] || null, previous: t > 0 ? values[t - 1] : null,
       tick: t, head: values.length - 1, horizon: Math.max(1, r.ticks),

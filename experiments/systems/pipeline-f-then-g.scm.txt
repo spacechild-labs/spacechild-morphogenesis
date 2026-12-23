@@ -1,0 +1,4 @@
+input bit[7] 1101000
+  |> fold(L0, target=3)
+  |> fold(L5, target=7)
+  |> observe(state, witness)

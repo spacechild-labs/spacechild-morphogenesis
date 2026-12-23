@@ -14,14 +14,12 @@
 import { CATALOG, lawFor } from '../kernel/lawkit/catalog.js';
 import { normalizeLaw } from '../kernel/lawkit/shape.js';
 import { stepCheck } from '../kernel/lawkit/stepcheck.js';
-import { createSim, runManifest } from '../kernel/run.js';
-import { makeManifest, validateManifest, parseJsonStrict, emptyInputs } from '../kernel/manifest.js';
+import { createSim, runSim, runManifest, makeManifest, validateManifest, parseJsonStrict, emptyInputs, seedRefusalOf } from '../kernel/manifest2.js';
 import { digestOf } from '../kernel/digest.js';
 import { compareRuns } from '../kernel/compare.js';
 import { LIMITS, LAW, LAW_VERSION } from '../kernel/contracts.js';
 import { allPresets, allComparisons } from '../kernel/presets.js';
 import { protocolsForLaw, presetProtocolFor, protocolStatusOf, protocolSentence } from '../kernel/protocols/index.js';
-import { seedRefusal, currentRelease } from '../kernel/laws/protocol.js';
 
 // Words for a state and for a number live with the glyphs; they are handed on under their old names.
 export { describeState, formatNumber } from '../observe/glyphs.js';
@@ -125,6 +123,14 @@ export function shapeOf(law) {
   return law ? normalizeLaw(law) : null;
 }
 
+/** Where the sites and edges of a law's picture sit (law.layout), or null when the law cannot say. */
+export function layoutOf(law, model, state) {
+  const v2 = shapeOf(law);
+  if (!v2) return null;
+  const got = attempt(() => v2.layout(model, state));
+  return got.ok ? got.value : null;
+}
+
 /**
  * The protocol whose digest the presets of a law carry, or null. -> a Protocol of src/kernel/protocols/index.js
  * For E1 and E2 this is version 0.1 (round one, a dry run), whose measure definitions the presets carry;
@@ -169,7 +175,9 @@ function seedSpan(seeds) {
 
 /**
  * A sentence for the seed field about the seeds the protocols of a law reserve, or '' when they reserve none.
- * Read from the seed lists of the protocol registry. It describes; the refusal itself is the kernel's.
+ * Read from the seed lists of the protocol registry. It describes; the refusal itself is the kernel's:
+ * the one door (src/kernel/manifest2.js) refuses the reserved seeds of every registered protocol, so for the
+ * protocols of this checkout the note says "refused" for every one of them.
  */
 export function reservedSeedNote(lawId) {
   return reservedSeedNoteOf(list(protocolsForLaw(lawId)), lawId);
@@ -177,14 +185,13 @@ export function reservedSeedNote(lawId) {
 
 /**
  * The same sentence for a given list of protocols (so the wording can be tested for a protocol this checkout
- * does not have). It says "refused" only for a seed the pinned rule of the kernel refuses in this checkout
- * (seedRefusal of src/kernel/laws/protocol.js under the release of the checkout). The kernel knows the
- * reserved seeds of protocols e1-e2 only: for a seed another protocol reserves it says plainly that the
- * kernel, the command line and this page do NOT refuse it.
+ * does not have). It says "refused" only for a seed the door of this checkout refuses (seedRefusalOf of
+ * src/kernel/manifest2.js: the pinned rule for e1-e2, the grant list for every other REGISTERED protocol).
+ * A protocol that is handed in here and is not registered has no lock: for its seeds the note says plainly
+ * that the kernel, the command line and this page do NOT refuse them.
  */
 export function reservedSeedNoteOf(protocols, lawId) {
-  const release = currentRelease();
-  const refused = (s) => seedRefusal(s, lawId, release) !== null;
+  const refused = (s) => seedRefusalOf(lawId, s) !== null;
   const heldOut = [];
   for (const p of protocols) for (const s of p.seeds.heldOut) if (!heldOut.includes(s)) heldOut.push(s);
   const heldRefused = heldOut.filter(refused);
@@ -314,6 +321,11 @@ export function createSession() {
       if (!rec) return null;
       const parsed = attempt(() => this.sim.law.parseState(rec.state));
       return parsed.ok ? parsed.value : null;
+    },
+
+    /** The layout of the picture at a tick (law.layout of the model and that state), or null. */
+    layoutAt(tick) {
+      return this.sim ? layoutOf(this.sim.law, this.sim.model, this.stateAt(tick)) : null;
     },
 
     /** Site values at a tick, for drawing. Null when unknown. */
@@ -626,13 +638,15 @@ export function createSession() {
 
 /**
  * Run two presets to their ends and compare them tick by tick.
- * -> {ok, a, b, lawA, lawB, comparison, statesA, statesB, valuesA, valuesB, ticks} or {ok:false, code, message}
+ * -> {ok, a, b, lawA, lawB, comparison, layoutA, layoutB, valuesA, valuesB, ticks} or {ok:false, code, message}
  */
 export function runPair(left, right) {
   return attempt(() => {
     if (!left || !right) throw new Error('choose a run for each side');
-    const a = runManifest(clone(left.manifest), inputsOf(left.inputs));
-    const b = runManifest(clone(right.manifest), inputsOf(right.inputs));
+    const simA = createSim(clone(left.manifest), inputsOf(left.inputs));
+    const simB = createSim(clone(right.manifest), inputsOf(right.inputs));
+    const a = runSim(simA);
+    const b = runSim(simB);
     const lawA = lawFor(a.manifest.lawId, a.manifest.lawVersion);
     const lawB = lawFor(b.manifest.lawId, b.manifest.lawVersion);
     const values = (law, run) => list(run.trace).map((rec) => {
@@ -642,6 +656,8 @@ export function runPair(left, right) {
     const comparison = compareRuns(a, b);
     return {
       a, b, lawA, lawB, comparison,
+      layoutA: layoutOf(lawA, simA.model, simA.state),
+      layoutB: layoutOf(lawB, simB.model, simB.state),
       valuesA: values(lawA, a),
       valuesB: values(lawB, b),
       ticks: Math.max(list(a.trace).length, list(b.trace).length) - 1,

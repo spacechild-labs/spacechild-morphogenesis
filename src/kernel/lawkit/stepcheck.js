@@ -15,7 +15,7 @@
 import { ERR } from '../contracts.js';
 import { ScmError } from '../errors.js';
 import { SCHEMA_ID } from '../codes.js';
-import { validateManifest } from '../manifest.js';
+import { validateManifest } from '../manifest2.js';
 import { normalizeLaw } from './shape.js';
 import { deepFreeze, isPlainObject } from './params.js';
 

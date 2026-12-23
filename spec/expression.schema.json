@@ -1,0 +1,283 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "scm/expression/0.1",
+  "title": "SCM typed expression",
+  "description": "A typed expression: a tree of seq, par and couple over a closed list of leaves (input, the 21 folds, drive, perturb, observe). A seq is one pipeline: an input, then operators, then at most one observe. A par or couple holds 1 to 8 pipelines; a couple also lists couplings between them (instances a, b, .. in the order listed). This schema bounds the shape only. Which fields a leaf must have, which operator fits which input type, and whether a fold is one of the 21 are decided by the validator (src/kernel/compose/expr.js), which refuses anything not on the list. An expression is data: it is compiled to a system document and never executed as code.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "op",
+    "items"
+  ],
+  "properties": {
+    "schema": {
+      "const": "scm/expression/0.1"
+    },
+    "op": {
+      "enum": [
+        "seq",
+        "par",
+        "couple"
+      ]
+    },
+    "items": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 10002,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "op"
+        ],
+        "properties": {
+          "op": {
+            "enum": [
+              "seq",
+              "input",
+              "fold",
+              "drive",
+              "perturb",
+              "observe"
+            ]
+          },
+          "type": {
+            "enum": [
+              "bit[7]",
+              "real[7]",
+              "phase[7]"
+            ]
+          },
+          "bits": {
+            "type": "string",
+            "pattern": "^[01]{7}$"
+          },
+          "seed": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{8}$"
+          },
+          "dt": {
+            "type": "number"
+          },
+          "ticks": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 10000
+          },
+          "parameters": {
+            "type": "object",
+            "maxProperties": 32
+          },
+          "line": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 6
+          },
+          "target": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 7
+          },
+          "site": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 7
+          },
+          "value": {
+            "type": "number"
+          },
+          "delta": {
+            "type": "number"
+          },
+          "what": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 2,
+            "items": {
+              "enum": [
+                "state",
+                "witness"
+              ]
+            }
+          },
+          "items": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 10002,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "op"
+              ],
+              "properties": {
+                "op": {
+                  "enum": [
+                    "input",
+                    "fold",
+                    "drive",
+                    "perturb",
+                    "observe"
+                  ]
+                },
+                "type": {
+                  "enum": [
+                    "bit[7]",
+                    "real[7]",
+                    "phase[7]"
+                  ]
+                },
+                "bits": {
+                  "type": "string",
+                  "pattern": "^[01]{7}$"
+                },
+                "seed": {
+                  "type": "string",
+                  "pattern": "^[0-9a-f]{8}$"
+                },
+                "dt": {
+                  "type": "number"
+                },
+                "ticks": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 10000
+                },
+                "parameters": {
+                  "type": "object",
+                  "maxProperties": 32
+                },
+                "line": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 6
+                },
+                "target": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 7
+                },
+                "site": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 7
+                },
+                "value": {
+                  "type": "number"
+                },
+                "delta": {
+                  "type": "number"
+                },
+                "what": {
+                  "type": "array",
+                  "minItems": 1,
+                  "maxItems": 2,
+                  "items": {
+                    "enum": [
+                      "state",
+                      "witness"
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "couplings": {
+      "type": "array",
+      "maxItems": 64,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "from",
+          "to",
+          "transfer",
+          "strength",
+          "units",
+          "delay"
+        ],
+        "properties": {
+          "from": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "instance",
+              "port",
+              "site"
+            ],
+            "properties": {
+              "instance": {
+                "type": "string",
+                "pattern": "^[a-z]$"
+              },
+              "port": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 64
+              },
+              "site": {
+                "type": "integer",
+                "minimum": 1
+              }
+            }
+          },
+          "to": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "instance",
+              "port",
+              "fields"
+            ],
+            "properties": {
+              "instance": {
+                "type": "string",
+                "pattern": "^[a-z]$"
+              },
+              "port": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 64
+              },
+              "fields": {
+                "type": "object",
+                "maxProperties": 8,
+                "additionalProperties": {
+                  "type": "number"
+                }
+              }
+            }
+          },
+          "transfer": {
+            "enum": [
+              "identity",
+              "gain",
+              "threshold",
+              "sign",
+              "sine"
+            ]
+          },
+          "strength": {
+            "type": "number",
+            "minimum": -1000,
+            "maximum": 1000
+          },
+          "units": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 32
+          },
+          "delay": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 10000
+          }
+        }
+      }
+    }
+  }
+}

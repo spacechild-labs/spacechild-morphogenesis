@@ -22,6 +22,7 @@ function checkResult(r, name) {
 /**
  * @param {object} a RunResult
  * @param {object} b RunResult
+ * @param {(id: string, version: string) => object} [lookup] where the two laws are found; the catalog when left out
  * @returns {{schema: 'scm/comparison/0.1', a: object, b: object,
  *   comparable: boolean,              states can be compared only when both laws have the same kind of state
  *   reason: string,                   why not, or ''
@@ -32,11 +33,12 @@ function checkResult(r, name) {
  *   sameEvents: boolean,              the two observed symbol streams are equal, tick for tick
  *   firstEventDifference: {seq: number, a: {tick, event}|null, b: {tick, event}|null}|null}}
  */
-export function compareRuns(a, b) {
+export function compareRuns(a, b, lookup) {
   checkResult(a, 'the first argument');
   checkResult(b, 'the second argument');
-  const lawA = lawFor(a.manifest.lawId, a.manifest.lawVersion);
-  const lawB = lawFor(b.manifest.lawId, b.manifest.lawVersion);
+  const find = typeof lookup === 'function' ? lookup : lawFor;
+  const lawA = find(a.manifest.lawId, a.manifest.lawVersion);
+  const lawB = find(b.manifest.lawId, b.manifest.lawVersion);
   const comparable = sameStateKind(lawA, lawB);
   const perTick = [];
   let firstDivergenceTick = null;

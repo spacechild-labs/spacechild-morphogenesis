@@ -1,0 +1,372 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "scm/overlay/0.1",
+  "title": "SCM artist overlay",
+  "description": "A drawing an artist puts on top of a witness, as typed data and never as SVG text. It is authored (derivation class A) and no field of it can raise a derivation class: there is no such field. The witness and its digest never change with an overlay. The judge is the code, src/overlay/schema.js. It also checks what this schema does not say: which fields belong to which kind of primitive, primitives inside groups, reserved names (a string that starts with scm.identity., identity. or sigil., or holds the word sigil or kannaka), totals over the whole document (2000 primitives, 4000 path segments and polyline points, groups four deep, 262144 characters of text), that only a faithful overlay states a tolerance and that it is at most 5 percent of the longer side of the view box, that a manual anchor has x and y and a derived one has neither, and that \"at\" names an anchor of the document. Contract: docs/OVERLAY.md.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "id",
+    "title",
+    "artist",
+    "source",
+    "licence",
+    "revision",
+    "fidelity",
+    "identity",
+    "target",
+    "anchors",
+    "layers"
+  ],
+  "properties": {
+    "schema": {
+      "const": "scm/overlay/0.1"
+    },
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9.-]{0,63}$"
+    },
+    "title": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 120,
+      "description": "One line of words. No control character, no address, no reserved name."
+    },
+    "artist": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9_-]{1,31}$",
+      "description": "An opaque handle. Never a name or an address."
+    },
+    "source": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200,
+      "description": "One line of words. No control character, no address, no reserved name."
+    },
+    "licence": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 80,
+      "description": "One line of words. No control character, no address, no reserved name."
+    },
+    "revision": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 9999
+    },
+    "fidelity": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "class"
+      ],
+      "properties": {
+        "class": {
+          "enum": [
+            "aesthetic",
+            "faithful",
+            "transformed"
+          ]
+        },
+        "tolerance": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 5000,
+          "description": "Faithful only, and required there. In view-box units. An anchor placed further than this from its target makes the overlay reported as transformed."
+        }
+      }
+    },
+    "identity": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "related"
+      ],
+      "properties": {
+        "related": {
+          "const": false
+        }
+      },
+      "description": "The identity declaration. An overlay that declares itself identity-related is refused."
+    },
+    "target": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "projectionId",
+        "viewBox"
+      ],
+      "description": "The layout the overlay was drawn for. It is refused on any other.",
+      "properties": {
+        "projectionId": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._/-]{0,127}$"
+        },
+        "viewBox": {
+          "type": "array",
+          "minItems": 4,
+          "maxItems": 4,
+          "items": {
+            "type": "number",
+            "minimum": -100000,
+            "maximum": 100000
+          },
+          "description": "x, y, width, height; width and height are 1 or more."
+        }
+      }
+    },
+    "anchors": {
+      "type": "array",
+      "maxItems": 256,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "kind",
+          "ref",
+          "origin"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9.-]{0,63}$"
+          },
+          "kind": {
+            "enum": [
+              "site",
+              "edge",
+              "position"
+            ]
+          },
+          "ref": {
+            "description": "site: the id of a site (a whole number). edge: the id of an edge of the layout. position: [u, v], parts of the view box from 0 to 1."
+          },
+          "origin": {
+            "enum": [
+              "manual",
+              "derived"
+            ],
+            "description": "derived: placed on its target when the overlay is drawn; it has no x and y. manual: placed by the artist at x, y."
+          },
+          "x": {
+            "type": "number",
+            "minimum": -100000,
+            "maximum": 100000
+          },
+          "y": {
+            "type": "number",
+            "minimum": -100000,
+            "maximum": 100000
+          }
+        }
+      }
+    },
+    "layers": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 16,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "items"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9-]{0,31}$"
+          },
+          "label": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120,
+            "description": "One line of words. No control character, no address, no reserved name."
+          },
+          "items": {
+            "type": "array",
+            "maxItems": 2000,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "kind"
+              ],
+              "description": "One primitive. Which fields go with which kind: line x1 y1 x2 y2; circle cx cy r; polyline points; path d; text x y text size and optionally align; group items. Each kind takes its own fields, all of them, and no field of another kind (the code checks this; this schema lists the union). Any kind may also have stroke, fill, width, opacity and at.",
+              "properties": {
+                "kind": {
+                  "enum": [
+                    "path",
+                    "line",
+                    "circle",
+                    "polyline",
+                    "text",
+                    "group"
+                  ]
+                },
+                "x1": {
+                  "type": "number",
+                  "minimum": -100000,
+                  "maximum": 100000
+                },
+                "y1": {
+                  "type": "number",
+                  "minimum": -100000,
+                  "maximum": 100000
+                },
+                "x2": {
+                  "type": "number",
+                  "minimum": -100000,
+                  "maximum": 100000
+                },
+                "y2": {
+                  "type": "number",
+                  "minimum": -100000,
+                  "maximum": 100000
+                },
+                "cx": {
+                  "type": "number",
+                  "minimum": -100000,
+                  "maximum": 100000
+                },
+                "cy": {
+                  "type": "number",
+                  "minimum": -100000,
+                  "maximum": 100000
+                },
+                "r": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 100000
+                },
+                "points": {
+                  "type": "array",
+                  "minItems": 2,
+                  "maxItems": 4000,
+                  "items": {
+                    "type": "array",
+                    "minItems": 2,
+                    "maxItems": 2,
+                    "items": {
+                      "type": "number",
+                      "minimum": -100000,
+                      "maximum": 100000
+                    }
+                  }
+                },
+                "d": {
+                  "type": "array",
+                  "minItems": 2,
+                  "maxItems": 4000,
+                  "description": "Segments: [\"M\", x, y], [\"L\", x, y], [\"Q\", x1, y1, x, y], [\"C\", x1, y1, x2, y2, x, y], [\"Z\"]. The first is an M. A path string is refused.",
+                  "items": {
+                    "type": "array",
+                    "minItems": 1,
+                    "maxItems": 7,
+                    "description": "A command letter (M, L, Q, C or Z), then its numbers."
+                  }
+                },
+                "x": {
+                  "type": "number",
+                  "minimum": -100000,
+                  "maximum": 100000
+                },
+                "y": {
+                  "type": "number",
+                  "minimum": -100000,
+                  "maximum": 100000
+                },
+                "text": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 120,
+                  "description": "One line of words. No control character, no address, no reserved name."
+                },
+                "size": {
+                  "type": "number",
+                  "minimum": 4,
+                  "maximum": 200
+                },
+                "align": {
+                  "enum": [
+                    "start",
+                    "middle",
+                    "end"
+                  ]
+                },
+                "items": {
+                  "type": "array",
+                  "maxItems": 2000,
+                  "description": "More primitives of the same shape; groups go at most four deep.",
+                  "items": {
+                    "type": "object",
+                    "required": [
+                      "kind"
+                    ],
+                    "properties": {
+                      "kind": {
+                        "enum": [
+                          "path",
+                          "line",
+                          "circle",
+                          "polyline",
+                          "text",
+                          "group"
+                        ]
+                      }
+                    }
+                  }
+                },
+                "stroke": {
+                  "enum": [
+                    "ground",
+                    "line",
+                    "on",
+                    "plus",
+                    "minus",
+                    "phase",
+                    "mark",
+                    "text",
+                    "dim",
+                    "none"
+                  ]
+                },
+                "fill": {
+                  "enum": [
+                    "ground",
+                    "line",
+                    "on",
+                    "plus",
+                    "minus",
+                    "phase",
+                    "mark",
+                    "text",
+                    "dim",
+                    "none"
+                  ]
+                },
+                "width": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 100
+                },
+                "opacity": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 1
+                },
+                "at": {
+                  "description": "The id of an anchor of this document: the primitive is drawn relative to where that anchor is placed.",
+                  "type": "string",
+                  "pattern": "^[a-z][a-z0-9.-]{0,63}$"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

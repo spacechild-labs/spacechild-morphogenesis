@@ -6,7 +6,7 @@ Specification: "SpaceChild Morphogenesis, Product Requirements Document and Arch
 
 A small computational universe that can be checked by someone else:
 
-1. **E0**: seven binary sites on seven lines, one reversible fold `T(a,b;c)`, 21 directed operations, bit-exact, verified against an oracle written separately in Python.
+1. **E0**: seven binary sites on seven lines, one reversible fold `T(a,b;c)`, 21 directed operations, bit-exact, compared with a second implementation written separately in Python from the same specification (the limit of that comparison is stated below).
 2. **E1 and E2**: a dissipative real-valued law and a phase law on the same seven points, each a separate versioned law, run only under a protocol that is fixed in writing before any sweep. (For version 0.1 that order is the builders' statement: the repository had no commit then, so the files cannot prove it. See `experiments/protocols/e1-e2-v0.1-errata.md`. For that reason and for the faults listed there, round one, the sweep under version 0.1, is a dry run and is excluded from evidence. Round two is governed by `experiments/protocols/e1-e2-v0.2.md`, whose digest must be in a pushed commit before any run.)
 3. **Observation, features, witness**: three separate artifacts. The picture is a witness of the state. It never feeds back.
 4. **A studio**: the witness viewport, fold by choosing a line and a target, timeline, comparator, live traces, evidence panel.
@@ -17,7 +17,7 @@ What it is not: an animation that is called meaning. E0 is designed calibration.
 
 The PRD recommends a Rust reference core. This slice is plain HTML, ES modules and CSS because the owner asked for it to be built in the Space Child builder, where the app runs as one file inside a sandboxed frame with no build step, no network and no WebAssembly toolchain. The kernel modules use no browser or node feature, so the same files run in the studio, in the command-line tool and in the tests.
 
-A Rust core as the PRD describes was a later step when this was written (its exact part now exists under `crates/`; see `crates/README.md`). It becomes worth doing when (a) the contracts here have survived an independent review, (b) a second language is wanted as one more independent implementation, and (c) larger substrates need the speed. The fixture files in `experiments/fixtures/` and the digests are language-neutral on purpose: a Rust kernel passes or fails against the same files.
+A Rust core as the PRD describes was a later step when this was written (its exact part now exists under `crates/`; see `crates/README.md`). It becomes worth doing when (a) the contracts here have survived a review by someone who did not write them (reviews were made during the build, by the builders' account; their record is not in this repository), (b) a second language is wanted as one more independent implementation, and (c) larger substrates need the speed. The fixture files in `experiments/fixtures/` and the digests are language-neutral on purpose: a Rust kernel passes or fails against the same files.
 
 Two limits of the JavaScript kernel are stated, not hidden. Float results are promised identical only where the law uses exact operations and `src/detmath.js`; E2 therefore uses a fixed polynomial sine and declares it. And the "independent oracle" for E0 is independent in language and authorship of code, but both sides were written from the same specification text, so an error in the specification itself would pass.
 
@@ -32,6 +32,10 @@ src/kernel/topology.js           the seven lines, validator, pairwise and shuffl
 src/kernel/e0/                   fold, 21 operations, 168 relabelings, E0 as a law, self-check
 src/kernel/laws/                 RK4, E1, E2, convergence check, the pinned protocol data
 src/kernel/manifest.js, run.js, compare.js, registry.js    validate, run, replay, verify, compare; the first list of laws
+src/kernel/manifest2.js          the one door outside the wall: validate, make, run and replay for every law in the catalog
+src/kernel/compose/              typed expressions, ports and coupled systems (docs/COMPOSE.md)
+src/overlay/                     artist overlays: typed documents, anchors, three views (docs/OVERLAY.md)
+src/play/                        the play space: its own laws, seeds and notebook; never evidence (docs/PLAY.md)
 src/kernel/lawkit/               Law v2: shape.js (the one reader of state kinds), catalog.js, params.js, stepcheck.js
 src/kernel/protocols/            the protocol registry, plans as data, the release grant list (empty)
 src/kernel/experiment.js         the Experiment interface and its one runner
@@ -42,6 +46,8 @@ src/ui/, src/main.js, index.html, styles/    the studio
 tools/oracle/                    Python: the E0 oracle, the E0 oracle on the control topologies and their census,
                                  the second implementation of E1 and E2, and the agreement check (standard library only)
 tools/sweep/                     the round-one sweep runner and report generator (round one is a dry run)
+tools/protocol/, tools/lab/      the protocol gate (freeze, verify, guard, held-out spend, ledger) and the lab library
+tools/round2/                    the plan, runner and analysis of round two (docs/ROUND-TWO.md); nothing has been run
 spec/                            JSON schemas
 experiments/fixtures|manifests|protocols|reports
 scripts/scm.mjs, scripts/commands/           CLI: a dispatcher and one file per command
@@ -62,7 +68,7 @@ So the second structure of the code was built around the old one, not through it
 - **One run-folder shape, one preset list, one command per file.**
 - **Tests that hold the line:** golden digests of every checked-in manifest's run, digests of every wall file, no comparison of a state kind outside `shape.js`, no call of a law's `prepare` outside a written list, no home path or address in a tracked file.
 
-What this costs, for now: some code exists twice (the wall's copy and the kit's copy of the parameter reader, the two step-size checks, the two law lists), and `validateManifest` still reads the first law list, so a law added to the catalog cannot run through it yet (`docs/CONTRACTS.md`, 12.2 and 12.9). The duplicates are removed in one stage after round two is closed, and not before.
+What this costs, for now: some code exists twice (the wall's copy and the kit's copy of the parameter reader, the two step-size checks, the two law lists), and there are two validators: the wall's, which knows the three first laws, and the door around it (`src/kernel/manifest2.js`), which hands those three to the wall unchanged and validates a law added to the catalog itself (`docs/CONTRACTS.md`, 12.6 and 12.7). The duplicates are removed in one stage after round two is closed, and not before.
 
 ## Decisions that shape the code
 
@@ -81,4 +87,16 @@ Nothing here reinterprets, deliberately resembles, or proposes into the sealed K
 
 ## Out of this slice
 
-E3 growth, E4 (only a pre-registration stub), typed composition and coupling, artist overlays (a reserved, disabled toggle only), agent tools, any product pilot, signing.
+E3 growth, E4 (only a pre-registration stub), a candidate registry and curation, agent tools, any product pilot, signing, the KUTE utility benchmarks.
+
+## Added in pass two
+
+Five things were built on the door, each outside the wall, each with its own document. None of them is evidence about any law.
+
+- **The protocol gate** (`tools/protocol/`, `tools/lab/`; `docs/CONTRACTS.md`, 12.13). A new protocol is frozen by a record that pins its text, plan, runner, analysis and the gate itself; a training run and a held-out run each need a pass from one guard; the held-out seeds are spent once, through a hash-chained ledger, by a person. Shown with a toy protocol in a throwaway repository only. It is a record, not a barrier: a person with the checkout can run any seed by editing the grant list by hand, and what the gate withholds from such a run is every citable file. Verify does not trust a freeze record; it builds the pinned set again and reads the history on every side of every merge.
+- **Composition** (`src/kernel/compose/`, `docs/COMPOSE.md`). Typed expressions, ports and coupled systems, each instance being the kernel's own run. A calibration: designed, not discovered. Its Python reference is by the same writer and covers E0 only.
+- **Artist overlays** (`src/overlay/`, `docs/OVERLAY.md`). Typed documents drawn over a finished witness. The witness never changes; an overlay is authored and can raise no derivation class; an identity-related overlay is refused by code.
+- **Play** (`src/play/`, `docs/PLAY.md`). Three small laws to look at with no question written first, on seeds no protocol lists. Everything it makes says "seen in play, not tested" and is never cited.
+- **The round-two tools** (`tools/round2/`, `docs/ROUND-TWO.md`). Built and tried on development seeds. Nothing has been run on a round-two seed, and eleven readings of the protocol text, with ten further points found in review, wait for the owner (`docs/ROUND-TWO.md`).
+
+Decisions that came with them: a command added after the first six gives `scm` no usage line (the usage text is held byte for byte) and prints its own; play is the one caller of the test door `doorWith`, with laws only; overlay and composition codes live with their code (`src/overlay/schema.js`, `src/kernel/compose/expr.js`), the composition ones also in `src/kernel/codes.js`.

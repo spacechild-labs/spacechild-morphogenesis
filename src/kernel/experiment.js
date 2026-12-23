@@ -24,13 +24,11 @@
 // the tools of the protocol and by the reader.
 // This is a second lock, not the only one: the kernel refuses reserved seeds of E1 and E2 by itself.
 //
-// What this lock does NOT do. It is in force only for a pass that goes through runExperiment. The kernel
-// (validateManifest, createSim), the command line and the studio do not know the reserved seeds of a protocol
-// other than e1-e2: for such a protocol this runner is the only lock, and a unit of the dev split that
-// carries no manifest and builds its own run is not seen by it. And no grant of another protocol can be
-// honoured yet: the pinned rule (laws/protocol.js) accepts grants of e1-e2-v0.2 only, so the train split
-// (for unused training seeds) and the held-out split of any other protocol stay closed until a grant list
-// for new protocols exists outside release.js. docs/CONTRACTS.md, section 12.4, says the same.
+// What this lock does NOT do. It is in force only for a pass that goes through runExperiment. A unit of the
+// dev split that carries no manifest and builds its own run is not seen by it; such a run is still refused a
+// reserved seed when it goes through the one door (src/kernel/manifest2.js), which knows the reserved seeds
+// of every registered protocol. Grants of a protocol other than e1-e2 live in src/kernel/protocols/grants.js
+// (empty). docs/CONTRACTS.md, section 12.4, says the same.
 //
 // Contract: docs/CONTRACTS.md, section 12.
 
@@ -38,7 +36,7 @@ import { ERR } from './contracts.js';
 import { ScmError } from './errors.js';
 import { canonicalJson, digestText, toJsonl, utf8 } from './digest.js';
 import { CODE, SCHEMA_ID, BOUND, SPLITS } from './codes.js';
-import { validateManifest } from './manifest.js';
+import { validateManifest, protocolGrant } from './manifest2.js';
 import { RELEASE_GRANTS } from './protocols/release.js';
 import { currentRelease } from './laws/protocol.js';
 import { seedClass } from './protocols/index.js';
@@ -68,16 +66,18 @@ export function checkExperiment(experiment) {
 }
 
 /**
- * The grant of this checkout for a protocol and a split, or null. Read from src/kernel/protocols/release.js;
- * null whenever that list is empty or is not in order.
+ * The grant of this checkout for a protocol and a split, or null. For e1-e2 it is read from
+ * src/kernel/protocols/release.js, for every other protocol from src/kernel/protocols/grants.js (through the
+ * rules of manifest2.js); null whenever the list is empty or is not in order.
  */
 export function grantFor(protocolId, split) {
   const release = currentRelease();
-  if (!release || release.problem !== null) return null;
-  for (const g of RELEASE_GRANTS) {
-    if (g && g.protocol === protocolId && g.split === split) return g;
+  if (release && release.problem === null) {
+    for (const g of RELEASE_GRANTS) {
+      if (g && g.protocol === protocolId && g.split === split) return g;
+    }
   }
-  return null;
+  return protocolGrant(protocolId, split);
 }
 
 function sameValue(a, b) {

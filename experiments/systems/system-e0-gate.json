@@ -1,0 +1,99 @@
+{
+  "couplings": [
+    {
+      "delay": 1,
+      "from": {
+        "instance": "a",
+        "port": "sites",
+        "site": 3
+      },
+      "strength": 1,
+      "to": {
+        "fields": {
+          "a": 1,
+          "b": 2,
+          "c": 3
+        },
+        "instance": "b",
+        "port": "fold"
+      },
+      "transfer": "identity",
+      "units": "bit"
+    }
+  ],
+  "instances": [
+    {
+      "id": "a",
+      "inputs": {
+        "events": [
+          {
+            "a": 1,
+            "b": 2,
+            "c": 3,
+            "kind": "fold",
+            "tick": 0
+          },
+          {
+            "a": 1,
+            "b": 2,
+            "c": 3,
+            "kind": "fold",
+            "tick": 3
+          }
+        ],
+        "schema": "scm/input/0.1"
+      },
+      "manifest": {
+        "featureSchema": "scm/features/e0/0.1",
+        "inputDigest": "sha256:5e35f28ece79daa1d39f61f84a7a568cda04250e71d3a4696765990c85fb931e",
+        "kernelRevision": "scm-js/0.1.0",
+        "lawId": "scm.e0.fano-fold",
+        "lawVersion": "0.1.0",
+        "maxTicks": 6,
+        "modelId": "e0-gate-a",
+        "numericMode": "bit-exact",
+        "observationSchema": "scm/observation/0.1",
+        "parameters": {
+          "initBits": "1101000",
+          "pairTopology": "none",
+          "tripleTopology": "fano"
+        },
+        "protocolDigest": null,
+        "rendererRevision": "scm-witness-svg/0.1.0",
+        "schema": "scm/model/0.1",
+        "seed": "00000000",
+        "topologyDigest": "sha256:cdc498b8760cf88a421d55243db12484329f8de0e0df8c48f4ac0d1ff744a077"
+      }
+    },
+    {
+      "id": "b",
+      "inputs": {
+        "events": [],
+        "schema": "scm/input/0.1"
+      },
+      "manifest": {
+        "featureSchema": "scm/features/e0/0.1",
+        "inputDigest": "sha256:6b43a9613978790338f63f92859a1899f9df4f0b96c97c0b116612c65e614ca5",
+        "kernelRevision": "scm-js/0.1.0",
+        "lawId": "scm.e0.fano-fold",
+        "lawVersion": "0.1.0",
+        "maxTicks": 6,
+        "modelId": "e0-gate-b",
+        "numericMode": "bit-exact",
+        "observationSchema": "scm/observation/0.1",
+        "parameters": {
+          "initBits": "1100000",
+          "pairTopology": "none",
+          "tripleTopology": "fano"
+        },
+        "protocolDigest": null,
+        "rendererRevision": "scm-witness-svg/0.1.0",
+        "schema": "scm/model/0.1",
+        "seed": "00000000",
+        "topologyDigest": "sha256:cdc498b8760cf88a421d55243db12484329f8de0e0df8c48f4ac0d1ff744a077"
+      }
+    }
+  ],
+  "schema": "scm/system/0.1",
+  "systemId": "e0-gate"
+}

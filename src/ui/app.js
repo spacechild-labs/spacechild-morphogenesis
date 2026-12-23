@@ -8,6 +8,8 @@ import { plateGlyph, legendFor } from '../observe/glyphs.js';
 import { createTraces } from './traces.js';
 import { createExperimentPanel, createInputPanel, createReadingPanel, createEvidencePanel, createClaimsPanel, createExportPanel } from './panels.js';
 import { createComparator } from './comparator.js';
+import { createOverlayPanel } from './overlay.js';
+import { createPlayPanel } from './play.js';
 import { resolveTopology } from '../kernel/topology.js';
 
 const SPEEDS = [1, 4, 20, 100, 500];
@@ -56,6 +58,7 @@ export function startStudio(root) {
   const session = createSession();
   const app = {
     session, prefs,
+    mode: 'studio', // or 'play'
     presets: [], comparisons: [],
     selection: { line: null, target: null, site: null },
     running: false,
@@ -81,6 +84,8 @@ export function startStudio(root) {
   const claims = createClaimsPanel();
   const exporter = createExportPanel(app);
   const comparator = createComparator(app);
+  const overlay = createOverlayPanel(app);
+  const play = createPlayPanel({ reduced });
 
   const runBtn = button('Run', () => app.actions.toggleRun(), { class: 'btn btn-go btn-run', 'aria-pressed': 'false' });
   const stepBtn = button('Step', () => app.actions.step(), { title: 'One tick forward (key: full stop)' });
@@ -118,10 +123,7 @@ export function startStudio(root) {
     layerToggle('derived', 'Derived features', 'On the plate: the note under each line name and the dashed ring round a site that just changed. Under "This tick": the feature table and the observed symbols.'),
     layerToggle('witness', 'Canonical witness', 'Under "This tick": the kernel\'s own deterministic picture, its digest and what it loses. Nothing on the plate changes.'),
     layerToggle('labels', 'Operation labels', 'On the plate: the squares, the triangle and the "Label" caption of an applied operation. This is ground-truth annotation, kept apart from what is observed.'),
-    el('label', { class: 'check is-reserved', for: 'layer-artist' },
-      el('input', { type: 'checkbox', id: 'layer-artist', disabled: true, 'aria-describedby': 'artist-note' }),
-      el('span', { text: 'Artist overlay' })),
-    el('p', { class: 'help', id: 'artist-note', text: 'Artist overlays are reserved and are not part of this slice. When they come, they sit on top of the witness and never change it.' }),
+    el('p', { class: 'help', id: 'artist-note', text: 'An artist overlay sits on top of the witness and never changes it. It has a pane of its own, "Artist overlay", with three views: the witness only, the overlay only, and both together, which is not the witness. Nothing on the plate changes.' }),
     storageNote);
 
   const plate = el('div', { class: 'plate' }, viewport.node);
@@ -172,16 +174,24 @@ export function startStudio(root) {
     el('span', { class: 'page-index-label', text: 'Go to' }),
     jump('stage-title', 'Plate'), jump('sec-experiment', 'Experiment'), jump('sec-input', 'Act on it'),
     jump('sec-traces', 'Measures'), jump('sec-reading', 'This tick'), jump('sec-evidence', 'Evidence'),
-    jump('cmp-title', 'Compare'), jump('sec-export', 'Export and replay'), jump('sec-claims', 'Claimed / not claimed'));
+    jump('cmp-title', 'Compare'), jump('sec-overlay', 'Artist overlay'), jump('sec-export', 'Export and replay'), jump('sec-claims', 'Claimed / not claimed'));
 
+  // Play is a place apart: its switch hides the whole studio (and with it every protocol, evidence and export
+  // pane) and shows the one play pane. The run of the studio is paused, not lost.
+  const bench = el('div', { class: 'bench' },
+    el('div', { class: 'rail rail-left' }, experiment.node, inputPanel.node),
+    el('div', { class: 'centre' }, stage, tracePane, comparator.node, overlay.node),
+    el('div', { class: 'rail rail-right' }, reading.node, evidence.node));
+  const studioParts = [index, bench, exporter.node, claims.node];
+  const modeNote = el('span', { class: 'mode-note', id: 'mode-note', text: 'The studio: runs that can be replayed and checked.' });
+  const modeBtn = button('Play', () => app.actions.setMode(app.mode === 'play' ? 'studio' : 'play'), { class: 'btn btn-mode', id: 'mode-play', 'aria-pressed': 'false', 'aria-describedby': 'mode-note' });
   root.replaceChildren(
+    el('div', { class: 'mode-bar', role: 'group', 'aria-label': 'Studio or play' }, modeBtn, modeNote),
     index,
-    el('div', { class: 'bench' },
-      el('div', { class: 'rail rail-left' }, experiment.node, inputPanel.node),
-      el('div', { class: 'centre' }, stage, tracePane, comparator.node),
-      el('div', { class: 'rail rail-right' }, reading.node, evidence.node)),
+    bench,
     exporter.node,
     claims.node,
+    play.node,
   );
 
   // ---------------------------------------------------------------- helpers
@@ -304,6 +314,7 @@ export function startStudio(root) {
 
     viewport.render({
       glyph: plateGlyph(law).id,
+      layout: session.layoutAt(tick),
       triples: topo.triples, pairs: topo.pairs,
       values, previous: tick > 0 ? session.valuesAt(tick - 1) : null,
       tick, head, horizon: session.horizon,
@@ -374,6 +385,7 @@ export function startStudio(root) {
     evidence.update();
     exporter.update();
     comparator.update();
+    overlay.update(nowMs);
   }
 
   // ---------------------------------------------------------------- run loop
@@ -448,6 +460,18 @@ export function startStudio(root) {
     speedSelect.value = String(app.speed);
   }
 
+  app.actions.setMode = (mode) => {
+    pause();
+    play.stop();
+    app.mode = mode === 'play' ? 'play' : 'studio';
+    const playing = app.mode === 'play';
+    for (const part of studioParts) part.hidden = playing;
+    play.node.hidden = !playing;
+    modeBtn.textContent = playing ? 'Leave play, back to the studio' : 'Play';
+    modeBtn.setAttribute('aria-pressed', playing ? 'true' : 'false');
+    modeNote.textContent = playing ? 'Play: seen in play, not tested.' : 'The studio: runs that can be replayed and checked.';
+    if (!playing) { notify('Back in the studio. The run is paused at tick ' + session.head + '.', ''); refresh(); }
+  };
   app.actions.loadPreset = (id) => {
     pause();
     const preset = app.presets.find((p) => p.id === id);
@@ -581,6 +605,7 @@ export function startStudio(root) {
   // ---------------------------------------------------------------- keyboard
   document.addEventListener('keydown', (ev) => {
     if (ev.defaultPrevented || ev.ctrlKey || ev.metaKey || ev.altKey) return;
+    if (app.mode === 'play') return; // the keys below drive the studio's run
     const t = ev.target;
     if (isTyping(t)) return;
     const tag = t && t.tagName;
@@ -628,7 +653,7 @@ export function startStudio(root) {
   // The self-check is cheap; run it once the first picture is up.
   setTimeout(() => { evidence.runSelfCheck(); }, 60);
   // Motion starts by itself only when the person has not asked for less of it.
-  if (!reduced && session.sim && !session.atHorizon) setTimeout(() => { if (!app.running && session.head === 0) startRun(); }, 900);
+  if (!reduced && session.sim && !session.atHorizon) setTimeout(() => { if (!app.running && session.head === 0 && app.mode !== 'play') startRun(); }, 900);
 
   return app;
 }

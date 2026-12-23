@@ -17,7 +17,7 @@
 import { ScmError } from './errors.js';
 import { ERR } from './contracts.js';
 import { canonicalJson, digestText, toJsonl } from './digest.js';
-import { modelDigest, parseJsonStrict } from './manifest.js';
+import { modelDigest, parseJsonStrict } from './manifest2.js';
 
 /** The four record lists of a RunResult; each is one .jsonl file. */
 export const RUN_LISTS = Object.freeze(['trace', 'observations', 'events', 'annotations']);

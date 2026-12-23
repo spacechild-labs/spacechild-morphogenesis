@@ -2,6 +2,7 @@
 // Draws the canonical picture of one recorded state of a stored run, with its meta file.
 
 import { lawFor } from '../../src/kernel/lawkit/catalog.js';
+import { validateManifest } from '../../src/kernel/manifest2.js';
 import { witnessSvg } from '../../src/observe/witness.js';
 import { EXIT, UsageError, reject, parseArgs, loadRun, writeFile, pretty } from './_shared.mjs';
 
@@ -22,7 +23,9 @@ function witness(argv, io) {
   const law = lawFor(run.manifest.lawId, run.manifest.lawVersion);
   const state = law.state.parse(rec.state);
   if (law.state.digest(state) !== rec.stateDigest) reject('E_DIGEST_MISMATCH', 'the stored state at tick ' + tick + ' does not match its digest');
-  const w = witnessSvg({ law, state, tick, runId: run.runId, modelDigest: run.modelDigest });
+  // The layout of a picture may depend on the model, so the stored manifest is validated again to build it.
+  const model = validateManifest(run.manifest, run.inputs).model;
+  const w = witnessSvg({ law, state, tick, runId: run.runId, modelDigest: run.modelDigest, model });
   writeFile(opts.out, w.svg);
   writeFile(opts.out + '.meta.json', pretty(w.meta));
   out('witness of tick ' + tick + ' written to ' + opts.out);

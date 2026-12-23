@@ -1,5 +1,8 @@
-// The plate: seven points and the lines of the model's own topology, drawn from site values.
-// It reads PROJECTION for where things sit and a frame for what they hold. It writes nothing back:
+// The plate: the sites of a law's layout and the lines of the model's own topology, drawn from site values.
+// Where things sit comes with the frame: frame.layout is what law.layout(model, state) gave (sites, edges,
+// view box), so the number of sites is the layout's. A frame without a layout is drawn on the reference
+// layout of the seven points (src/projection.js), which is also the layout of the three first laws.
+// It writes nothing back:
 // a click only calls onPickLine / onPickSite, and the caller decides what typed input event that becomes.
 //
 // Nothing is told by colour alone. A site that is on is a filled disc with the digit 1; off is an open ring
@@ -7,7 +10,7 @@
 // Which of these a site gets is not decided here: the frame names a glyph, and the glyph (src/observe/glyphs.js)
 // says what one site looks like. This file only puts that on the page.
 
-import { PROJECTION, pointXY } from '../projection.js';
+import { PROJECTION } from '../projection.js';
 import { plateGlyphById } from '../observe/glyphs.js';
 import { formatNumber } from './session.js';
 
@@ -16,6 +19,43 @@ const CX = 500;
 const CY = 571;
 const BEZEL_R = 512;
 const SITE_R = 44;
+const PAD = 80;
+
+/** The reference layout, in the form law.layout gives (Law v2), built from the one authored projection. */
+const REFERENCE = Object.freeze({
+  projectionId: PROJECTION.id,
+  viewBox: PROJECTION.viewBox,
+  sites: [1, 2, 3, 4, 5, 6, 7].map((id) => ({ id, x: PROJECTION.points[id][0], y: PROJECTION.points[id][1] })),
+  edges: PROJECTION.lines.map((l) => ({
+    id: 'line-' + l.index, sites: l.points,
+    draw: l.kind === 'circle' ? { kind: 'circle', cx: l.cx, cy: l.cy, r: l.r } : { kind: 'segment', from: l.from, to: l.to },
+  })),
+});
+
+function usable(layout) {
+  return !!layout && Array.isArray(layout.viewBox) && layout.viewBox.length === 4 && Array.isArray(layout.edges)
+    && Array.isArray(layout.sites) && layout.sites.length > 0
+    && layout.sites.every((p) => p && typeof p.x === 'number' && typeof p.y === 'number' && Number.isFinite(p.x) && Number.isFinite(p.y));
+}
+
+/**
+ * What the drawing code asks of a layout: where a site is, the middle the labels are pushed away from, and
+ * whether it is the reference layout (which keeps its bezel and its hand-made label spots).
+ */
+function geometryOf(given) {
+  const layout = usable(given) ? given : REFERENCE;
+  const reference = layout.projectionId === PROJECTION.id;
+  const at = new Map();
+  for (const p of layout.sites) at.set(p.id, [p.x, p.y]);
+  const [vx, vy, vw, vh] = layout.viewBox;
+  return {
+    layout, reference,
+    cx: reference ? CX : vx + vw / 2,
+    cy: reference ? CY : vy + vh / 2,
+    xy: (site) => at.get(site),
+    box: reference ? '-40 30 1080 1082' : (vx - PAD) + ' ' + (vy - PAD) + ' ' + (vw + 2 * PAD) + ' ' + (vh + 2 * PAD),
+  };
+}
 
 function s(tag, attrs, ...kids) {
   const node = document.createElementNS(SVGNS, tag);
@@ -45,8 +85,10 @@ function sameSet(a, b) {
 }
 
 /** Where the label of a site sits, pushed away from the middle of the figure. */
-function labelSpot(site) {
-  const [x, y] = pointXY(site);
+function labelSpot(geo, site) {
+  const CX = geo.cx;
+  const CY = geo.cy;
+  const [x, y] = geo.xy(site);
   // the top corner: beside the disc, clear of the bezel and of the three lines that leave it
   if (y < CY - 400 && Math.abs(x - CX) < 1) return { x: x + 66, y: y - 26, anchor: 'start' };
   // the two bottom corners: under the disc, so a long number is not cut off at the edge of the drawing
@@ -61,10 +103,14 @@ function labelSpot(site) {
   return { x: lx, y: ly, anchor };
 }
 
-/** Drawing instructions for one triple: a known line of the projection, or a plain closed triangle. */
-function lineShape(edge) {
-  for (const line of PROJECTION.lines) {
-    if (!sameSet(line.points, edge)) continue;
+/** Drawing instructions for one edge: an edge the layout says how to draw, or a plain closed shape through its sites. */
+function lineShape(geo, edge) {
+  const CX = geo.cx;
+  const CY = geo.cy;
+  const pointXY = geo.xy;
+  for (const known of geo.layout.edges) {
+    const line = known.draw;
+    if (!line || !sameSet(known.sites, edge)) continue;
     if (line.kind === 'circle') {
       // inside the round line, upper left, where no straight line passes
       const a = 238 * Math.PI / 180;
@@ -73,6 +119,7 @@ function lineShape(edge) {
         label: [line.cx + (line.r - 40) * Math.cos(a), line.cy + (line.r - 40) * Math.sin(a)],
       };
     }
+    if (line.kind !== 'segment' || !pointXY(line.from) || !pointXY(line.to)) continue;
     const p = pointXY(line.from);
     const q = pointXY(line.to);
     // a quarter of the way along, except the upright line, whose name sits low so the top stays readable
@@ -91,13 +138,25 @@ function lineShape(edge) {
     if (upright) { nx = 1; ny = 0; off = 62; }
     return { kind: 'segment', d: 'M' + p[0] + ' ' + p[1] + 'L' + q[0] + ' ' + q[1], label: [mx + nx * off, my + ny * off + 8] };
   }
-  const pts = edge.map((site) => pointXY(site));
-  const gx = (pts[0][0] + pts[1][0] + pts[2][0]) / 3;
-  const gy = (pts[0][1] + pts[1][1] + pts[2][1]) / 3;
+  const pts = edge.map((site) => pointXY(site)).filter(Boolean);
+  if (pts.length === 3) {
+    const gx = (pts[0][0] + pts[1][0] + pts[2][0]) / 3;
+    const gy = (pts[0][1] + pts[1][1] + pts[2][1]) / 3;
+    return {
+      kind: 'triangle',
+      d: 'M' + pts[0][0] + ' ' + pts[0][1] + 'L' + pts[1][0] + ' ' + pts[1][1] + 'L' + pts[2][0] + ' ' + pts[2][1] + 'Z',
+      label: [gx, gy + 8],
+    };
+  }
+  // an edge of another size: straight strokes through its sites in order, named at their middle
+  let gx = 0;
+  let gy = 0;
+  for (const q of pts) { gx += q[0]; gy += q[1]; }
+  const n = pts.length || 1;
   return {
-    kind: 'triangle',
-    d: 'M' + pts[0][0] + ' ' + pts[0][1] + 'L' + pts[1][0] + ' ' + pts[1][1] + 'L' + pts[2][0] + ' ' + pts[2][1] + 'Z',
-    label: [gx, gy + 8],
+    kind: 'path',
+    d: pts.length ? pts.map((q, i) => (i ? 'L' : 'M') + q[0] + ' ' + q[1]).join('') + (pts.length > 2 ? 'Z' : '') : 'M0 0',
+    label: [gx / n, gy / n + 8],
   };
 }
 
@@ -108,16 +167,18 @@ function lineShape(edge) {
  * triangle) that is farthest from every site and every name already placed. Deterministic; no randomness.
  * The list under the plate is still the dependable way to tell control lines apart.
  */
-function lineShapes(triples) {
-  const shapes = triples.map((edge) => lineShape(edge));
+function lineShapes(geo, triples) {
+  const pointXY = geo.xy;
+  const shapes = triples.map((edge) => lineShape(geo, edge));
   // Everything a line name must stay clear of, as boxes [centre x, centre y, half width, half height]:
   // each disc, the number and word beside it, and each name with the note under it.
   const nameBox = (label) => [label[0], label[1] + 8, 76, 36];
   const taken = [];
-  for (let site = 1; site <= 7; site++) {
+  for (const placed of geo.layout.sites) {
+    const site = placed.id;
     const [x, y] = pointXY(site);
     taken.push([x, y, SITE_R + 14, SITE_R + 14]);
-    const spot = labelSpot(site);
+    const spot = labelSpot(geo, site);
     const dx = spot.anchor === 'start' ? 44 : spot.anchor === 'end' ? -44 : 0;
     taken.push([spot.x + dx, spot.y + 6, 52, 46]);
   }
@@ -150,12 +211,15 @@ function lineShapes(triples) {
  * @returns {{node: SVGElement, render: (frame: object) => void}}
  *
  * frame = {
- *   glyph (the id of the law's glyph), triples: number[][], pairs: number[][], values: number[7]|null, previous: number[7]|null,
+ *   glyph (the id of the law's glyph),
+ *   layout: what law.layout(model, state) gave, or nothing for the reference layout of the seven points,
+ *   triples: number[][] (the lines of the model; with none, and a layout of its own, the edges of the layout are drawn),
+ *   pairs: number[][], values: number[]|null, previous: number[]|null   (one value per site of the layout, in its order),
  *   tick, head, horizon, description,
  *   layers: {raw, derived, labels},
  *   selection: {line: number|null, target: number|null, site: number|null},
  *   applied: [{kind, ...}]           input events applied in the step that led to this tick (annotation layer)
- *   diff: number[7]|null              per-site difference against the other pane (comparator)
+ *   diff: number[]|null               per-site difference against the other pane (comparator)
  *   lineNotes: string[]|null          one short text per triple, from the raw values (derived layer)
  * }
  */
@@ -193,11 +257,30 @@ export function createViewport(opts) {
     runArc, cursorNotch,
   );
 
-  // ---- sites: built once ----
-  const sites = [];
-  for (let site = 1; site <= 7; site++) {
+  // ---- sites: built for a layout, and again only when the layout changes ----
+  let geo = null;
+  let geoKey = null;
+  let sites = [];
+  const pointXY = (site) => geo.xy(site);
+
+  function useLayout(given) {
+    const next = geometryOf(given);
+    const key = JSON.stringify([next.layout.projectionId, next.layout.viewBox, next.layout.sites, next.layout.edges]);
+    if (key === geoKey) return;
+    geo = next;
+    geoKey = key;
+    root.setAttribute('viewBox', geo.box);
+    gBezel.setAttribute('visibility', geo.reference ? 'visible' : 'hidden');
+    gSites.replaceChildren();
+    sites = [];
+    lineKey = null;
+    pairKey = null;
+    for (const placed of geo.layout.sites) buildSite(placed.id);
+  }
+
+  function buildSite(site) {
     const [x, y] = pointXY(site);
-    const spot = labelSpot(site);
+    const spot = labelSpot(geo, site);
     const g = s('g', { class: 'site', 'data-site': site });
     const changed = s('circle', { cx: x, cy: y, r: SITE_R + 16, class: 'site-changed', visibility: 'hidden' });
     const pick = s('circle', { cx: x, cy: y, r: SITE_R + 9, class: 'site-pick', visibility: 'hidden' });
@@ -221,7 +304,7 @@ export function createViewport(opts) {
       hit.addEventListener('click', () => { if (o.onPickSite) o.onPickSite(site); });
     }
     gSites.append(g);
-    sites.push({ x, y, g, changed, pick, pick2, ring, body, needle, zero, mark, name, value, diamond, diffText });
+    sites.push({ id: site, x, y, g, changed, pick, pick2, ring, body, needle, zero, mark, name, value, diamond, diffText });
   }
 
   // ---- overlay for the annotation layer ----
@@ -230,13 +313,14 @@ export function createViewport(opts) {
   const opCaption2 = s('text', { x: -20, y: 122, class: 'op-caption op-caption-sub' });
   gOver.append(opMarks, opCaption, opCaption2);
 
-  let lineKey = '';
+  let lineKey = null;
   let lineParts = [];
-  let pairKey = '';
+  let pairKey = null;
+  useLayout(null);
 
   function buildLines(triples) {
     gLines.replaceChildren();
-    const shapes = lineShapes(triples);
+    const shapes = lineShapes(geo, triples);
     lineParts = triples.map((edge, k) => {
       const shape = shapes[k];
       const g = s('g', { class: 'line line-' + shape.kind, 'data-line': k });
@@ -282,7 +366,10 @@ export function createViewport(opts) {
 
   function render(frame) {
     const fr = frame || {};
-    const triples = Array.isArray(fr.triples) ? fr.triples : [];
+    useLayout(fr.layout);
+    const own = Array.isArray(fr.triples) ? fr.triples : [];
+    // a law with a layout of its own and no triples in its topology: the edges of the layout are the lines
+    const triples = own.length || geo.reference ? own : geo.layout.edges.map((e) => e.sites);
     const pairs = Array.isArray(fr.pairs) ? fr.pairs : [];
     const layers = fr.layers || { raw: true, derived: true, labels: true };
     const sel = fr.selection || { line: null, target: null, site: null };
@@ -325,7 +412,7 @@ export function createViewport(opts) {
     });
 
     // sites
-    for (let i = 0; i < 7; i++) {
+    for (let i = 0; i < sites.length; i++) {
       const site = sites[i];
       const v = values ? values[i] : null;
       const prev = fr.previous ? fr.previous[i] : null;
@@ -361,8 +448,8 @@ export function createViewport(opts) {
       }
       const didChange = known && prev !== null && prev !== undefined && prev !== v && glyph.plate.marksChange;
       vis(site.changed, didChange && layers.derived);
-      const isTarget = sel.target === i + 1;
-      const isSite = sel.site === i + 1;
+      const isTarget = sel.target === site.id;
+      const isSite = sel.site === site.id;
       vis(site.pick, isTarget || isSite);
       vis(site.pick2, isTarget);
       if (isTarget) cls += ' is-target';

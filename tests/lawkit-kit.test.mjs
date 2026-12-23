@@ -9,6 +9,8 @@ import assert from 'node:assert/strict';
 import { ERR, SCHEMA, LAW, NUMERIC } from '../src/kernel/contracts.js';
 import { digestOf } from '../src/kernel/digest.js';
 import { validateManifest, validateInputs, emptyInputs } from '../src/kernel/manifest.js';
+import { validateManifest as doorValidate } from '../src/kernel/manifest2.js';
+import { LAWS } from '../src/kernel/registry.js';
 import { E0_LAW } from '../src/kernel/e0/law.js';
 import { E1_LAW } from '../src/kernel/laws/e1.js';
 import { E2_LAW } from '../src/kernel/laws/e2.js';
@@ -285,16 +287,19 @@ test('stepCheck: reserved seeds are refused (maxTicks 0: nothing could step)', (
 test('presets: one list of every preset and every comparison, the owners\' own objects', () => {
   const all = allPresets();
   const own = [...E0_PRESETS, ...E1_PRESETS, ...E2_PRESETS];
-  assert.equal(all.length, own.length);
-  assert.equal(all.length, 21);
-  all.forEach((p, i) => assert.ok(p === own[i], 'preset ' + i + ' is the same object, in the same order'));
+  // The 21 presets of the first three laws come first and are held exactly; presets of an added law follow.
+  assert.equal(own.length, 21);
+  assert.ok(all.length >= own.length);
+  own.forEach((p, i) => assert.ok(all[i] === p, 'preset ' + i + ' is the same object, in the same order'));
+  const first = new Set(LAWS.map((l) => l.id));
+  for (const p of all.slice(own.length)) assert.ok(!first.has(p.lawId), p.id + ': a later preset belongs to an added law');
   assert.ok(Object.isFrozen(all) && allPresets() === all);
   assert.equal(new Set(all.map((p) => p.id)).size, all.length);
 
   const comps = allComparisons();
   const ownComps = [...E0_COMPARISONS, ...LAW_COMPARISONS];
-  assert.equal(comps.length, ownComps.length);
-  comps.forEach((c, i) => assert.ok(c === ownComps[i]));
+  assert.ok(comps.length >= ownComps.length);
+  ownComps.forEach((c, i) => assert.ok(comps[i] === c));
   assert.ok(Object.isFrozen(comps) && allComparisons() === comps);
   assert.equal(new Set(comps.map((c) => c.id)).size, comps.length);
   const ids = new Set(all.map((p) => p.id));
@@ -304,7 +309,7 @@ test('presets: one list of every preset and every comparison, the owners\' own o
 test('presets: every preset validates, uses a development seed and has a law in the catalog', async () => {
   const { lawFor } = await import('../src/kernel/lawkit/catalog.js');
   for (const p of allPresets()) {
-    const checked = validateManifest(p.manifest, p.inputs);
+    const checked = doorValidate(p.manifest, p.inputs); // the one door: it also validates a preset of an added law
     assert.equal(checked.manifest.lawId, p.lawId, p.id);
     assert.match(checked.manifest.seed, /^(dd0000\d\d|00000000|5c0e0002)$/, p.id + ': a development seed');
     assert.ok(lawFor(p.lawId, checked.manifest.lawVersion).id === p.lawId);

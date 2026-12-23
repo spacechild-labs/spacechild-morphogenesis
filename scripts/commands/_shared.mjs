@@ -7,7 +7,7 @@ import { dirname, join, resolve } from 'node:path';
 
 import { ScmError } from '../../src/kernel/errors.js';
 import { LIMITS } from '../../src/kernel/contracts.js';
-import { emptyInputs, parseJsonStrict } from '../../src/kernel/manifest.js';
+import { emptyInputs, parseJsonStrict } from '../../src/kernel/manifest2.js';
 import { fromRunBundle, RUN_BUNDLE_FILES } from '../../src/kernel/runbundle.js';
 
 /** 0 done; 1 verification mismatch; 2 rejected input; 3 wrong usage; 4 the run ended invalid or incomplete. */

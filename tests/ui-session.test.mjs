@@ -9,6 +9,7 @@ import {
   describeState, formatNumber, formatValue, attempt, DERIVATION_WORDS, reservedSeedNote, reservedSeedNoteOf,
 } from '../src/ui/session.js';
 import { reduceSeries } from '../src/ui/traces.js';
+import { LAWS } from '../src/kernel/registry.js';
 
 const presets = listPresets();
 const byId = (id) => presets.find((p) => p.id === id);
@@ -32,7 +33,9 @@ test('ui: every preset loads, runs inside its horizon and reruns to the same fiv
     assert.equal(s.load(p), true, p.id + ': ' + JSON.stringify(s.error));
     assert.equal(s.head, 0);
     assert.ok(s.recordAt(0), p.id + ' has a tick-0 record');
-    assert.equal(s.valuesAt(0).length, 7);
+    // one value per site of the law's own layout; seven for the three first laws
+    assert.equal(s.valuesAt(0).length, s.layoutAt(0).sites.length, p.id);
+    if (LAWS.some((l) => l.id === p.lawId)) assert.equal(s.valuesAt(0).length, 7, p.id);
     let n = 0;
     while (s.advanceWithin()) n++;
     assert.equal(n, p.manifest.maxTicks, p.id + ' stops at its horizon');

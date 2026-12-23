@@ -9,16 +9,21 @@ This repository is the first vertical slice of the research track described in "
 | Part | What it is | Where |
 |---|---|---|
 | E0, the exact universe | Seven binary sites on seven lines; one reversible fold `T(a,b;c)`, which is a Toffoli gate (a known primitive, not a new claim); 21 directed operations; bit-exact; own SHA-256 and canonical JSON; the 168 relabelings that keep the lines; pairwise and shuffled-triple controls | `src/kernel/`, `src/kernel/e0/`, `docs/FOLD.md` |
-| Independent oracle | Python, standard library only, written from the PRD text and the shared contract text (`docs/CONTRACTS.md`: operation numbering, order of checks, digests) without reading the kernel; writes the exhaustive fixture. A second file (`controls_ref.py`) covers the fold on the eight control topologies and tables every system of seven triples of that kind. That second file is a second implementation in another language, **not a blind one**: its writer had read the kernel's topology, generator and E0 files first | `tools/oracle/`, `experiments/fixtures/` |
+| E0 oracle: a second implementation in another language, from the same specification | Python, standard library only. By its builder's account (build logs, not in this repository) it was written from the PRD text and the shared contract text (`docs/CONTRACTS.md`: operation numbering, order of checks, digests) without reading the kernel; writes the exhaustive fixture. Both sides follow one specification text, so an error in that text would pass. A second file (`controls_ref.py`) covers the fold on the eight control topologies and tables every system of seven triples of that kind. That second file is a second implementation in another language, **not a blind one**: its writer had read the kernel's topology, generator and E0 files first | `tools/oracle/`, `experiments/fixtures/` |
 | Second implementation of E1 and E2 | Python, written from `docs/LAWS.md` alone by a writer who did not open the kernel's law files; compared with the kernel on five development seeds over 200 ticks (protocol 0.2, section 14). The specification itself was written by reading the kernel | `docs/LAWS.md`, `tools/oracle/laws_ref.py`, `tools/oracle/laws_agree.mjs` |
 | Law kit, protocol list, experiment runner | One shape for every law, one list of protocols with their standing and seeds, one runner for a bounded list of runs; built around the frozen files without changing them | `src/kernel/lawkit/`, `src/kernel/protocols/`, `src/kernel/experiment.js` |
-| Manifests, runs, replay | Data-only model definitions with bounds checked before anything runs; five digests per run; exact rerun | `src/kernel/manifest.js`, `run.js`, `compare.js`, `spec/` |
+| Manifests, runs, replay | Data-only model definitions with bounds checked before anything runs; five digests per run; exact rerun | `src/kernel/manifest2.js` (the one door), `manifest.js`, `run.js`, `compare.js`, `spec/` |
 | E1 and E2 | A dissipative real-valued law and a phase law, separate versioned law ids, fixed-step RK4 with dt/2 and dt/4 checks | `src/kernel/laws/` |
 | Protocols and report | Measures, seeds, grid, controls, decision rule and failure conditions fixed in writing. Round one (protocol 0.1) is a **dry run, excluded from evidence**: the builders state its plan was written before the sweep, which the tree cannot prove (no commit existed), and a review found faults in the plan (the errata). Round two has a protocol (0.2) and no run yet | `experiments/protocols/`, `experiments/reports/` |
 | Observation, features, witness | Raw trace, versioned features, deterministic SVG witness with its losses listed; labels kept in a separate file | `src/observe/` |
 | Command line | `model validate`, `run`, `replay --verify`, `compare`, `export --format kute-jsonl`, `witness --format svg` | `scripts/scm.mjs`, `scripts/commands/` |
 | KUTE export and dry run | The observed symbol stream as JSON Lines, and a checked round trip through a pinned KUTE executable | `tools/kute/`, `docs/KUTE.md` |
-| Studio | One page: the plate drawn from actual state, fold by line and target, timeline, traces, comparator, evidence, export and replay | `index.html`, `src/ui/`, `styles/`, bundled to `dist/index.html` |
+| Studio | One page: the plate drawn from actual state, fold by line and target, timeline, traces, comparator, evidence, export and replay, an artist-overlay pane, and a separate play mode | `index.html`, `src/ui/`, `styles/`, bundled to `dist/index.html` |
+| Protocol gate and lab library | Freeze record, provenance, one guard before a training or held-out run, a held-out ledger that is spent once; statistics, gates and report. **Shown on a toy protocol in a throwaway repository only**; no real protocol has been frozen. The lock is a record, not a barrier, against a person with the checkout | `tools/protocol/`, `tools/lab/`, `docs/CONTRACTS.md` 12.13 |
+| Composition | Typed expressions, ports and coupled systems; `scm system`. A calibration: designed, not discovered. The Python reference is by the same writer as the kernel code and covers E0 only | `src/kernel/compose/`, `docs/COMPOSE.md` |
+| Artist overlays | Typed overlay documents over a finished witness, three views; the witness never changes; identity-related overlays are refused by code; `scm overlay` | `src/overlay/`, `docs/OVERLAY.md` |
+| Play | Three small laws to look at with no question written down first (`node scripts/scm.mjs play list`). Seeds `ee......` only; everything it makes is marked "seen in play, not tested" and is never cited | `src/play/`, `docs/PLAY.md` |
+| Round-two tools | Plan, runner and analysis for protocol 0.2. **Nothing has been run**; they refuse the training and held-out splits while no grant exists | `tools/round2/`, `docs/ROUND-TWO.md` |
 
 ## What the results say, in plain words
 
@@ -46,6 +51,10 @@ node tools/oracle/laws_agree.mjs --live     the kernel against the Python refere
 node scripts/scm.mjs model validate experiments/manifests/fano-discrete.json
 node scripts/scm.mjs run --manifest experiments/manifests/fano-f-then-g.json --out runs/fg
 node scripts/scm.mjs replay runs/fg/manifest.json --verify
+node scripts/scm.mjs system run --system experiments/systems/system-e0-gate.json --out runs/gate
+node scripts/scm.mjs system replay runs/gate --verify
+node scripts/scm.mjs play list
+node scripts/scm.mjs protocol status
 node scripts/bundle.mjs                writes dist/index.html (one file)
 node scripts/serve.mjs --dist          serves it on the loopback address
 ```
@@ -70,6 +79,10 @@ The owner asked for this slice to be built for the Space Child builder, where an
 - `docs/LAWS.md`: E1, E2, the generator and the sine, specified so that a second implementation can be written from the text
 - `docs/FOLD.md`: the fold (a Toffoli gate), its reversibility proof by exhaustion, and the exact specification of the shuffled control
 - `docs/KUTE.md`: the export, the dry run and its measured result
+- `docs/COMPOSE.md`: expressions, ports and coupled systems
+- `docs/OVERLAY.md`: what an artist overlay may hold and what it can never do
+- `docs/PLAY.md`: the play space and the one door from play to a claim
+- `docs/ROUND-TWO.md`: how the round-two run will be made, and the open readings of its protocol
 - `docs/REPRODUCE.md`: how to re-run everything from a clean checkout
 - `docs/adr/`: the twelve architecture decision records, all Proposed
 

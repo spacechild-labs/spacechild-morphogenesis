@@ -15,10 +15,11 @@
 import { SCHEMA, NUMERIC, LAW, SYMBOL_RE } from '../contracts.js';
 import { ScmError } from '../errors.js';
 import { CODE } from '../codes.js';
+import { resolveTopology } from '../topology.js';
 import { PROJECTION } from '../../projection.js';
 
 /** The fields Law v2 adds to the Law of docs/CONTRACTS.md, section 6.1. */
-export const LAW_V2_FIELDS = Object.freeze(['time', 'state', 'glyph', 'layout', 'ports', 'symbols', 'controls']);
+export const LAW_V2_FIELDS = Object.freeze(['time', 'state', 'glyph', 'layout', 'topology', 'ports', 'symbols', 'controls']);
 
 const V1_FUNCTIONS = Object.freeze(['prepare', 'validateInput', 'init', 'step', 'serializeState', 'parseState', 'stateDigest',
   'siteValues', 'distance', 'siteDiff', 'labelInput', 'createObserver']);
@@ -35,11 +36,12 @@ const SEVEN = 7;
  *   exact    true when two states are equal or not, with nothing in between (whole numbers)
  *   wrapped  true when siteValues are angles wrapped into one turn while the state keeps them unwrapped
  *   vector   the numbers a step integrates, or null when the state is not a list of real numbers
+ *   carries  what one site value is when it leaves through the out port: 'bit', 'real' or 'phase'
  */
 const STATE_KINDS = Object.freeze({
-  bits7: Object.freeze({ schema: SCHEMA.STATE_E0, glyph: 'bits7', unit: 'bit', exact: true, wrapped: false, vector: () => null }),
-  real7: Object.freeze({ schema: SCHEMA.STATE_REAL, glyph: 'real7', unit: '1', exact: false, wrapped: false, vector: (state) => Array.from(state.x) }),
-  phase7: Object.freeze({ schema: SCHEMA.STATE_PHASE, glyph: 'phase7', unit: 'rad', exact: false, wrapped: true, vector: (state) => Array.from(state.theta) }),
+  bits7: Object.freeze({ schema: SCHEMA.STATE_E0, glyph: 'bits7', unit: 'bit', exact: true, wrapped: false, carries: 'bit', vector: () => null }),
+  real7: Object.freeze({ schema: SCHEMA.STATE_REAL, glyph: 'real7', unit: '1', exact: false, wrapped: false, carries: 'real', vector: (state) => Array.from(state.x) }),
+  phase7: Object.freeze({ schema: SCHEMA.STATE_PHASE, glyph: 'phase7', unit: 'rad', exact: false, wrapped: true, carries: 'phase', vector: (state) => Array.from(state.theta) }),
 });
 
 /** What each numeric mode of the first slice says about time. dt bounds are the ones manifest.js enforces. */
@@ -52,12 +54,19 @@ const TIME_OF_MODE = Object.freeze({
  * What cannot be read off a v1 law: the prefix of its observed symbols and its declared controls.
  * A control is a named change of parameters that takes away or scrambles the structure under test; a
  * protocol picks the seed of a shuffled control, so tripleSeed is not written here.
+ *
+ * `inputs` says what a coupling may hand to each input kind (read by src/kernel/compose/): the unit of the
+ * value, what it carries ('bit' or 'real'), the event field that takes it (null: the value only decides
+ * whether the event is sent), and the mode. 'hold': the law keeps the value until the next event, so an
+ * event is sent only when the value changes. 'pulse': the event acts once, so one is sent on every tick
+ * whose value is not 0. The units are those of the law's own text: a drive is added to the rate of change.
  */
 const SHUFFLED = Object.freeze({ id: 'shuffled-triple', title: 'Shuffled triples: seven other triples with the same degrees', parameters: Object.freeze({ tripleTopology: 'shuffled-triple' }) });
 const V1_EXTRAS = Object.freeze({
   [LAW.E0]: Object.freeze({
     symbols: Object.freeze({ prefix: 'scm.fano.e0.' }),
     controls: Object.freeze([SHUFFLED]),
+    inputs: Object.freeze({ fold: Object.freeze({ unit: 'bit', carries: 'bit', mode: 'pulse', field: null }) }),
   }),
   [LAW.E1]: Object.freeze({
     symbols: Object.freeze({ prefix: 'scm.fano.e1.' }),
@@ -66,6 +75,10 @@ const V1_EXTRAS = Object.freeze({
       SHUFFLED,
       Object.freeze({ id: 'uncoupled', title: 'Uncoupled: seven separate sites', parameters: Object.freeze({ pairTopology: 'none', beta: 0, tripleTopology: 'none', gamma: 0 }) }),
     ]),
+    inputs: Object.freeze({
+      drive: Object.freeze({ unit: '1/time', carries: 'real', mode: 'hold', field: 'value' }),
+      perturb: Object.freeze({ unit: '1', carries: 'real', mode: 'pulse', field: 'delta' }),
+    }),
   }),
   [LAW.E2]: Object.freeze({
     symbols: Object.freeze({ prefix: 'scm.fano.e2.' }),
@@ -74,6 +87,10 @@ const V1_EXTRAS = Object.freeze({
       SHUFFLED,
       Object.freeze({ id: 'uncoupled', title: 'Uncoupled: free oscillators', parameters: Object.freeze({ pairTopology: 'none', K2: 0, tripleTopology: 'none', K3: 0 }) }),
     ]),
+    inputs: Object.freeze({
+      drive: Object.freeze({ unit: 'rad/time', carries: 'real', mode: 'hold', field: 'value' }),
+      perturb: Object.freeze({ unit: 'rad', carries: 'real', mode: 'pulse', field: 'delta' }),
+    }),
   }),
 });
 
@@ -93,27 +110,46 @@ function freezeData(value) {
  * The one authored picture layout of the first slice (src/projection.js), in the form every glyph reads.
  * Positions are chosen by hand and carry no information; `loss` says so. The model and the state are not
  * read: this layout is the same for every model of a seven-site law. A law with another layout brings its own.
+ * An edge may say how it is drawn (`draw`: a straight stroke between two sites, or a circle) and what it is
+ * called (`label`); an edge that says neither is drawn as straight strokes through its sites in order.
+ * `scaffold` holds the words of the witness about the strokes; a layout without it gets plain counted words.
  */
-const FANO_LAYOUT = freezeData({
+export const REFERENCE_LAYOUT = freezeData({
   projectionId: PROJECTION.id,
   viewBox: PROJECTION.viewBox.slice(),
   sites: [1, 2, 3, 4, 5, 6, 7].map((id) => ({ id, x: PROJECTION.points[id][0], y: PROJECTION.points[id][1] })),
-  edges: PROJECTION.lines.map((l) => ({ id: 'line-' + l.index, sites: l.points.slice() })),
+  edges: PROJECTION.lines.map((l) => ({
+    id: 'line-' + l.index,
+    sites: l.points.slice(),
+    label: 'Line ' + l.index,
+    draw: l.kind === 'circle' ? { kind: 'circle', cx: l.cx, cy: l.cy, r: l.r } : { kind: 'segment', from: l.from, to: l.to },
+  })),
   loss: PROJECTION.loss.slice(),
+  scaffold: {
+    summary: 'Seven sites on seven lines.',
+    encoding: 'The seven strokes (six straight, one round) are the seven reference lines; each passes through its three sites.',
+    loss: 'The scaffold is always the seven reference lines. The pair and triple edges a model really uses, and their weights, are not drawn.',
+  },
 });
 
 function fanoLayout() {
-  return FANO_LAYOUT;
+  return REFERENCE_LAYOUT;
 }
 
-/** The ports of a v1 law: what goes in is its input events; what comes out is its seven site values. */
-function v1Ports(law, kind, time) {
+/**
+ * The ports of a v1 law: what goes in is its input events; what comes out is its seven site values.
+ * An in port that a coupling may feed also says what it takes (carries, unit), how (mode) and into which
+ * event field (field); an input kind this file has no entry for can be fed by recorded inputs only.
+ */
+function v1Ports(law, kind, time, inputs) {
   const timebase = time.kind === 'dt' ? 'dt' : 'tick';
   const into = [];
   for (const k of law.inputKinds) {
-    into.push({ name: k.kind, kind: 'event', unit: '', shape: [k.fields.length], timebase });
+    const port = { name: k.kind, kind: 'event', unit: '', shape: [k.fields.length], timebase };
+    if (Object.prototype.hasOwnProperty.call(inputs, k.kind)) Object.assign(port, inputs[k.kind]);
+    into.push(port);
   }
-  const out = [{ name: 'sites', kind: law.stateKind, unit: kind.unit, shape: [SEVEN], timebase, read: law.siteValues }];
+  const out = [{ name: 'sites', kind: law.stateKind, unit: kind.unit, shape: [SEVEN], timebase, read: law.siteValues, carries: kind.carries }];
   return { in: into, out };
 }
 
@@ -124,6 +160,9 @@ function checkPort(p, where) {
   if (!Array.isArray(p.shape) || !p.shape.every((n) => Number.isInteger(n) && n >= 0)) bad(where + '.shape must be a list of whole numbers');
   if (p.timebase !== 'tick' && p.timebase !== 'dt') bad(where + '.timebase must be "tick" or "dt"');
   if (p.read !== undefined && typeof p.read !== 'function') bad(where + '.read must be a function when given');
+  if (p.carries !== undefined && (typeof p.carries !== 'string' || p.carries.length === 0)) bad(where + '.carries must be text when given');
+  if (p.mode !== undefined && p.mode !== 'hold' && p.mode !== 'pulse') bad(where + '.mode must be "hold" or "pulse" when given');
+  if (p.field !== undefined && p.field !== null && typeof p.field !== 'string') bad(where + '.field must be text or null when given');
 }
 
 /** Throw E_LAW_SHAPE unless `law` has the whole Law v2 shape. */
@@ -154,6 +193,7 @@ function checkV2(law) {
 
   if (typeof law.glyph !== 'string' || law.glyph.length === 0) bad(name + ': glyph must be the id of a glyph');
   if (typeof law.layout !== 'function') bad(name + ': layout must be a function');
+  if (typeof law.topology !== 'function') bad(name + ': topology must be a function');
 
   const ports = law.ports;
   if (!ports || typeof ports !== 'object' || !Array.isArray(ports.in) || !Array.isArray(ports.out)) bad(name + ': ports must be {in: [], out: []}');
@@ -184,7 +224,7 @@ function checkV2(law) {
 function wrapV1(law) {
   const name = typeof law.id === 'string' ? law.id.slice(0, 80) : 'the law';
   const kind = Object.prototype.hasOwnProperty.call(STATE_KINDS, law.stateKind) ? STATE_KINDS[law.stateKind] : null;
-  if (kind === null) bad(name + ': unknown state kind ' + String(law.stateKind).slice(0, 40) + '; a law of a new kind brings its own time, state, glyph, layout, ports, symbols and controls');
+  if (kind === null) bad(name + ': unknown state kind ' + String(law.stateKind).slice(0, 40) + '; a law of a new kind brings its own time, state, glyph, layout, topology, ports, symbols and controls');
   const time = Object.prototype.hasOwnProperty.call(TIME_OF_MODE, law.numericMode) ? TIME_OF_MODE[law.numericMode] : null;
   if (time === null) bad(name + ': unknown numeric mode ' + String(law.numericMode).slice(0, 40));
   const extra = Object.prototype.hasOwnProperty.call(V1_EXTRAS, law.id) ? V1_EXTRAS[law.id] : null;
@@ -211,7 +251,8 @@ function wrapV1(law) {
   });
   v2.glyph = kind.glyph;
   v2.layout = fanoLayout;
-  v2.ports = freezeData(v1Ports(law, kind, time));
+  v2.topology = resolveTopology;
+  v2.ports = freezeData(v1Ports(law, kind, time, extra.inputs));
   v2.symbols = extra.symbols;
   v2.controls = extra.controls;
   checkV2(v2);
@@ -232,8 +273,15 @@ const MADE_HERE = new WeakSet(); // every Law v2 this file returned
  *   state:    {kind, schema, unit, exact, wrapped, size(model) -> int, vector(state) -> number[]|null,
  *              serialize(state), parse(value), digest(state), siteValues(state), distance(a, b), siteDiff(a, b)}
  *   glyph:    string, an id in src/observe/glyphs.js
- *   layout(model, state) -> {projectionId, viewBox: number[4], sites: {id, x, y}[], edges: {id, sites: int[]}[], loss: string[]}
- *   ports:    {in: Port[], out: Port[]}   Port = {name, kind, unit, shape: int[], timebase: 'tick'|'dt', read?(state) -> number[]}
+ *   layout(model, state) -> {projectionId, viewBox: number[4], sites: {id, x, y}[], loss: string[],
+ *              edges: {id, sites: int[], label?, draw?: {kind:'segment', from, to} | {kind:'circle', cx, cy, r}}[],
+ *              scaffold?: {summary, encoding, loss}}
+ *   topology(parameters) -> {digest, ...}   the topology a manifest's parameters name; digest is the manifest's
+ *              topologyDigest. The first three laws get resolveTopology of src/kernel/topology.js (seven sites).
+ *   ports:    {in: Port[], out: Port[]}   Port = {name, kind, unit, shape: int[], timebase: 'tick'|'dt', read?(state) -> number[],
+ *              carries?: string, mode?: 'hold'|'pulse', field?: string|null}
+ *              carries, mode and field are what src/kernel/compose/ reads to couple two instances: an out port
+ *              with read and carries can be read from; an in port with carries and mode can be written to.
  *   symbols:  {prefix: string}
  *   controls: {id, title, parameters}[]
  * @throws E_LAW_SHAPE

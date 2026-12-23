@@ -22,6 +22,14 @@ python tools/oracle/test_laws_ref.py                     67 tests, OK
 python tools/oracle/laws_ref.py fixture --check experiments/fixtures    exit 0: "same bytes in 2 files" (e1-ref.json, e2-ref.json)
 ```
 
+And for composition (step 8):
+
+```
+python tools/oracle/compose_ref.py --check experiments/fixtures     exit 0: "compose-e0.json: same bytes"
+```
+
+`compose_ref.py` is by the same writer as the JavaScript it is compared with, who had read the kernel first. It is a second implementation in another language, not an independent one, and it covers E0 only.
+
 ### 1a. The agreement check of protocol 0.2, section 14
 
 ```
@@ -45,7 +53,7 @@ Three limits of this check, so that it is not read as more than it is:
 node tests/run.mjs
 ```
 
-Expected: 473 tests, 472 pass, 0 fail, 1 skipped (473 pass with `SCM_KUTE` set to a copy of the executable). The skipped one is the KUTE dry run, which needs an executable (step 6). It takes about two minutes; most of that is `refactor-golden`, which runs every checked-in manifest through the command line in a scratch folder (about 190 child processes) and compares every digest with `tests/golden/run-digests.json`, and `refusal-golden`, which runs 112 refused or repeated commands and compares exit code and both output streams with `tests/golden/refusal-digests.json`. Both files were made from commit `b771c2c` on node 24 on Windows x64. On another platform the E0 digests must still match; for E1 and E2 a difference is worth reporting (step 4).
+Expected: 614 tests, 613 pass, 0 fail, 1 skipped (614 pass with `SCM_KUTE` set to a copy of the executable). The skipped one is the KUTE dry run, which needs an executable (step 6). It takes about nine minutes on the build machine. The two `protocol-` files need `git` on the path: each builds a throwaway repository under the system temp folder and takes three to four minutes, because every case makes commits and `spend open` and `spend close` run the units again. `compose-oracle` makes 56,448 engine runs (about a minute). Much of the rest is `refactor-golden`, which runs every checked-in manifest through the command line in a scratch folder (about 190 child processes) and compares every digest with `tests/golden/run-digests.json`, and `refusal-golden`, which runs 112 refused or repeated commands and compares exit code and both output streams with `tests/golden/refusal-digests.json`. Both files were made from commit `b771c2c` on node 24 on Windows x64. On another platform the E0 digests must still match; for E1 and E2 a difference is worth reporting (step 4).
 
 Tests that guard the structure, each runnable alone: `node tests/run.mjs frozen-wall` (every frozen file has the digest it had when protocol 0.2 was committed), `refactor-golden`, `refusal-golden`, `no-stray-switch`, `no-stray-door`, `hygiene`, `laws-oracle` (step 1a; it also fails when `docs/LAWS.md` or `laws_ref.py` no longer has the digest the fixtures were pinned with), `e0-controls-oracle`, `bundle` (it also fails when `dist/index.html` is not the bundle of the sources). `node tests/run.mjs e0-oracle` runs only the kernel-against-oracle comparison: 2,688 one-step results, 2,688 inverses, 56,448 compositions, the commute table, 4 golden cases, 54 invalid cases, 168 relabelings.
 
@@ -134,6 +142,58 @@ By hand, in any current browser:
 
 The page is hosted inside `<iframe srcdoc sandbox="allow-scripts">`. To check that case, put the text of `dist/index.html` into the `srcdoc` of such a frame on any http page; storage is blocked there and the studio must still run without a console error.
 
+## 8. Composition
+
+```
+node scripts/scm.mjs system validate experiments/systems/system-e0-gate.json
+node scripts/scm.mjs system run --system experiments/systems/system-e0-gate.json --out runs/gate
+node scripts/scm.mjs system replay runs/gate --verify
+node scripts/scm.mjs system run --system experiments/systems/pipeline-f-then-g.scm.txt --out runs/pipe
+```
+
+Each must exit 0, and the replay must print a line that starts with `replay matches`. The same holds for `system-e0-feedback.json` and `system-e1-pair.json`. `node tests/run.mjs compose` runs the four test files (30 tests). What it shows and does not show is in `docs/COMPOSE.md`: composition is a calibration, designed and not discovered.
+
+## 9. Artist overlays
+
+The examples are in `experiments/fixtures/overlay-examples.json` (4 valid, 37 refused). Save the `doc` of a valid one to a file, then, with the run of step 3:
+
+```
+node scripts/scm.mjs overlay validate <overlay.json> --run runs/fg --tick 2
+node scripts/scm.mjs overlay compose <overlay.json> --run runs/fg --tick 2 --view witness --out runs/ov-witness.svg
+node scripts/scm.mjs overlay compose <overlay.json> --run runs/fg --tick 2 --view combined --out runs/ov-combined.svg
+```
+
+The `witness` view must have the SHA-256 of the witness of tick 2 in step 3 (`0c2d07b6...`): an overlay never changes the witness. The `combined` view holds the words "not the witness". `node tests/run.mjs overlay` runs the overlay tests.
+
+## 10. Play
+
+```
+node scripts/scm.mjs play list
+node scripts/scm.mjs play run kink --seed ee000001 --ticks 48
+node scripts/scm.mjs play notebook --verify
+```
+
+`node --test tests/play.test.mjs` (7 tests) holds the play space apart from claims; `play notebook --verify` reruns every notebook line to its digest. Every answer starts with "play: seen in play, not tested". Nothing play makes is a result, and none of it may be cited.
+
+## 11. The protocol gate and the lab library
+
+`node tests/run.mjs protocol-gate`, `protocol-spend`, `lab-stats` and `lab-runner` run the gate and the lab library. The two `protocol-` files build a throwaway git repository under the system temp folder (a copy of the source tree with a toy law and a toy protocol registered, and a bare repository as its remote); nothing is written in this repository. `lab-stats` recomputes all 11 paired statistics and the gate counts of the round-one report from the checked-in data and compares them with the digits the report prints.
+
+To see where each protocol stands: `node scripts/scm.mjs protocol status`. In this checkout the three first protocols are shown as governed by their own texts, `compose-v0.1` has no freeze record, and no grant is held. The steps for a new protocol, each by a person: `node tools/protocol/freeze.mjs <id> --plan <plan.mjs>`, commit and push; `node tools/protocol/freeze.mjs grant-train <id>`, commit and push; `node tools/lab/runner.mjs <plan.mjs> --split train`, `node tools/lab/report.mjs <plan.mjs> --split train`, commit and push; `node tools/protocol/spend.mjs open <id>`, commit and push; `spend.mjs run <id>`; `spend.mjs close <id>`, commit and push. No tool commits or pushes. `docs/CONTRACTS.md` 12.13 lists every check and its limits (the first of them: the lock is a record, not a barrier, against a person with the checkout). `spend open` and `spend close` each run the stored units again and refuse data they cannot make again byte for byte. Do not try these steps on a real protocol to see what happens: a freeze and a spend are made once.
+
+## 12. The round-two tools
+
+`node tests/run.mjs round2-tools` (14 tests) tries the plan, the runner and the analysis on development seeds and on made-up rows. `docs/ROUND-TWO.md` says how the real run will be made. Do not make it from this checkout: no grant exists, and the tools refuse.
+
+## 13. The Rust core (optional; needs cargo)
+
+```
+cd crates
+cargo test --offline
+```
+
+Expected: 45 tests pass (12, 15, 8 and 10 in four test files). It covers E0 only; see `crates/README.md`. One statement there is out of date: since pass two, `scm replay --verify` of the JavaScript tool reports MISMATCH on the twelve hand-edited folders that file lists (`tests/replay-strict.test.mjs`).
+
 ## What was and was not checked by the builders
 
 Checked on one Windows machine: everything above; the studio in Edge, Firefox and WebKit builds driven by script, at 1500, 1280 and 360 pixels wide, with and without reduced motion, by keyboard and by touch, and inside the sandboxed frame.
@@ -145,5 +205,7 @@ The shuffled-triple controls and the fold on them were not covered by the first 
 Not provable from the files: that the E1/E2 protocol 0.1 was written before the round-one sweep ran (no commit existed). Round one is a dry run for that reason among others.
 
 Checked since, on the same machine: a second implementation of E1 and E2 written from `docs/LAWS.md` (step 1a), on development seeds only. The cases beyond the ten of protocol 0.2 (controls, the offset, mirror, drives, the finer steps, the long decimal method as a fixture) wait for their own conformance text and are not in the fixture files, so the agreement check does not cover those paths. The command line's refusals (wrong usage, malformed manifests, reserved seeds, tampered run folders: exit codes and both output streams) are held to commit `b771c2c` by `tests/refusal-golden.test.mjs`.
+
+Pass two (the door, the gate, composition, overlays, play, the round-two tools), on the same machine: the full node suite, every Python check of step 1, `laws_agree.mjs --live`, run and `replay --verify` of all 21 checked-in manifests and of the four example systems in a scratch folder, and `cargo test --offline`. The studio's new panes (overlay, play) were tried in a browser by their builder; no browser run was made after the last rebuild of `dist/index.html`. The gate has only ever judged a toy protocol in a throwaway repository, against a bare repository on disk as its remote.
 
 Not checked: a second machine or operating system; a real phone; a screen reader; any held-out seed; any round-two training seed; the E1 and E2 fixtures against the Rust core (`crates/` covers E0 only).

@@ -1,0 +1,144 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "scm/system/0.1",
+  "title": "SCM system document",
+  "description": "Several instances on one clock, joined by couplings. Each instance is a model manifest (scm/model/0.1) with its inputs (scm/input/0.1) under a one-letter id. A coupling reads one element of an out port of the source instance from a committed state, delay ticks back (delay 1 or more), passes it through a transfer, and hands the value to an in port of the target as an input event. Whether the ports exist and their kinds, units and elements fit, whether the clocks agree, and whether the system is within its resource limits is decided by the checker (src/kernel/compose/check.js) before the first step.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "systemId",
+    "instances",
+    "couplings"
+  ],
+  "properties": {
+    "schema": {
+      "const": "scm/system/0.1"
+    },
+    "systemId": {
+      "type": "string",
+      "pattern": "^[a-z0-9-]{1,64}$"
+    },
+    "instances": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 8,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "manifest",
+          "inputs"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z]$"
+          },
+          "manifest": {
+            "type": "object",
+            "maxProperties": 32
+          },
+          "inputs": {
+            "type": "object",
+            "maxProperties": 2
+          }
+        }
+      }
+    },
+    "couplings": {
+      "type": "array",
+      "maxItems": 64,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "from",
+          "to",
+          "transfer",
+          "strength",
+          "units",
+          "delay"
+        ],
+        "properties": {
+          "from": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "instance",
+              "port",
+              "site"
+            ],
+            "properties": {
+              "instance": {
+                "type": "string",
+                "pattern": "^[a-z]$"
+              },
+              "port": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 64
+              },
+              "site": {
+                "type": "integer",
+                "minimum": 1
+              }
+            }
+          },
+          "to": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "instance",
+              "port",
+              "fields"
+            ],
+            "properties": {
+              "instance": {
+                "type": "string",
+                "pattern": "^[a-z]$"
+              },
+              "port": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 64
+              },
+              "fields": {
+                "type": "object",
+                "maxProperties": 8,
+                "additionalProperties": {
+                  "type": "number"
+                }
+              }
+            }
+          },
+          "transfer": {
+            "enum": [
+              "identity",
+              "gain",
+              "threshold",
+              "sign",
+              "sine"
+            ]
+          },
+          "strength": {
+            "type": "number",
+            "minimum": -1000,
+            "maximum": 1000
+          },
+          "units": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 32
+          },
+          "delay": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 10000
+          }
+        }
+      }
+    }
+  }
+}

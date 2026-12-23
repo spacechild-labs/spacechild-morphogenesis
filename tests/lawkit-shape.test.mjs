@@ -238,10 +238,20 @@ test('shape: a law that brings its own v2 fields is checked and passes through',
   assert.equal(refused({ prepare: 'x' }), 'E_LAW_SHAPE');
 });
 
-test('catalog: the laws of the first slice, in the order of the registry, as Law v2', () => {
-  assert.deepEqual(CATALOG.map((l) => l.id), LAWS.map((l) => l.id));
+test('catalog: the laws of the first slice come first, in the order of the registry, as Law v2; added laws follow', () => {
+  // The first slice is held exactly. What follows it is derived, so adding a law does not break this test.
+  assert.equal(LAWS.length, 3, 'the first slice has three laws');
+  assert.deepEqual(CATALOG.slice(0, LAWS.length).map((l) => l.id), LAWS.map((l) => l.id));
   assert.ok(Object.isFrozen(CATALOG));
-  CATALOG.forEach((l, i) => assert.ok(l === normalizeLaw(LAWS[i])));
+  LAWS.forEach((law, i) => assert.ok(CATALOG[i] === normalizeLaw(law)));
+  const seen = new Set();
+  for (const added of CATALOG.slice(LAWS.length)) {
+    assert.ok(!LAWS.some((l) => l.id === added.id), added.id + ': an added law does not take the id of a law of the first slice');
+    assert.ok(normalizeLaw(added) === added && Object.isFrozen(added), added.id + ' is Law v2');
+    assert.ok(!seen.has(added.id + ' ' + added.version), added.id + ' ' + added.version + ' is listed once');
+    seen.add(added.id + ' ' + added.version);
+    assert.ok(lawFor(added.id, added.version) === added);
+  }
   for (const law of LAWS) {
     assert.ok(lawFor(law.id) === normalizeLaw(law));
     assert.ok(lawFor(law.id, law.version) === normalizeLaw(law));
@@ -275,5 +285,8 @@ test('catalog: two versions of one law live side by side; a law listed twice is 
   assert.deepEqual(cat.map((l) => l.id + ' ' + l.version), [LAW.E0 + ' 0.1.0', 'scm.test.native 0.1.0', 'scm.test.native 0.2.0']);
   assert.equal(codeOf(() => catalogOf([E0_LAW, E0_LAW])), 'E_LAW_SHAPE');
   assert.equal(codeOf(() => catalogOf([v1, nativeV2({ version: '0.1.0' })])), 'E_LAW_SHAPE');
-  assert.equal(CATALOG.length, LAWS.length, 'a test catalog does not change the engine\'s list');
+  // The engine's list is not touched by a test catalog. It is not held to a count: the three first laws stand at
+  // its head, in their order, and a law added later follows them (docs/CONTRACTS.md 12.7).
+  assert.deepEqual(CATALOG.slice(0, LAWS.length).map((l) => l.id), LAWS.map((l) => l.id), 'the first laws, at the head of the list');
+  assert.ok(Object.isFrozen(CATALOG) && !CATALOG.some((l) => l.id === 'scm.test.native'), 'a test catalog does not change the engine\'s list');
 });

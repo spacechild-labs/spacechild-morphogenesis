@@ -12,6 +12,23 @@
 //   prepare            .prepare(   ?.prepare(   ['prepare']   prepare.call( / .apply( / .bind(
 //   runLaw             runLaw(   or an import of it under another name
 //   convergenceCheck   convergenceCheck(   or an import of it under another name
+//   step, init         .step(   ?.step(   .init(   ?.init(   on anything
+//
+// STEPPING LOOPS (added after the second review of pass two). A file that calls a law's init and step itself
+// holds its own stepping loop, past the run loop of src/kernel/run.js. There are FIVE such loops: run.js,
+// laws/convergence.js and tools/sweep/lib.mjs (behind the wall), src/kernel/lawkit/stepcheck.js, and stepRun
+// of tools/round2/run.mjs (the dt/2 and dt/4 runs of protocol e1-e2-v0.2, on a model it builds by hand; it
+// refuses every seed that is not of its split first). The scanner cannot tell law.step( from sim.step(, so
+// every file that holds a .step( or .init( call is on the list with its count and what the call is; a sixth
+// loop, or a new call of any kind, fails the test until it is written down here.
+//
+// ONE DOOR (added with src/kernel/manifest2.js). validateManifest, makeManifest, createSim, runManifest and
+// replayVerify of the wall (src/kernel/manifest.js, run.js) look a law up in the first list of laws and know
+// the reserved seeds of e1-e2 only. Code outside the wall takes these five from manifest2.js, which looks the
+// law up in the catalog and refuses the reserved seeds of every registered protocol. The test "one door"
+// fails when a file outside the wall imports one of the five from the wall, unless WALL_DOOR_IMPORTS grants it.
+// doorWith of manifest2.js (the door plus laws, protocols and grants given by a test) may be called by no file
+// under src/, scripts/ or tools/ but src/play/play.js, which hands it the play laws and nothing else.
 //
 // STAGE 0 SWITCH. The lines marked "planned" name files of stage 0 that do not exist at commit b771c2c, with
 // the most calls they may hold. Until the integrator sets STAGE_0_DONE to true, the test "every line of the
@@ -43,12 +60,41 @@ const ALLOWED = Object.freeze([
   { file: 'tools/sweep/run-sweep.mjs', door: 'runLaw', calls: 2, why: 'wall. the round-one sweep runner' },
   { file: 'tools/sweep/run-sweep.mjs', door: 'convergenceCheck', calls: 2, why: 'wall. the round-one sweep runner' },
   { file: 'src/kernel/lawkit/stepcheck.js', door: 'prepare', calls: 1, why: 'stage 0: the generic dt, dt/2, dt/4 check. One call site, used for the finer steps; it validates the manifest again first, so reserved seeds are refused before it' },
+  { file: 'tools/round2/run.mjs', door: 'convergenceCheck', calls: 1, why: 'the round-two runner: the stepper check of protocol e1-e2-v0.2, section 6, on a manifest the experiment runner validated through the door first; the runner refuses every seed that is not of its split before anything is prepared' },
+  { file: 'src/kernel/manifest2.js', door: 'prepare', calls: 1, why: 'the one door: builds the model of a law added to the catalog, after every check of the manifest has passed, the refusal of reserved seeds among them' },
+  // The five stepping loops: a law's init and step called directly.
+  { file: 'src/kernel/run.js', door: 'init', calls: 1, why: 'wall. loop 1, the run loop: simFromValidated' },
+  { file: 'src/kernel/run.js', door: 'step', calls: 2, why: 'wall. loop 1, the run loop: law.step in the Sim, and sim.step in runSim' },
+  { file: 'src/kernel/laws/convergence.js', door: 'init', calls: 1, why: 'wall. loop 2: convergenceCheck' },
+  { file: 'src/kernel/laws/convergence.js', door: 'step', calls: 1, why: 'wall. loop 2: convergenceCheck' },
+  { file: 'tools/sweep/lib.mjs', door: 'init', calls: 1, why: 'wall. loop 3: runLaw of the round-one sweep' },
+  { file: 'tools/sweep/lib.mjs', door: 'step', calls: 1, why: 'wall. loop 3: runLaw of the round-one sweep' },
+  { file: 'src/kernel/lawkit/stepcheck.js', door: 'init', calls: 1, why: 'loop 4: stepCheck, after it validated the manifest through the door' },
+  { file: 'src/kernel/lawkit/stepcheck.js', door: 'step', calls: 1, why: 'loop 4: stepCheck' },
+  { file: 'tools/round2/run.mjs', door: 'init', calls: 1, why: 'loop 5: stepRun, the dt, dt/2 and dt/4 runs of protocol e1-e2-v0.2 on a model with a finer dt built by hand; refuseSeed runs first' },
+  { file: 'tools/round2/run.mjs', door: 'step', calls: 1, why: 'loop 5: stepRun' },
+  // Not loops over a law: calls of a Sim made through the door, of a play rule inside a play law, and of the studio's own action.
+  { file: 'src/kernel/compose/system.js', door: 'step', calls: 2, why: 'sim.step of Sims made through the door (a coupled system and the replay of one instance)' },
+  { file: 'src/ui/session.js', door: 'step', calls: 4, why: 'sim.step of the Sim the session made through the door' },
+  { file: 'tools/oracle/laws_agree.mjs', door: 'step', calls: 1, why: 'sim.step of a Sim made through the door, for the agreement check' },
+  { file: 'src/play/lawkit.js', door: 'step', calls: 1, why: 'spec.step: the rule of a play law, called inside that law\'s own step; the law is run by the run loop' },
+  { file: 'src/ui/app.js', door: 'step', calls: 2, why: 'app.actions.step: the studio\'s Step button and key, which call the session' },
+  { file: 'src/ui/panels.js', door: 'step', calls: 1, why: 'app.actions.step: the button "Step without a fold"' },
+]);
+
+/** The five functions of the wall that validate or run, and the files outside the wall that may still import them from it. */
+const WALL_DOORS = Object.freeze(['validateManifest', 'makeManifest', 'createSim', 'runManifest', 'replayVerify']);
+const WALL_DOOR_IMPORTS = Object.freeze([
+  { file: 'src/kernel/manifest2.js', names: ['makeManifest', 'validateManifest'], why: 'the one door itself: it hands the three first laws to the wall unchanged' },
+  { file: 'src/kernel/e0/presets.js', names: ['makeManifest'], why: 'the E0 presets, kept as they were: they build manifests of E0 on seed 00000000 only, which the wall validates as the door would' },
 ]);
 
 const DOORS = Object.freeze({
   prepare: [/\??\.\s*prepare\s*\(/g, /\[\s*['"`]prepare['"`]\s*\]/g, /\bprepare\s*\.\s*(?:call|apply|bind)\s*\(/g],
   runLaw: [/(?<!\bfunction\s+)\brunLaw\s*\(/g, /\brunLaw\s+as\b/g],
   convergenceCheck: [/(?<!\bfunction\s+)\bconvergenceCheck\s*\(/g, /\bconvergenceCheck\s+as\b/g],
+  step: [/\??\.\s*step\s*\(/g],
+  init: [/\??\.\s*init\s*\(/g],
 });
 
 /** Take comments out of JavaScript source, keeping strings and line breaks. Regular-expression literals are not parsed. */
@@ -124,7 +170,9 @@ test('no stray door: the scanner counts calls and not definitions or comments (i
   assert.deepEqual(n('const m = law\n  .prepare(manifest, topo);').prepare, [2]);
   assert.deepEqual(n('x = law?.prepare(m, t); y = E1_LAW["prepare"](m, t); z = law.prepare.call(law, m, t);').prepare.length, 3);
   assert.deepEqual(n('export const LAW = {\n  prepare(manifest, topo) {\n    return {};\n  },\n};').prepare, [], 'a method definition is not a call');
-  assert.deepEqual(n('// law.prepare(m, t)\n/* runLaw(m) */\nconst a = 1;'), { prepare: [], runLaw: [], convergenceCheck: [] });
+  assert.deepEqual(n('// law.prepare(m, t)\n/* runLaw(m) */\nconst a = 1;'), { prepare: [], runLaw: [], convergenceCheck: [], step: [], init: [] });
+  assert.deepEqual(n('let s = law.init(m);\nfor (;;) { s = law.step(m, s, [], 0).state; sim?.step(); }'), { prepare: [], runLaw: [], convergenceCheck: [], step: [2, 2], init: [1] });
+  assert.deepEqual(n('export const LAW = {\n  init(model) {},\n  step(model, state) {},\n};').step, [], 'a method definition is not a call');
   assert.deepEqual(n('export function runLaw(manifest) {}\nconst r = runLaw(m);').runLaw, [2]);
   assert.deepEqual(n('import { runLaw as go } from \'./lib.mjs\';').runLaw, [1]);
   assert.deepEqual(n('export function convergenceCheck(manifest, inputs) {}').convergenceCheck, []);
@@ -143,13 +191,54 @@ test('no stray door: the written list names each site once, and every wall line 
   }
 });
 
-test('no stray door: prepare, runLaw and convergenceCheck are called only where the written list allows', () => {
+test('no stray door: prepare, runLaw, convergenceCheck, step and init are called only where the written list allows', () => {
   const stray = [];
   for (const key of Object.keys(found).sort()) {
     const allowed = granted[key] ? granted[key].calls : 0;
     if (found[key].length > allowed) stray.push(key + ': ' + found[key].length + ' call(s) at line ' + found[key].join(', ') + ' (allowed ' + allowed + ')');
   }
   assert.deepEqual(stray, [], 'a law is driven from a place that is not on the written list in tests/no-stray-door.test.mjs. Go through validateManifest and the run loop, or have the integrator add the site with its reason');
+});
+
+/** The names a source text imports from the wall's manifest.js or run.js, sorted; '*' for anything but a plain list of names. */
+function wallDoorImports(text) {
+  const code = stripComments(text);
+  const names = new Set();
+  for (const m of code.matchAll(/\bimport\s*\{([^}]*)\}\s*from\s*['"][^'"]*\/(?:manifest|run)\.js['"]/g)) {
+    for (const part of m[1].split(',')) {
+      const name = part.trim().split(/\s+as\s+/)[0];
+      if (WALL_DOORS.indexOf(name) >= 0) names.add(name);
+    }
+  }
+  if (/\bimport\s*\*\s*as\s+\w+\s+from\s*['"][^'"]*\/(?:manifest|run)\.js['"]/.test(code)) names.add('*');
+  if (/\bimport\s*\(\s*['"][^'"]*\/(?:manifest|run)\.js['"]/.test(code)) names.add('*');
+  return [...names].sort();
+}
+
+test('one door: outside the wall, validate, make, run and replay are taken from manifest2.js, not from the wall', () => {
+  assert.deepEqual(wallDoorImports('import { validateManifest as v, modelDigest } from \'./manifest.js\';\nimport { runSim, createSim } from "../kernel/run.js";'), ['createSim', 'validateManifest'], 'the scanner finds the names');
+  assert.deepEqual(wallDoorImports('// import { createSim } from \'./run.js\';\nimport { modelDigest } from \'./manifest.js\';\nimport { validateManifest } from \'./manifest2.js\';'), [], 'and not a comment, another name or the door itself');
+  assert.deepEqual(wallDoorImports('const m = await import(\'../src/kernel/run.js\');'), ['*']);
+  const wall = JSON.parse(readFileSync(join(ROOT, 'tests', 'golden', 'wall-digests.json'), 'utf8')).files;
+  const grantedImports = {};
+  for (const g of WALL_DOOR_IMPORTS) grantedImports[g.file] = g.names.slice().sort();
+  const stray = [];
+  for (const f of files) {
+    if (Object.prototype.hasOwnProperty.call(wall, f)) continue;
+    const have = wallDoorImports(readFileSync(join(ROOT, f), 'utf8'));
+    const may = grantedImports[f] || [];
+    if (have.join(',') !== may.join(',')) stray.push(f + ': imports ' + (have.join(', ') || 'nothing') + ' from the wall; the list grants ' + (may.join(', ') || 'nothing'));
+  }
+  assert.deepEqual(stray, [], 'take validateManifest, makeManifest, createSim, runManifest and replayVerify from src/kernel/manifest2.js');
+});
+
+test('one door: doorWith is called by no file under src/, scripts/ or tools/ but src/play/play.js', () => {
+  const callers = [];
+  for (const f of files) {
+    const code = stripComments(readFileSync(join(ROOT, f), 'utf8'));
+    if (/(?<!\bfunction\s+)\bdoorWith\s*\(/.test(code) || /\bimport\s*\{[^}]*\bdoorWith\b/.test(code)) callers.push(f);
+  }
+  assert.deepEqual(callers, ['src/play/play.js'], 'doorWith is for tests, and for play: src/play/play.js hands it the play laws only, no protocol and no grant (tests/play.test.mjs holds that)');
 });
 
 test('no stray door: the calls behind the wall are the ones counted when the list was written', () => {

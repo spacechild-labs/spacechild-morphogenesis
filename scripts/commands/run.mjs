@@ -7,8 +7,7 @@ import { writeFileSync, mkdirSync, existsSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { KERNEL_REVISION, LIMITS } from '../../src/kernel/contracts.js';
-import { validateManifest } from '../../src/kernel/manifest.js';
-import { runManifest } from '../../src/kernel/run.js';
+import { validateManifest, runManifest } from '../../src/kernel/manifest2.js';
 import { toRunBundle, RUN_BUNDLE_FILES } from '../../src/kernel/runbundle.js';
 import { EXIT, UsageError, parseArgs, readJson, loadInputsFor, pretty } from './_shared.mjs';
 

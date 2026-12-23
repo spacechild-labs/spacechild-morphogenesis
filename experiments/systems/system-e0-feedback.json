@@ -1,0 +1,120 @@
+{
+  "couplings": [
+    {
+      "delay": 2,
+      "from": {
+        "instance": "a",
+        "port": "sites",
+        "site": 7
+      },
+      "strength": 1,
+      "to": {
+        "fields": {
+          "a": 2,
+          "b": 6,
+          "c": 4
+        },
+        "instance": "b",
+        "port": "fold"
+      },
+      "transfer": "identity",
+      "units": "bit"
+    },
+    {
+      "delay": 3,
+      "from": {
+        "instance": "b",
+        "port": "sites",
+        "site": 4
+      },
+      "strength": 1,
+      "to": {
+        "fields": {
+          "a": 1,
+          "b": 2,
+          "c": 3
+        },
+        "instance": "a",
+        "port": "fold"
+      },
+      "transfer": "identity",
+      "units": "bit"
+    }
+  ],
+  "instances": [
+    {
+      "id": "a",
+      "inputs": {
+        "events": [
+          {
+            "a": 3,
+            "b": 4,
+            "c": 7,
+            "kind": "fold",
+            "tick": 1
+          }
+        ],
+        "schema": "scm/input/0.1"
+      },
+      "manifest": {
+        "featureSchema": "scm/features/e0/0.1",
+        "inputDigest": "sha256:f5d859bde26d2dfde6ad5006f55e32fe89083603e94bd09b402939cc4488c0b4",
+        "kernelRevision": "scm-js/0.1.0",
+        "lawId": "scm.e0.fano-fold",
+        "lawVersion": "0.1.0",
+        "maxTicks": 16,
+        "modelId": "e0-feedback-a",
+        "numericMode": "bit-exact",
+        "observationSchema": "scm/observation/0.1",
+        "parameters": {
+          "initBits": "1111000",
+          "pairTopology": "none",
+          "tripleTopology": "fano"
+        },
+        "protocolDigest": null,
+        "rendererRevision": "scm-witness-svg/0.1.0",
+        "schema": "scm/model/0.1",
+        "seed": "00000000",
+        "topologyDigest": "sha256:cdc498b8760cf88a421d55243db12484329f8de0e0df8c48f4ac0d1ff744a077"
+      }
+    },
+    {
+      "id": "b",
+      "inputs": {
+        "events": [
+          {
+            "a": 2,
+            "b": 4,
+            "c": 6,
+            "kind": "fold",
+            "tick": 0
+          }
+        ],
+        "schema": "scm/input/0.1"
+      },
+      "manifest": {
+        "featureSchema": "scm/features/e0/0.1",
+        "inputDigest": "sha256:67605e859cb50d798b9e0ae15ef7c42985a8ba9a5c869933cfe3c8466d6ddf6f",
+        "kernelRevision": "scm-js/0.1.0",
+        "lawId": "scm.e0.fano-fold",
+        "lawVersion": "0.1.0",
+        "maxTicks": 16,
+        "modelId": "e0-feedback-b",
+        "numericMode": "bit-exact",
+        "observationSchema": "scm/observation/0.1",
+        "parameters": {
+          "initBits": "0101010",
+          "pairTopology": "none",
+          "tripleTopology": "fano"
+        },
+        "protocolDigest": null,
+        "rendererRevision": "scm-witness-svg/0.1.0",
+        "schema": "scm/model/0.1",
+        "seed": "00000000",
+        "topologyDigest": "sha256:cdc498b8760cf88a421d55243db12484329f8de0e0df8c48f4ac0d1ff744a077"
+      }
+    }
+  ],
+  "schema": "scm/system/0.1",
+  "systemId": "e0-feedback"
+}

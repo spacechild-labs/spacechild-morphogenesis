@@ -4,6 +4,8 @@
 //   lab.mjs open   <session> <worlds folder> <n> <n> ...   deal the worlds under made-up names, half of them decoys
 //   lab.mjs page   <session>                               the next page to hand to the looker (at most 2000 characters)
 //   lab.mjs hear   <session> <answer file>                 keep the answer, do what it asks
+//   lab.mjs sent   <session>                               say in the log that a page goes out now (the carrier)
+//   lab.mjs resume <session> <her line> <where>            after a PAUSE, only on her own line "LAB: resume"
 //   lab.mjs changed <session> <what>                       say in the log that the lab itself was changed
 //   lab.mjs verify <session>                               check the chain of the log
 //   lab.mjs reveal <session>                               end the session and show everything, decoys included
@@ -19,12 +21,12 @@ import { deal, testRule, clears, readCommands, readRule, BAR } from '../../src/d
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const SECRET = process.env.SCM_DISCOVERY_SECRET_DIR || join(homedir(), '.scm-discovery');
-const PAGE = 1990;
+const PAGE = 1900; // the ask channel takes 2000; the carrier adds one line of its own
 const PER_ANSWER = 4;
 const sha = (t) => createHash('sha256').update(t).digest('hex');
 const [verb, session, ...args] = process.argv.slice(2);
 if (!/^[a-z0-9-]{1,30}$/.test(session || '')) throw new Error('usage: lab.mjs open|page|hear|verify|reveal <session> ...');
-const dir = join(ROOT, 'experiments', 'discovery', session);
+const dir = join(process.env.SCM_DISCOVERY_DIR || join(ROOT, 'experiments', 'discovery'), session);
 const LOG = join(dir, 'log.jsonl');
 
 const lines = () => readFileSync(LOG, 'utf8').split('\n').filter(Boolean);
@@ -47,7 +49,7 @@ function table() {
   const s = JSON.parse(readFileSync(join(SECRET, session + '.json'), 'utf8'));
   const log = verify();
   if (sha(s.key) !== log[0].keyDigest) throw new Error('this is not the key the session was opened with');
-  const source = s.worlds.map((n) => JSON.parse(readFileSync(join(s.from, `world-${n}.json`), 'utf8')));
+  const source = s.worlds.map((n) => JSON.parse(readFileSync(join(process.env.SCM_DISCOVERY_WORLDS || s.from, `world-${n}.json`), 'utf8')));
   if (sha(JSON.stringify(source)) !== log[0].worldsDigest) throw new Error('the worlds are not the ones the session was opened with');
   const mac = (t) => createHmac('sha256', s.key).update(t).digest('hex');
   return { log, mac, worlds: deal(source, mac) };
@@ -165,6 +167,15 @@ A rule that clears the bar may be proposed as a glyph: PROPOSE 1 name | words. N
     console.log(did.note ? 'NOTE kept' : did.result);
   }
   if (!k) console.log('(no command in this answer; it is kept)');
+} else if (verb === 'sent') {
+  add('sent', { page: verify().filter((e) => e.kind === 'heard').length + 1 });
+  console.log('kept');
+} else if (verb === 'resume') {
+  // only on her own line, kept as she wrote it, with where it was written
+  const [line, ...where] = args;
+  if (!/^LAB: resume\b/.test(line || '') || !where.length) throw new Error('resume needs her own line, which begins "LAB: resume", and where she wrote it');
+  add('resume', { line, where: where.join(' ') });
+  console.log('kept');
 } else if (verb === 'changed') {
   // a change of the lab itself during a session is said in the log
   add('instrument', { what: args.join(' ') });

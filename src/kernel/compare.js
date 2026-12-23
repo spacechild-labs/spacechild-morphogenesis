@@ -1,10 +1,13 @@
 // Compare two finished runs tick by tick: two orders of the same folds, or a law against a control.
 // Reads results only. It runs nothing and changes nothing.
+// Laws are looked up in the catalog (src/kernel/lawkit/catalog.js), the one list the studio and the command
+// line use, and read through the Law v2 shape (law.state): this file compares no kind name itself.
 // Contract: docs/CONTRACTS.md, section 6.3.
 
 import { ERR, SCHEMA } from './contracts.js';
 import { ScmError } from './errors.js';
-import { getLaw } from './registry.js';
+import { lawFor } from './lawkit/catalog.js';
+import { sameStateKind } from './lawkit/shape.js';
 
 function side(result) {
   return { runId: result.runId, modelDigest: result.modelDigest, lawId: result.manifest.lawId };
@@ -32,9 +35,9 @@ function checkResult(r, name) {
 export function compareRuns(a, b) {
   checkResult(a, 'the first argument');
   checkResult(b, 'the second argument');
-  const lawA = getLaw(a.manifest.lawId, a.manifest.lawVersion);
-  const lawB = getLaw(b.manifest.lawId, b.manifest.lawVersion);
-  const comparable = lawA.stateKind === lawB.stateKind;
+  const lawA = lawFor(a.manifest.lawId, a.manifest.lawVersion);
+  const lawB = lawFor(b.manifest.lawId, b.manifest.lawVersion);
+  const comparable = sameStateKind(lawA, lawB);
   const perTick = [];
   let firstDivergenceTick = null;
   if (comparable) {
@@ -42,11 +45,11 @@ export function compareRuns(a, b) {
     const tb = b.trace.filter((r) => r.state !== null);
     const n = Math.min(ta.length, tb.length);
     for (let i = 0; i < n; i++) {
-      const sa = lawA.parseState(ta[i].state);
-      const sb = lawB.parseState(tb[i].state);
+      const sa = lawA.state.parse(ta[i].state);
+      const sb = lawB.state.parse(tb[i].state);
       const equal = ta[i].stateDigest === tb[i].stateDigest;
       if (!equal && firstDivergenceTick === null) firstDivergenceTick = ta[i].tick;
-      perTick.push({ tick: ta[i].tick, equal, distance: lawA.distance(sa, sb), siteDiff: Array.from(lawA.siteDiff(sa, sb)) });
+      perTick.push({ tick: ta[i].tick, equal, distance: lawA.state.distance(sa, sb), siteDiff: Array.from(lawA.state.siteDiff(sa, sb)) });
     }
   }
 
@@ -70,7 +73,7 @@ export function compareRuns(a, b) {
     a: side(a),
     b: side(b),
     comparable,
-    reason: comparable ? '' : 'the two laws keep different kinds of state (' + lawA.stateKind + ' and ' + lawB.stateKind + ')',
+    reason: comparable ? '' : 'the two laws keep different kinds of state (' + lawA.state.kind + ' and ' + lawB.state.kind + ')',
     ticksCompared: perTick.length,
     firstDivergenceTick,
     finalEqual: comparable && a.ticks === b.ticks && a.digests.finalState === b.digests.finalState,

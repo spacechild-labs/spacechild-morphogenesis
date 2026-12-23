@@ -26,10 +26,12 @@ test('ui source: colour values live in styles/tokens.css only', () => {
 test('ui source: only the imports the contract allows', () => {
   const allowed = [
     /^\.\/[a-z]+\.js$/, // other studio files
-    /^\.\.\/kernel\/(registry|run|compare|manifest|digest|topology|contracts)\.js$/,
+    /^\.\.\/kernel\/(registry|run|compare|manifest|digest|topology|contracts|presets|runbundle)\.js$/,
+    /^\.\.\/kernel\/lawkit\/(shape|catalog|stepcheck)\.js$/, // Law v2: the studio asks the shaped law, never a state kind
+    /^\.\.\/kernel\/protocols\/index\.js$/, // the protocol registry
     /^\.\.\/kernel\/e0\/(ops|selfcheck|presets|protocol)\.js$/,
     /^\.\.\/kernel\/laws\/(presets|protocol|convergence)\.js$/,
-    /^\.\.\/observe\/witness\.js$/,
+    /^\.\.\/observe\/(witness|glyphs)\.js$/,
     /^\.\.\/projection\.js$/,
   ];
   for (const rel of uiFiles) {

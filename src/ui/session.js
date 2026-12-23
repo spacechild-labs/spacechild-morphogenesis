@@ -4,17 +4,27 @@
 //   (a) a typed input event handed to sim.step([...]), or
 //   (b) a new manifest, validated by the kernel, from which a fresh sim is built.
 // A longer horizon, a changed parameter and a pasted manifest all go through (b).
+//
+// This file is also where the studio meets the shared surfaces, so the panes never ask a law what kind it is:
+//   laws        src/kernel/lawkit/catalog.js and shape.js (Law v2: law.time, law.state, law.glyph)
+//   presets     src/kernel/presets.js
+//   protocols   src/kernel/protocols/index.js (one registry, one status, one short sentence)
+//   pictures    src/observe/glyphs.js
 
-import { LAWS } from '../kernel/registry.js';
+import { CATALOG, lawFor } from '../kernel/lawkit/catalog.js';
+import { normalizeLaw } from '../kernel/lawkit/shape.js';
+import { stepCheck } from '../kernel/lawkit/stepcheck.js';
 import { createSim, runManifest } from '../kernel/run.js';
 import { makeManifest, validateManifest, parseJsonStrict, emptyInputs } from '../kernel/manifest.js';
 import { digestOf } from '../kernel/digest.js';
 import { compareRuns } from '../kernel/compare.js';
 import { LIMITS, LAW, LAW_VERSION } from '../kernel/contracts.js';
-import { E0_PRESETS, E0_COMPARISONS } from '../kernel/e0/presets.js';
-import { PROTOCOL_E0 } from '../kernel/e0/protocol.js';
-import { E1_PRESETS, E2_PRESETS, LAW_COMPARISONS } from '../kernel/laws/presets.js';
-import { PROTOCOL_E1_E2, PROTOCOLS_E1_E2, protocolByDigest, plannedRunStatus } from '../kernel/laws/protocol.js';
+import { allPresets, allComparisons } from '../kernel/presets.js';
+import { protocolsForLaw, presetProtocolFor, protocolStatusOf, protocolSentence } from '../kernel/protocols/index.js';
+import { seedRefusal, currentRelease } from '../kernel/laws/protocol.js';
+
+// Words for a state and for a number live with the glyphs; they are handed on under their old names.
+export { describeState, formatNumber } from '../observe/glyphs.js';
 
 /** Run fn; never throws. -> {ok:true, value} or {ok:false, code, message} */
 export function attempt(fn) {
@@ -54,6 +64,7 @@ function inputsOf(inputs) {
  * It is built through makeManifest like any other manifest. Null when the kernel cannot build it yet.
  */
 function blankFoldPreset() {
+  const proto = presetProtocolFor(LAW.E0);
   const made = attempt(() => makeManifest({
     schema: 'scm/model/0.1',
     modelId: 'studio-blank-fold',
@@ -62,7 +73,7 @@ function blankFoldPreset() {
     seed: '00000000',
     maxTicks: 16,
     parameters: { initBits: '1101000', pairTopology: 'none', tripleTopology: 'fano' },
-    protocolDigest: PROTOCOL_E0 && PROTOCOL_E0.digest ? PROTOCOL_E0.digest : null,
+    protocolDigest: proto && proto.digest ? proto.digest : null,
   }, { schema: 'scm/input/0.1', events: [] }));
   if (!made.ok) return null;
   return {
@@ -80,7 +91,7 @@ function blankFoldPreset() {
 export function listPresets() {
   const out = [];
   const seen = new Set();
-  for (const p of [...list(E0_PRESETS), ...list(E1_PRESETS), ...list(E2_PRESETS)]) {
+  for (const p of list(allPresets())) {
     if (!p || typeof p.id !== 'string' || !p.manifest || seen.has(p.id)) continue;
     seen.add(p.id);
     out.push(p);
@@ -98,51 +109,97 @@ export function listPresets() {
 }
 
 export function listComparisons() {
-  return [...list(E0_COMPARISONS), ...list(LAW_COMPARISONS)].filter((c) => c && typeof c.id === 'string');
+  return list(allComparisons()).filter((c) => c && typeof c.id === 'string');
 }
 
+/** Every law that can run, as Law v2. */
 export function listLaws() {
-  return list(LAWS);
+  return list(CATALOG);
 }
 
 /**
- * The protocol whose digest the presets of a law carry, or null. -> {id, file, digest}
- * For E1 and E2 this is version 0.1 (round one, a dry run), whose measure definitions the presets carry;
- * it is not the protocol of new evidence, which is version 0.2.
- * protocolStatus below also recognises version 0.2 by its digest.
+ * The Law v2 of a law: the same law, with its time base, its state and its glyph said as fields.
+ * The panes read those and never the name of a state kind or of a numeric mode.
  */
-export function protocolFor(lawId) {
-  const p = lawId === LAW.E0 ? PROTOCOL_E0 : PROTOCOL_E1_E2;
-  return p && typeof p === 'object' ? p : null;
+export function shapeOf(law) {
+  return law ? normalizeLaw(law) : null;
 }
 
-/** Words for the protocol line of the evidence panel. */
+/**
+ * The protocol whose digest the presets of a law carry, or null. -> a Protocol of src/kernel/protocols/index.js
+ * For E1 and E2 this is version 0.1 (round one, a dry run), whose measure definitions the presets carry;
+ * it is not the protocol of new evidence, which is version 0.2.
+ */
+export function protocolFor(lawId) {
+  return presetProtocolFor(lawId);
+}
+
+/**
+ * Words for the protocol line of the evidence panel.
+ * What is decided (which protocol, on its plan or not, its standing) is decided by protocolStatusOf of the
+ * protocol registry, the same call the command line makes. This function only writes the studio's long line
+ * from that status. A manifest without a digest reads "protocol not frozen yet".
+ * -> {frozen, planned?, dryRun?, text, sentence, digest}   sentence = the one short wording every surface shares
+ */
 export function protocolStatus(manifest) {
-  const declared = manifest ? manifest.protocolDigest : null;
-  if (declared === null || declared === undefined) return { frozen: false, text: 'protocol not frozen yet', digest: null };
-  if (manifest.lawId !== LAW.E0) {
-    // E1 and E2: two versions are known by their digests.
-    const proto = protocolByDigest(declared);
-    if (proto) {
-      // The digest says which text defines the measures. It does not say the run was made under the plan:
-      // that needs a planned seed, step, length and grid point as well.
-      const st = plannedRunStatus(manifest, EMPTY_INPUT_DIGEST);
-      const dry = proto.dryRun ? ' Protocol ' + proto.id + ' is ' + proto.round + ', a DRY RUN: excluded from evidence.' : '';
-      // Round two: being on the plan is all this page can check. It cannot see whether the commit of P-b exists.
-      const caution = proto.dryRun ? '' : ' This says the manifest is on the plan, nothing more. This page cannot see commits: a round-two run made before the protocol digest is in a pushed commit, or not by the committed tools, is VOID, counts as no evidence and spends its seed (protocol 0.2, P-b and P-g). Do not run a round-two training seed by hand.';
-      if (st.planned) return { frozen: true, planned: true, dryRun: proto.dryRun, text: 'a planned run of protocol ' + proto.id + ' (' + st.reason + '; ' + proto.file + ').' + dry + caution, digest: declared };
-      return { frozen: false, planned: false, dryRun: proto.dryRun, text: 'uses the measure definitions of protocol ' + proto.id + '; NOT a protocol run (' + st.reason + '). Nothing seen here counts for or against the protocol.' + dry, digest: declared };
-    }
-    return { frozen: true, text: 'does NOT match this build\'s copy of ' + PROTOCOLS_E1_E2.map((x) => x.id).join(' or ') + '; the run was made under a different protocol text', digest: declared };
+  const st = protocolStatusOf(manifest, EMPTY_INPUT_DIGEST);
+  const sentence = protocolSentence(st);
+  if (st.state === 'none') return { frozen: false, text: 'protocol not frozen yet', sentence, digest: null };
+  const digest = st.digest;
+  if (st.state === 'unknown-digest') {
+    if (!st.expected.length) return { frozen: true, text: 'declared by the manifest; this build has no protocol file to check it against', sentence, digest };
+    return { frozen: true, text: 'does NOT match this build\'s copy of ' + st.expected.join(' or ') + '; the run was made under a different protocol text', sentence, digest };
   }
-  const known = protocolFor(manifest.lawId);
-  if (known && known.digest === declared) {
-    return { frozen: true, planned: true, text: 'matches the protocol text ' + known.id + ' (' + known.file + ')', digest: declared };
+  const dryRun = st.standing === 'dry-run';
+  // A protocol without a plan (the exact universe): the digest is all there is to match.
+  if (!st.hasPlan) return { frozen: true, planned: st.planned, dryRun, text: 'matches the protocol text ' + st.protocolId + ' (' + st.file + ')', sentence, digest };
+  // The digest says which text defines the measures. It does not say the run was made under the plan:
+  // that needs a planned seed, step, length and grid point as well.
+  const dry = dryRun ? ' Protocol ' + st.protocolId + ' is ' + st.round + ', a DRY RUN: excluded from evidence.' : '';
+  // Round two: being on the plan is all this page can check. It cannot see whether the commit of P-b exists.
+  const caution = dryRun ? '' : ' This says the manifest is on the plan, nothing more. This page cannot see commits: a round-two run made before the protocol digest is in a pushed commit, or not by the committed tools, is VOID, counts as no evidence and spends its seed (protocol 0.2, P-b and P-g). Do not run a round-two training seed by hand.';
+  if (st.planned) return { frozen: true, planned: true, dryRun, text: 'a planned run of protocol ' + st.protocolId + ' (' + st.reason + '; ' + st.file + ').' + dry + caution, sentence, digest };
+  return { frozen: false, planned: false, dryRun, text: 'uses the measure definitions of protocol ' + st.protocolId + '; NOT a protocol run (' + st.reason + '). Nothing seen here counts for or against the protocol.' + dry, sentence, digest };
+}
+
+function seedSpan(seeds) {
+  const sorted = seeds.slice().sort();
+  return '(' + sorted[0] + ' to ' + sorted[sorted.length - 1] + ')';
+}
+
+/**
+ * A sentence for the seed field about the seeds the protocols of a law reserve, or '' when they reserve none.
+ * Read from the seed lists of the protocol registry. It describes; the refusal itself is the kernel's.
+ */
+export function reservedSeedNote(lawId) {
+  return reservedSeedNoteOf(list(protocolsForLaw(lawId)), lawId);
+}
+
+/**
+ * The same sentence for a given list of protocols (so the wording can be tested for a protocol this checkout
+ * does not have). It says "refused" only for a seed the pinned rule of the kernel refuses in this checkout
+ * (seedRefusal of src/kernel/laws/protocol.js under the release of the checkout). The kernel knows the
+ * reserved seeds of protocols e1-e2 only: for a seed another protocol reserves it says plainly that the
+ * kernel, the command line and this page do NOT refuse it.
+ */
+export function reservedSeedNoteOf(protocols, lawId) {
+  const release = currentRelease();
+  const refused = (s) => seedRefusal(s, lawId, release) !== null;
+  const heldOut = [];
+  for (const p of protocols) for (const s of p.seeds.heldOut) if (!heldOut.includes(s)) heldOut.push(s);
+  const heldRefused = heldOut.filter(refused);
+  const heldOpen = heldOut.filter((s) => !refused(s));
+  let note = '';
+  if (heldRefused.length) note += ' The ' + heldRefused.length + ' held-out seeds of the protocols ' + seedSpan(heldRefused) + ' are refused: they are reserved.';
+  if (heldOpen.length) note += ' The ' + heldOpen.length + ' held-out seeds of the protocols ' + seedSpan(heldOpen) + ' are reserved, and NOTHING HERE REFUSES THEM: this page and the kernel do not hold them back. Do not run them by hand.';
+  for (const p of protocols) {
+    const unused = p.seeds.train.filter((s) => !p.seeds.spent.includes(s));
+    const closed = unused.filter(refused);
+    const open = unused.filter((s) => !refused(s));
+    if (closed.length) note += ' The ' + closed.length + ' training seeds of protocol ' + p.id + ' ' + seedSpan(closed) + ' are refused until the training grant of that protocol is committed.';
+    if (open.length) note += ' The ' + open.length + ' training seeds of protocol ' + p.id + ' ' + seedSpan(open) + ' are reserved for its runner, and NOTHING HERE REFUSES THEM. Do not run them by hand.';
   }
-  if (known && known.digest) {
-    return { frozen: true, text: 'does NOT match this build\'s copy of ' + known.id + '; the run was made under a different protocol text', digest: declared };
-  }
-  return { frozen: true, text: 'declared by the manifest; this build has no protocol file to check it against', digest: declared };
+  return note;
 }
 
 const EMPTY_INPUT_DIGEST = digestOf(emptyInputs());
@@ -223,7 +280,10 @@ export function createSession() {
     edited: false, // parameters changed away from the preset
 
     get ready() { return !!this.sim; },
-    get law() { return this.sim ? this.sim.law : null; },
+    /** The law of the run, as Law v2 (see shapeOf). */
+    get law() { return this.sim ? shapeOf(this.sim.law) : null; },
+    /** True when the law advances by a step size dt, false when it counts whole ticks. */
+    get stepped() { const law = this.law; return !!law && law.time.kind === 'dt'; },
     get head() { return this.sim ? this.sim.tick : 0; },
     get horizon() { return this.sim ? this.sim.manifest.maxTicks : 0; },
     get atHorizon() { return !!this.sim && this.sim.tick >= this.sim.manifest.maxTicks; },
@@ -527,6 +587,21 @@ export function createSession() {
     },
 
     /**
+     * The step-size check of the model as declared, over its whole horizon, with every input recorded so far:
+     * the same run at dt, dt/2 and dt/4. The manifest goes through makeManifest and is validated again by the
+     * check itself, so this is no way round a refusal. -> {ok, value: the result of stepCheck} or {ok:false, code, message}
+     */
+    stepCheck() {
+      const exp = this.exportRun();
+      if (!exp.ok) return exp;
+      return attempt(() => {
+        const inputs = inputsOf(exp.value.inputs);
+        const manifest = makeManifest(partialOf(this.sim.manifest), inputs);
+        return stepCheck({ manifest, inputs });
+      });
+    },
+
+    /**
      * Exact rerun: run the exported manifest and inputs again from nothing and compare the five digests.
      * -> {ok, rows:[{artifact, expected, actual, same}], code?, message?}
      */
@@ -558,8 +633,8 @@ export function runPair(left, right) {
     if (!left || !right) throw new Error('choose a run for each side');
     const a = runManifest(clone(left.manifest), inputsOf(left.inputs));
     const b = runManifest(clone(right.manifest), inputsOf(right.inputs));
-    const lawA = LAWS.find((l) => l.id === a.manifest.lawId);
-    const lawB = LAWS.find((l) => l.id === b.manifest.lawId);
+    const lawA = lawFor(a.manifest.lawId, a.manifest.lawVersion);
+    const lawB = lawFor(b.manifest.lawId, b.manifest.lawVersion);
     const values = (law, run) => list(run.trace).map((rec) => {
       const got = attempt(() => Array.from(law.siteValues(law.parseState(rec.state))));
       return got.ok ? got.value : null;
@@ -572,30 +647,6 @@ export function runPair(left, right) {
       ticks: Math.max(list(a.trace).length, list(b.trace).length) - 1,
     };
   });
-}
-
-/** Plain words for a state, used as the text alternative of every picture of it. */
-export function describeState(law, values, tick) {
-  if (!law || !values) return 'No state to show.';
-  const head = 'Tick ' + tick + '. ';
-  if (law.stateKind === 'bits7') {
-    const on = [];
-    for (let i = 0; i < values.length; i++) if (values[i]) on.push(i + 1);
-    return head + (on.length ? 'Sites on: ' + on.join(', ') + '.' : 'No site is on.');
-  }
-  const parts = values.map((v, i) => 'site ' + (i + 1) + ' ' + formatNumber(v, 3));
-  return head + (law.stateKind === 'phase7' ? 'Phase in radians: ' : 'Value: ') + parts.join(', ') + '.';
-}
-
-/** Fixed decimals with a real minus sign and an explicit plus, so sign never rests on colour. */
-export function formatNumber(v, digits) {
-  if (v === null || v === undefined) return 'none';
-  if (typeof v !== 'number') return String(v);
-  if (!Number.isFinite(v)) return String(v);
-  const d = digits === undefined ? 3 : digits;
-  const text = Math.abs(v).toFixed(d);
-  if (Number(text) === 0) return text;
-  return (v < 0 ? '\u2212' : '+') + text;
 }
 
 /** Short text for any descriptor value. */

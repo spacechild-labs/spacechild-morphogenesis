@@ -2,8 +2,9 @@
 // startStudio(root) is the only entry. Nothing here runs at import time.
 
 import { el, button, isTyping, now } from './dom.js';
-import { createSession, listPresets, listComparisons, describeState, formatNumber, attempt } from './session.js';
-import { createViewport, legendFor } from './viewport.js';
+import { createSession, listPresets, listComparisons, describeState, attempt } from './session.js';
+import { createViewport } from './viewport.js';
+import { plateGlyph, legendFor } from '../observe/glyphs.js';
 import { createTraces } from './traces.js';
 import { createExperimentPanel, createInputPanel, createReadingPanel, createEvidencePanel, createClaimsPanel, createExportPanel } from './panels.js';
 import { createComparator } from './comparator.js';
@@ -215,25 +216,16 @@ export function startStudio(root) {
     return !!law && Array.isArray(law.inputKinds) && law.inputKinds.some((k) => k.kind === 'fold');
   }
 
-  /** Short notes per line, computed for display from the site values (and the winding descriptor when reported). */
+  /**
+   * Short notes per line, computed for display from the site values (and a descriptor of the record when the
+   * glyph reads one). What a note says belongs to the glyph of the law, not to this file.
+   */
   function lineNotes(triples, values, rec) {
     const law = session.law;
     if (!law || !values) return null;
-    return triples.map((edge, k) => {
-      if (law.stateKind === 'bits7') {
-        let on = 0;
-        for (const site of edge) if (values[site - 1]) on++;
-        return on + ' of 3 on';
-      }
-      if (law.stateKind === 'real7') {
-        let p = 1;
-        for (const site of edge) p *= values[site - 1];
-        return 'product ' + formatNumber(p, 2);
-      }
-      const w = rec && rec.descriptors ? rec.descriptors['windingL' + k] : undefined;
-      if (w === undefined) return '';
-      return w === null ? 'winding not valid' : 'winding ' + formatNumber(w, 0);
-    });
+    const plate = plateGlyph(law).plate;
+    const descriptors = rec && rec.descriptors ? rec.descriptors : null;
+    return triples.map((edge, k) => plate.lineNote(values, edge, k, descriptors));
   }
 
   /** Move the cursor and say where it is now. Every way of looking back or forward goes through here. */
@@ -311,7 +303,7 @@ export function startStudio(root) {
     if (app.selection.line !== null && app.selection.line >= topo.triples.length) app.selection = { line: null, target: null, site: null };
 
     viewport.render({
-      stateKind: law ? law.stateKind : 'none',
+      glyph: plateGlyph(law).id,
       triples: topo.triples, pairs: topo.pairs,
       values, previous: tick > 0 ? session.valuesAt(tick - 1) : null,
       tick, head, horizon: session.horizon,
@@ -366,10 +358,10 @@ export function startStudio(root) {
     scrub.setAttribute('aria-valuetext', 'tick ' + tick + ' of ' + head);
     drawMarks(recs);
 
-    const lg = legendFor(law ? law.stateKind : 'none');
-    if (legend.getAttribute('data-kind') !== (law ? law.stateKind : 'none')) {
-      legend.setAttribute('data-kind', law ? law.stateKind : 'none');
-      legend.replaceChildren(...lg.map((t) => el('li', { text: t })),
+    const legendKind = plateGlyph(law).id;
+    if (legend.getAttribute('data-kind') !== legendKind) {
+      legend.setAttribute('data-kind', legendKind);
+      legend.replaceChildren(...legendFor(law).map((t) => el('li', { text: t })),
         el('li', { text: 'Line notes under each line name are computed here from the site values for display. They are not part of the versioned feature file, except a winding value, which is.' }),
         el('li', { text: 'Squares and a triangle mark what an operation read and wrote. That is the annotation layer: it is known only because the input was recorded, never read off the state.' }));
     }
@@ -450,8 +442,9 @@ export function startStudio(root) {
   }
 
   // ---------------------------------------------------------------- actions
-  function setSpeedFor(law) {
-    app.speed = law && law.stateKind === 'bits7' ? 1 : 100;
+  // A law that counts whole ticks is watched one tick at a time; a law with a step size needs many steps to show anything.
+  function setSpeedFor() {
+    app.speed = session.stepped ? 100 : 1;
     speedSelect.value = String(app.speed);
   }
 
@@ -461,7 +454,7 @@ export function startStudio(root) {
     const ok = session.load(preset);
     if (ok) {
       app.selection = { line: null, target: null, site: null };
-      setSpeedFor(session.law);
+      setSpeedFor();
     }
     report();
     refresh();
@@ -472,7 +465,7 @@ export function startStudio(root) {
     const ok = session.loadText(text);
     if (ok) {
       app.selection = { line: null, target: null, site: null };
-      setSpeedFor(session.law);
+      setSpeedFor();
     }
     report();
     refresh();
@@ -519,12 +512,7 @@ export function startStudio(root) {
     const rec = session.advance([event]);
     if (!rec) { report(); refresh(); return false; }
     const after = session.valuesAt(session.head);
-    let what = '';
-    if (session.law.stateKind === 'bits7' && before && after) {
-      const changed = [];
-      for (let i = 0; i < 7; i++) if (before[i] !== after[i]) changed.push('site ' + (i + 1) + ' is now ' + (after[i] ? 'on' : 'off'));
-      what = changed.length ? changed.join(', ') + '.' : 'The state did not change.';
-    }
+    const what = before && after ? plateGlyph(session.law).plate.change(before, after) : '';
     notify((session.note ? session.note + ' ' : '') + 'Input applied; now at tick ' + session.head + '. ' + what, '');
     refresh();
     return true;
@@ -628,7 +616,7 @@ export function startStudio(root) {
   app.comparisons = listComparisons();
   if (app.presets.length) {
     session.load(app.presets[0]);
-    setSpeedFor(session.law);
+    setSpeedFor();
   }
   if (session.error) report();
   else if (!app.presets.length) notify('The kernel has registered no runs yet, so the plate is empty. The page itself is working.', 'problem');

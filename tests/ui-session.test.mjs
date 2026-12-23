@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 
 import {
   createSession, listPresets, listComparisons, runPair, partialOf, protocolStatus,
-  describeState, formatNumber, formatValue, attempt, DERIVATION_WORDS,
+  describeState, formatNumber, formatValue, attempt, DERIVATION_WORDS, reservedSeedNote, reservedSeedNoteOf,
 } from '../src/ui/session.js';
 import { reduceSeries } from '../src/ui/traces.js';
 
@@ -205,4 +205,21 @@ test('ui: a trace keeps "not valid" apart from a number', () => {
   assert.equal(reduceSeries([], 'm', 3).any, false);
   const bools = reduceSeries([{ tick: 0, descriptors: { m: true } }, { tick: 1, descriptors: { m: false } }], 'm', 10);
   assert.deepEqual(bools.cols.map((c) => c.last), [1, 0]);
+});
+
+test('ui: the seed note says "refused" only for seeds the kernel refuses', () => {
+  // E1 and E2: the kernel refuses both lists (no grant in this checkout). The words are the ones the page always showed.
+  for (const lawId of ['scm.e1.dissipative', 'scm.e2.phase']) {
+    assert.equal(reservedSeedNote(lawId), ' The 20 held-out seeds of the protocols (bb000001 to bb000014) are refused: they are reserved.'
+      + ' The 20 training seeds of protocol e1-e2-v0.2 (a2000001 to a2000014) are refused until the training grant of that protocol is committed.');
+  }
+  assert.equal(reservedSeedNote('scm.e0.fano-fold'), '');
+  assert.equal(reservedSeedNote('no.such.law'), '');
+  // A protocol the kernel does not know (made up here; no seed is run): its reserved seeds are NOT refused by
+  // any door of the kernel, and the note must not say they are.
+  const toy = { id: 'toy-v0.1', seeds: { train: ['cd000001', 'cd000002'], heldOut: ['ce000001'], control: [], spent: ['cd000002'] } };
+  const note = reservedSeedNoteOf([toy], 'scm.toy.counter');
+  assert.ok(!/are refused/.test(note), note);
+  assert.ok(note.includes('The 1 held-out seeds of the protocols (ce000001 to ce000001) are reserved, and NOTHING HERE REFUSES THEM'));
+  assert.ok(note.includes('The 1 training seeds of protocol toy-v0.1 (cd000001 to cd000001) are reserved for its runner, and NOTHING HERE REFUSES THEM'));
 });

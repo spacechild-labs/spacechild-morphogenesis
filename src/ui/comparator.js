@@ -4,7 +4,8 @@
 
 import { el, button } from './dom.js';
 import { createViewport } from './viewport.js';
-import { runPair, describeState, formatNumber, formatValue } from './session.js';
+import { runPair, describeState, formatValue } from './session.js';
+import { plateGlyph } from '../observe/glyphs.js';
 
 function digestShort(d) {
   return el('code', { class: 'digest', text: String(d || 'none') });
@@ -97,7 +98,7 @@ export function createComparator(app) {
     const t = Math.min(tick, values.length - 1);
     const topo = app.topoOf(run.manifest);
     return {
-      stateKind: law.stateKind,
+      glyph: plateGlyph(law).id,
       triples: topo.triples, pairs: topo.pairs,
       values: values[t] || null, previous: t > 0 ? values[t - 1] : null,
       tick: t, head: values.length - 1, horizon: Math.max(1, r.ticks),
@@ -141,6 +142,9 @@ export function createComparator(app) {
       verdict.append(el('p', { class: 'problem', text: 'These two runs cannot be compared site by site: ' + (c.reason || 'their kinds of state differ') + '. They are shown side by side only.' }));
       return;
     }
+    // how a difference at one site is written out is the glyph's answer (nothing for a site that is only on or off)
+    const diffOf = plateGlyph(r.lawA).plate.diff;
+    const amountNote = (d) => { const amount = diffOf(d); return amount === null ? '' : ' (' + amount + ')'; };
     const first = c.firstDivergenceTick;
     const diverges = first !== null && first !== undefined;
     const parts = [
@@ -149,7 +153,7 @@ export function createComparator(app) {
         el('dt', { text: 'Final states equal' }), el('dd', { text: c.finalEqual ? 'yes' : 'no' }),
         el('dt', { text: 'Distance at this tick' }), el('dd', { text: per ? formatValue(per.distance) : 'not compared at this tick' }),
         el('dt', { text: 'Sites that differ at this tick' }), el('dd', { text: per && Array.isArray(per.siteDiff)
-          ? (per.siteDiff.map((d, i) => (d ? (i + 1) + (r.lawA.stateKind === 'bits7' ? '' : ' (' + formatNumber(d, 3) + ')') : null)).filter(Boolean).join(', ') || 'none')
+          ? (per.siteDiff.map((d, i) => (d ? (i + 1) + amountNote(d) : null)).filter(Boolean).join(', ') || 'none')
           : 'not compared' }),
         el('dt', { text: 'Same observed symbol stream' }), el('dd', { text: c.sameEvents ? 'yes' : 'no' + eventDifference(c.firstEventDifference) })),
       diverges ? button('Go to the first difference', () => { scrub.value = String(first); draw(); }) : null,

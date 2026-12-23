@@ -17,7 +17,7 @@ What it is not: an animation that is called meaning. E0 is designed calibration.
 
 The PRD recommends a Rust reference core. This slice is plain HTML, ES modules and CSS because the owner asked for it to be built in the Space Child builder, where the app runs as one file inside a sandboxed frame with no build step, no network and no WebAssembly toolchain. The kernel modules use no browser or node feature, so the same files run in the studio, in the command-line tool and in the tests.
 
-A Rust core as the PRD describes is a later step. It becomes worth doing when (a) the contracts here have survived an independent review, (b) a second language is wanted as one more independent implementation, and (c) larger substrates need the speed. The fixture files in `experiments/fixtures/` and the digests are language-neutral on purpose: a Rust kernel passes or fails against the same files.
+A Rust core as the PRD describes was a later step when this was written (its exact part now exists under `crates/`; see `crates/README.md`). It becomes worth doing when (a) the contracts here have survived an independent review, (b) a second language is wanted as one more independent implementation, and (c) larger substrates need the speed. The fixture files in `experiments/fixtures/` and the digests are language-neutral on purpose: a Rust kernel passes or fails against the same files.
 
 Two limits of the JavaScript kernel are stated, not hidden. Float results are promised identical only where the law uses exact operations and `src/detmath.js`; E2 therefore uses a fixed polynomial sine and declares it. And the "independent oracle" for E0 is independent in language and authorship of code, but both sides were written from the same specification text, so an error in the specification itself would pass.
 
@@ -30,26 +30,50 @@ src/kernel/contracts.js          schema ids, bounds, error codes, symbol names
 src/kernel/digest.js             canonical JSON and own SHA-256
 src/kernel/topology.js           the seven lines, validator, pairwise and shuffled controls, statistics
 src/kernel/e0/                   fold, 21 operations, 168 relabelings, E0 as a law, self-check
-src/kernel/laws/                 RK4, E1, E2, convergence check
-src/kernel/manifest.js, run.js, compare.js, registry.js    validate, run, replay, verify, compare; the allowlist of laws
-src/observe/                     versioned features, SVG witness
+src/kernel/laws/                 RK4, E1, E2, convergence check, the pinned protocol data
+src/kernel/manifest.js, run.js, compare.js, registry.js    validate, run, replay, verify, compare; the first list of laws
+src/kernel/lawkit/               Law v2: shape.js (the one reader of state kinds), catalog.js, params.js, stepcheck.js
+src/kernel/protocols/            the protocol registry, plans as data, the release grant list (empty)
+src/kernel/experiment.js         the Experiment interface and its one runner
+src/kernel/runbundle.js          the one run-folder shape (CLI and studio export)
+src/kernel/presets.js, codes.js  every preset and comparison; error codes and schema ids added after the first slice
+src/observe/                     versioned features, glyph registry, SVG witness
 src/ui/, src/main.js, index.html, styles/    the studio
-tools/oracle/                    Python oracle (standard library only)
+tools/oracle/                    Python: the E0 oracle, the E0 oracle on the control topologies and their census,
+                                 the second implementation of E1 and E2, and the agreement check (standard library only)
 tools/sweep/                     the round-one sweep runner and report generator (round one is a dry run)
 spec/                            JSON schemas
 experiments/fixtures|manifests|protocols|reports
-scripts/scm.mjs, bundle.mjs, serve.mjs       CLI; one-file bundle to dist/index.html; local server
+scripts/scm.mjs, scripts/commands/           CLI: a dispatcher and one file per command
+scripts/bundle.mjs, serve.mjs                one-file bundle to dist/index.html; local server
+tests/golden/                    digests of every checked-in manifest's run and of every frozen file
+crates/                          a Rust core, exact part (its own README; built by a separate job)
 ```
+
+## The wall, and the interface built around it
+
+Protocol `e1-e2-v0.2` is frozen, and its rule P-e pins 22 kernel files by digest: every round-two data line records them. Those files, the protocol texts, the round-one tools, reports, fixtures and manifests keep their bytes until round two is closed ("the wall"; the list is in `docs/CONTRACTS.md`, section 12.1, and `tests/frozen-wall.test.mjs` enforces it).
+
+So the second structure of the code was built around the old one, not through it:
+
+- **One reader of state kinds.** `lawkit/shape.js` wraps each law of the first slice into one shape (time, state, glyph, layout, ports, symbols, controls) without editing it. Every other file asks the wrapped law. The studio, the witness and the comparator hold no list of state kinds, so a new kind of state is one entry and one glyph.
+- **One protocol list.** `protocols/index.js` names every protocol with its standing (`calibration`, `dry-run`, `pre-registered`), its seed lists and its plan. It describes; the refusal of reserved seeds stays in the pinned file and is tested against the list.
+- **One experiment runner.** `experiment.js` owns the split, the grant, the check of every unit before the first runs, and the data lines.
+- **One run-folder shape, one preset list, one command per file.**
+- **Tests that hold the line:** golden digests of every checked-in manifest's run, digests of every wall file, no comparison of a state kind outside `shape.js`, no call of a law's `prepare` outside a written list, no home path or address in a tracked file.
+
+What this costs, for now: some code exists twice (the wall's copy and the kit's copy of the parameter reader, the two step-size checks, the two law lists), and `validateManifest` still reads the first law list, so a law added to the catalog cannot run through it yet (`docs/CONTRACTS.md`, 12.2 and 12.9). The duplicates are removed in one stage after round two is closed, and not before.
 
 ## Decisions that shape the code
 
-- **A law is data plus pure functions.** `step` returns a new state. A manifest names a law from a fixed list (`registry.js`) and never carries code.
+- **A law is data plus pure functions.** `step` returns a new state. A manifest names a law from a fixed list (`registry.js`, wrapped by `lawkit/catalog.js`) and never carries code.
 - **Time is whole ticks.** No wall-clock value enters a record or a digest. Interactive use is the same path as replay: a click becomes a typed input event, and the exported manifest and inputs replay to the same digests.
 - **Triples are first-class.** The pairwise graph of the seven lines is the complete graph on seven points, so a pairwise model cannot show anything specific to the lines. E1 and E2 take the pair part and the triple part as separate choices; the shuffled control keeps the pair part and the degrees and changes only which triples exist.
 - **Labels never touch the observed stream.** `events.jsonl` is derived from state only. Operation labels are in `annotations.jsonl`. Run boundaries are explicit symbols.
 - **Rejected before run.** Bounds from the PRD (256 points, 1,024 edges, 10,000 ticks, 32 MiB export) are checked on the definition, with stable error codes.
 - **Bad numbers are events.** Overflow and non-finite values stop the run and mark it invalid. Nothing is clipped quietly.
-- **Two renderers, one layout.** The SVG witness and the studio viewport both read `src/projection.js` and the same state, so the renderer can be swapped without touching the computation.
+- **Two renderers, one layout, one glyph list.** The SVG witness and the studio viewport both read `src/projection.js`, the same state and the glyph of the law (`src/observe/glyphs.js`), so the renderer can be swapped without touching the computation.
+- **A second implementation is written from text.** `docs/LAWS.md` specifies E1, E2, the generator and the sine; `tools/oracle/laws_ref.py` is written from it without the kernel's code, and `tools/oracle/laws_agree.mjs` compares the two on development seeds. Agreement shows the kernel does what the text says, not that the text is right. The text was written by reading the kernel and follows its order of operations, so agreement to the last bit is expected; the use of the check is to catch a later drift. The oracle for the control topologies (`tools/oracle/controls_ref.py`) is a second implementation by a writer who had read the kernel, not a blind one.
 
 ## Identity rule
 

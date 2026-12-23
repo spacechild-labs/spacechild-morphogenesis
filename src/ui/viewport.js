@@ -4,8 +4,11 @@
 //
 // Nothing is told by colour alone. A site that is on is a filled disc with the digit 1; off is an open ring
 // with 0. A real value has a size, a plus or minus mark and its number. A phase has a needle and its number.
+// Which of these a site gets is not decided here: the frame names a glyph, and the glyph (src/observe/glyphs.js)
+// says what one site looks like. This file only puts that on the page.
 
 import { PROJECTION, pointXY } from '../projection.js';
+import { plateGlyphById } from '../observe/glyphs.js';
 import { formatNumber } from './session.js';
 
 const SVGNS = 'http://www.w3.org/2000/svg';
@@ -147,7 +150,7 @@ function lineShapes(triples) {
  * @returns {{node: SVGElement, render: (frame: object) => void}}
  *
  * frame = {
- *   stateKind, triples: number[][], pairs: number[][], values: number[7]|null, previous: number[7]|null,
+ *   glyph (the id of the law's glyph), triples: number[][], pairs: number[][], values: number[7]|null, previous: number[7]|null,
  *   tick, head, horizon, description,
  *   layers: {raw, derived, labels},
  *   selection: {line: number|null, target: number|null, site: number|null},
@@ -293,7 +296,8 @@ export function createViewport(opts) {
       title.textContent = text;
       root.setAttribute('aria-label', text);
     }
-    root.setAttribute('data-kind', fr.stateKind || 'none');
+    const glyph = plateGlyphById(fr.glyph);
+    root.setAttribute('data-kind', glyph.id);
 
     // bezel
     const horizon = Math.max(1, fr.horizon || 1);
@@ -313,11 +317,8 @@ export function createViewport(opts) {
     lineParts.forEach((part, k) => {
       let cls = 'line line-' + part.kind;
       if (sel.line === k) cls += ' is-selected';
-      if (values && fr.stateKind === 'bits7') {
-        let on = 0;
-        for (const site of part.edge) if (values[site - 1]) on++;
-        cls += ' has-' + on;
-      }
+      const lineMark = values ? glyph.plate.line(values, part.edge) : '';
+      if (lineMark) cls += ' ' + lineMark;
       part.g.setAttribute('class', cls);
       const note = layers.derived && fr.lineNotes && fr.lineNotes[k] ? fr.lineNotes[k] : '';
       if (part.note.textContent !== note) part.note.textContent = note;
@@ -339,40 +340,26 @@ export function createViewport(opts) {
         cls += ' is-unknown';
         site.ring.setAttribute('r', SITE_R);
         site.mark.textContent = '?';
-      } else if (fr.stateKind === 'bits7') {
-        site.ring.setAttribute('r', SITE_R);
-        if (v) {
-          cls += ' is-on';
-          site.body.setAttribute('r', SITE_R - 7);
-          vis(site.body, true);
-          site.mark.textContent = '1';
-        } else {
-          cls += ' is-off';
-          site.mark.textContent = '0';
-        }
-        valueText = v ? 'on' : 'off';
-      } else if (fr.stateKind === 'real7') {
-        const r = 12 + 38 * Math.min(1, Math.abs(v) / 1.5);
-        site.ring.setAttribute('r', SITE_R + 8);
-        site.body.setAttribute('r', f1(r));
-        vis(site.body, true);
-        cls += v > 0 ? ' is-plus' : v < 0 ? ' is-minus' : ' is-zero';
-        site.mark.textContent = v > 0 ? '+' : v < 0 ? '\u2212' : '0';
-        valueText = formatNumber(v, 3);
       } else {
-        // phase: zero points right, a positive phase turns counter-clockwise
-        site.ring.setAttribute('r', SITE_R);
-        vis(site.zero, true);
-        vis(site.needle, true);
-        const nx = site.x + (SITE_R - 4) * Math.cos(v);
-        const ny = site.y - (SITE_R - 4) * Math.sin(v);
-        site.needle.setAttribute('d', 'M' + site.x + ' ' + site.y + 'L' + f1(nx) + ' ' + f1(ny));
-        site.body.setAttribute('r', 6);
-        vis(site.body, true);
-        cls += ' is-phase';
-        valueText = formatNumber(v, 3);
+        // what one site looks like is the glyph's answer; a needle points right at zero and turns counter-clockwise
+        const look = glyph.plate.site(v, SITE_R);
+        site.ring.setAttribute('r', f1(look.ring));
+        if (look.body !== null && look.body !== undefined) {
+          site.body.setAttribute('r', f1(look.body));
+          vis(site.body, true);
+        }
+        if (look.zero) vis(site.zero, true);
+        if (typeof look.needle === 'number') {
+          const nx = site.x + (SITE_R - 4) * Math.cos(look.needle);
+          const ny = site.y - (SITE_R - 4) * Math.sin(look.needle);
+          site.needle.setAttribute('d', 'M' + site.x + ' ' + site.y + 'L' + f1(nx) + ' ' + f1(ny));
+          vis(site.needle, true);
+        }
+        if (look.cls) cls += ' ' + look.cls;
+        site.mark.textContent = look.mark || '';
+        valueText = look.text || '';
       }
-      const didChange = known && prev !== null && prev !== undefined && prev !== v && fr.stateKind === 'bits7';
+      const didChange = known && prev !== null && prev !== undefined && prev !== v && glyph.plate.marksChange;
       vis(site.changed, didChange && layers.derived);
       const isTarget = sel.target === i + 1;
       const isSite = sel.site === i + 1;
@@ -383,7 +370,8 @@ export function createViewport(opts) {
       const d = fr.diff ? fr.diff[i] : null;
       const differs = typeof d === 'number' && d !== 0;
       vis(site.diamond, differs);
-      site.diffText.textContent = differs ? '\u0394 ' + (fr.stateKind === 'bits7' ? 'differs' : formatNumber(d, 3)) : '';
+      const amount = differs ? glyph.plate.diff(d) : null;
+      site.diffText.textContent = differs ? '\u0394 ' + (amount === null ? 'differs' : amount) : '';
       site.g.setAttribute('class', cls);
       const shown = layers.raw ? valueText : '';
       if (site.value.textContent !== shown) site.value.textContent = shown;
@@ -417,28 +405,4 @@ export function createViewport(opts) {
   }
 
   return { node: root, render };
-}
-
-/** The legend that goes with a state kind: how to read the marks without colour. */
-export function legendFor(stateKind) {
-  if (stateKind === 'bits7') {
-    return [
-      'Filled disc with 1: the site is on. Open ring with 0: off.',
-      'A line is drawn heavier the more of its three sites are on.',
-      'Dashed outer ring: this site changed in the last step.',
-    ];
-  }
-  if (stateKind === 'real7') {
-    return [
-      'Disc size is the size of the value. The mark inside is its sign; the number is beside the site.',
-      'Solid disc: plus. Outlined disc: minus.',
-    ];
-  }
-  if (stateKind === 'phase7') {
-    return [
-      'The needle is the phase, and the number beside the site is the phase in radians. Zero points right; a positive phase turns counter-clockwise.',
-      'Only differences between needles are physical in this law; a common turn of all seven changes nothing.',
-    ];
-  }
-  return [];
 }

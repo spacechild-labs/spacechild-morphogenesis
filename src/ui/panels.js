@@ -4,14 +4,15 @@
 // simulator state: they call app.actions, which turn into typed input events or a new validated manifest.
 
 import { el, button, copyText } from './dom.js';
-import { attempt, protocolStatus, DERIVATION_WORDS, formatNumber, formatValue, listLaws } from './session.js';
-import { toJsonl, canonicalJson } from '../kernel/digest.js';
+import { attempt, protocolStatus, reservedSeedNote, DERIVATION_WORDS, formatValue, listLaws } from './session.js';
+import { canonicalJson } from '../kernel/digest.js';
+import { toRunBundle } from '../kernel/runbundle.js';
 import { topologyStats, validateFano } from '../kernel/topology.js';
 import { LIMITS, KERNEL_REVISION, RENDERER_REVISION } from '../kernel/contracts.js';
 import { OPS, applyOp } from '../kernel/e0/ops.js';
 import { selfCheckE0 } from '../kernel/e0/selfcheck.js';
-import { convergenceCheck } from '../kernel/laws/convergence.js';
 import { witnessSvg } from '../observe/witness.js';
+import { plateGlyph } from '../observe/glyphs.js';
 
 let uid = 0;
 function nextId(prefix) {
@@ -71,6 +72,13 @@ function digestNode(d) {
 
 function passWord(pass) {
   return el('span', { class: pass ? 'mark-pass' : 'mark-fail', text: pass ? 'pass' : 'FAIL' });
+}
+
+/** How a law counts time, in words. Read from the law's declared time base, never from the name of a numeric mode. */
+function timeWords(law) {
+  const time = law.time || {};
+  if (time.kind === 'dt') return 'fixed step size dt, from ' + time.min + ' to ' + time.max;
+  return 'whole ticks, no step size';
 }
 
 function errorLine(res) {
@@ -188,7 +196,7 @@ export function createExperimentPanel(app) {
     const m = session.sim.manifest;
     lawBox.append(
       el('h3', { text: law.title || law.id }),
-      el('p', { class: 'law-id' }, el('code', { text: law.id + ' ' + law.version }), ' ', el('span', { class: 'quiet', text: law.numericMode })),
+      el('p', { class: 'law-id' }, el('code', { text: law.id + ' ' + law.version }), ' ', el('span', { class: 'quiet', text: timeWords(law) })),
       law.summary ? el('p', { text: law.summary }) : null,
     );
     if (Array.isArray(law.designed) && law.designed.length) {
@@ -199,9 +207,9 @@ export function createExperimentPanel(app) {
 
     const seed = el('input', { type: 'text', value: m.seed, maxlength: 8, pattern: '[0-9a-f]{8}', spellcheck: 'false', autocomplete: 'off', class: 'mono', 'data-key': 'field:seed' });
     seed.addEventListener('change', () => edit(seed, () => app.actions.setField('seed', seed.value.trim()), show(m.seed), () => { seed.value = m.seed; }));
-    form.append(field('Seed', seed, 'Eight lower-case hex digits. All randomness comes from it.' + (law.numericMode !== 'bit-exact' ? ' The twenty held-out seeds of the protocols (bb000001 to bb000014) are refused: they are reserved. The twenty round-two training seeds (a2000001 to a2000014) are refused until the training grant of protocol 0.2 is committed.' : '')));
-    if (law.numericMode !== 'bit-exact') {
-      const dt = el('input', { type: 'number', value: String(m.dt), min: 0.0001, max: 0.1, step: 'any', inputmode: 'decimal', 'data-key': 'field:dt' });
+    form.append(field('Seed', seed, 'Eight lower-case hex digits. All randomness comes from it.' + reservedSeedNote(law.id)));
+    if (session.stepped) {
+      const dt = el('input', { type: 'number', value: String(m.dt), min: law.time.min, max: law.time.max, step: 'any', inputmode: 'decimal', 'data-key': 'field:dt' });
       dt.addEventListener('change', () => {
         const back = () => { dt.value = String(m.dt); };
         const n = Number(dt.value);
@@ -460,6 +468,7 @@ export function createReadingPanel(app) {
     const rec = session.recordAt(tick);
     const key = (rec ? rec.stateDigest : 'x') + '|' + tick + '|' + (session.sim.manifest.modelId) + '|' + layers.raw + layers.derived + layers.witness + '|' + (rec && rec.symbols ? rec.symbols.length : 0);
     const law = session.law;
+    const glyph = plateGlyph(law);
     if (key !== lastKey) {
       lastKey = key;
       const values = session.valuesAt(tick);
@@ -470,14 +479,14 @@ export function createReadingPanel(app) {
           rawBox.append(el('table', { class: 'sites-table' },
             el('caption', { class: 'sr', text: 'Value of each site at tick ' + tick }),
             el('thead', null, el('tr', null, el('th', { scope: 'col', text: 'Site' }), values.map((v, i) => el('th', { scope: 'col', text: String(i + 1) })))),
-            el('tbody', null, el('tr', null, el('th', { scope: 'row', text: law.stateKind === 'phase7' ? 'Phase' : 'Value' }),
-              values.map((v) => el('td', { text: law.stateKind === 'bits7' ? String(v) : formatNumber(v, 2) }))))));
-          if (law.stateKind !== 'bits7') rawBox.append(el('p', { class: 'help', text: 'The table rounds to two decimals. The serialized state below is exact.' }));
+            el('tbody', null, el('tr', null, el('th', { scope: 'row', text: glyph.table.row }),
+              values.map((v) => el('td', { text: glyph.table.cell(v) }))))));
+          if (glyph.table.note) rawBox.append(el('p', { class: 'help', text: glyph.table.note }));
         }
         rawBox.append(
           el('p', { class: 'kv' }, el('span', { class: 'k', text: 'Serialized' }), el('code', { class: 'wrap', text: rec ? canonicalJson(rec.state) : 'not recorded' })),
           el('p', { class: 'kv' }, el('span', { class: 'k', text: 'State digest' }), digestNode(rec && rec.stateDigest)));
-        if (law.stateKind === 'phase7') rawBox.append(el('p', { class: 'help', text: 'The table shows the phase wrapped into one turn. The serialized state keeps it unwrapped.' }));
+        if (glyph.table.stateNote) rawBox.append(el('p', { class: 'help', text: glyph.table.stateNote }));
       }
       // ---- derived ----
       derivedBox.replaceChildren(el('h3', { text: 'Derived features' }));
@@ -492,8 +501,7 @@ export function createReadingPanel(app) {
             el('p', { class: 'kv' }, el('span', { class: 'k', text: 'Quality' }),
               el('span', { class: 'quality quality-' + rec.quality, text: rec.quality === 'valid' ? 'valid' : String(rec.quality).toUpperCase() }),
               rec.quality === 'ambiguous' ? el('span', { class: 'quiet', text: ' more than one explanation fits; none is chosen' }) : null,
-              rec.quality === 'invalid' && law.stateKind === 'bits7' ? el('span', { class: 'quiet', text: ' this describes the READING of this tick, not the run: more than one site changed in one tick, so no single fold explains the step and the observer names none. The run itself is still complete and exact.' }) : null,
-              rec.quality === 'invalid' && law.stateKind !== 'bits7' ? el('span', { class: 'quiet', text: ' the reading of this tick is not usable; see the numeric events below' }) : null,
+              rec.quality === 'invalid' ? el('span', { class: 'quiet', text: glyph.invalidReading }) : null,
               rec.quality === 'unstable' ? el('span', { class: 'quiet', text: ' a measure sits on a threshold edge here; it is not classed either way' }) : null),
             el('dl', { class: 'desc' }, keys.map((k) => [
               el('dt', { text: k }),
@@ -595,16 +603,13 @@ export function createEvidencePanel(app) {
     const session = app.session;
     convBox.replaceChildren(el('h3', { text: 'Step-size convergence' }));
     if (!session.sim) return;
-    if (session.law.numericMode === 'bit-exact') {
-      convBox.append(el('p', { class: 'quiet', text: 'Does not apply: this law is bit-exact and has no step size.' }));
+    if (!session.stepped) {
+      convBox.append(el('p', { class: 'quiet', text: 'Does not apply: this law counts whole ticks and has no step size.' }));
       return;
     }
     const run = button(conv ? 'Run the check again' : 'Run the check (dt, dt/2, dt/4)', () => {
-      const exp = session.exportRun();
-      if (!exp.ok) { conv = exp; } else {
-        // the check belongs to the model as declared, over its whole horizon
-        conv = attempt(() => convergenceCheck(session.sim.manifest, exp.value.inputs));
-      }
+      // the check belongs to the model as declared, over its whole horizon; it validates the manifest again itself
+      conv = session.stepCheck();
       convFor = session.sim;
       drawConvergence();
     });
@@ -618,14 +623,14 @@ export function createEvidencePanel(app) {
     }
     const c = conv.value;
     convBox.append(
-      el('p', null, passWord(!!c.pass), ' ', c.pass ? 'The run holds under dt/2 and dt/4 within the declared tolerance.' : 'The run does NOT hold under a smaller step. Nothing seen in it may be claimed.'),
+      el('p', null, passWord(!!c.passed), ' ', c.passed ? 'The run holds under dt/2 and dt/4 within the declared tolerance.' : 'The run does NOT hold under a smaller step. Nothing seen in it may be claimed.'),
       el('dl', { class: 'desc' },
         el('dt', { text: 'dt' }), el('dd', { text: formatValue(c.dt) }),
-        el('dt', { text: 'Final error against dt/2' }), el('dd', { text: formatValue(c.finalError && c.finalError.half) }),
-        el('dt', { text: 'Final error against dt/4' }), el('dd', { text: formatValue(c.finalError && c.finalError.quarter) }),
-        el('dt', { text: 'Largest error against dt/2' }), el('dd', { text: formatValue(c.maxError && c.maxError.half) }),
-        el('dt', { text: 'Largest error against dt/4' }), el('dd', { text: formatValue(c.maxError && c.maxError.quarter) }),
-        el('dt', { text: 'Observed order' }), el('dd', { text: formatValue(c.observedOrder) }),
+        el('dt', { text: 'Final error against dt/2' }), el('dd', { text: formatValue(c.finalDiff) }),
+        el('dt', { text: 'Final error, dt/2 against dt/4' }), el('dd', { text: formatValue(c.quarter && c.quarter.finalDiff) }),
+        el('dt', { text: 'Largest error against dt/2' }), el('dd', { text: formatValue(c.maxDiff) }),
+        el('dt', { text: 'Largest error, dt/2 against dt/4' }), el('dd', { text: formatValue(c.quarter && c.quarter.maxDiff) }),
+        el('dt', { text: 'Observed order' }), el('dd', { text: formatValue(c.order) }),
         el('dt', { text: 'Tolerance' }), el('dd', { text: formatValue(c.tolerance) })),
       c.detail ? el('p', { class: 'help', text: String(c.detail) }) : null,
       run);
@@ -647,7 +652,9 @@ export function createEvidencePanel(app) {
       el('p', { class: 'kv' }, el('span', { class: 'k', text: 'Derivation class' }),
         el('span', null, words ? 'Class ' + words.letter + ', ' + words.name.toLowerCase() : 'not declared')),
       el('p', { class: 'kv' }, el('span', { class: 'k', text: 'Protocol' }),
-        el('span', { class: proto.frozen ? '' : 'warn' }, proto.text), proto.digest ? digestNode(proto.digest) : null));
+        el('span', { class: proto.frozen ? '' : 'warn' }, proto.text), proto.digest ? digestNode(proto.digest) : null),
+      // the one short wording every surface shares (the command line prints the same sentence)
+      el('p', { class: 'kv' }, el('span', { class: 'k', text: 'Standing' }), el('span', { text: proto.sentence })));
     if (app.running) {
       runBox.append(el('p', { class: 'quiet', text: 'Running. Digests are computed when the run is paused.' }));
       return;
@@ -767,6 +774,13 @@ export function createClaimsPanel() {
 // Export and replay
 // ------------------------------------------------------------------------------------------------
 
+// The files of a run are the run bundle (src/kernel/runbundle.js): the same texts, byte for byte, that the
+// command-line tool writes into a run folder. The first entry and the witness are the studio's own.
+const RUN_FILES = Object.freeze({
+  manifest: 'manifest.json', inputs: 'inputs.json', trace: 'trace.jsonl', observations: 'observations.jsonl',
+  events: 'events.jsonl', annotations: 'annotations.jsonl', result: 'result.json',
+});
+
 const ARTIFACTS = [
   ['bundle', 'Manifest and inputs together (paste back to replay)'],
   ['manifest', 'manifest.json'],
@@ -775,6 +789,7 @@ const ARTIFACTS = [
   ['observations', 'observations.jsonl (derived features)'],
   ['events', 'events.jsonl (observed symbols; this is what goes to KUTE)'],
   ['annotations', 'annotations.jsonl (operation labels, kept apart)'],
+  ['result', 'result.json (status, digests, metrics, and the digest of each file above)'],
   ['witness', 'witness.svg of the tick under the cursor'],
   ['witness-meta', 'witness.svg.meta.json'],
 ];
@@ -800,14 +815,12 @@ export function createExportPanel(app) {
     const which = pick.value;
     const res = attempt(() => {
       if (which === 'bundle') return JSON.stringify({ manifest: v.manifest, inputs: v.inputs }, null, 2);
-      if (which === 'manifest') return JSON.stringify(v.manifest, null, 2);
-      if (which === 'inputs') return JSON.stringify(v.inputs, null, 2);
       if (which === 'witness' || which === 'witness-meta') {
         const tick = session.cursor;
         const w = witnessSvg({ law: session.law, state: session.stateAt(tick), tick, runId: r.runId, modelDigest: r.modelDigest });
         return which === 'witness' ? w.svg : JSON.stringify(w.meta, null, 2);
       }
-      return toJsonl(r[which] || []);
+      return toRunBundle(r).files[RUN_FILES[which]];
     });
     if (!res.ok) {
       area.value = '';
@@ -832,7 +845,7 @@ export function createExportPanel(app) {
     el('div', { class: 'export-grid' },
       el('div', null,
         el('h3', { text: 'Copy an artifact' }),
-        el('p', { class: 'help', text: 'The page cannot save files where it runs. The text is shown in full and can be copied. The manifest is shown indented; its digest is of the canonical form (sorted keys, no spaces).' }),
+        el('p', { class: 'help', text: 'The page cannot save files where it runs. The text is shown in full and can be copied. Every file is shown exactly as the command-line tool writes it into a run folder (canonical form: sorted keys, no spaces), so its digest can be checked; result.json lists those digests. Only the first entry, manifest and inputs together, is indented for reading.' }),
         field('Artifact', pick),
         el('div', { class: 'row' },
           button('Show', produce),

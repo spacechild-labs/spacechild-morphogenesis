@@ -893,6 +893,48 @@ __exports.DERIVATION = DERIVATION;
 __exports.INSTANCE = INSTANCE;
 };
 
+// ---- src/kernel/codes.js ----
+__defs["src/kernel/codes.js"] = function (__exports, __req) {
+// Error codes, schema ids and bounds added after the first slice, for code outside the wall.
+// src/kernel/contracts.js keeps its bytes while stored runs must replay and while round two is open
+// (protocol e1-e2-v0.2, P-e), so new names are written here and never there. Nothing in this file
+// enters a digest of an existing run: no value here is read by a law, the run loop or an observer.
+// Rule for the integrator: one line per name, added at the end of its list; a name is never
+// reused, renamed or given a second meaning. tests/lawkit-kit.test.mjs fails when a name here is
+// also a name in contracts.js.
+// Contract: docs/CONTRACTS.md, section 12.
+
+/** Error codes that contracts.js does not hold. Thrown as ScmError, like every other refusal. */
+const CODE = Object.freeze({
+  LAW_SHAPE: 'E_LAW_SHAPE',     // an object offered as a law does not have the Law v2 shape, or two laws share id and version
+  EXPERIMENT: 'E_EXPERIMENT',   // an object offered as an experiment, one of its units, or one of its lines, is malformed
+  PRESET: 'E_PRESET',           // two presets or two comparisons share an id, or a comparison names a preset that does not exist
+});
+
+/** Schema ids that contracts.js does not hold. */
+const SCHEMA_ID = Object.freeze({
+  LAW_V2: 'scm/law/0.2',                         // the shape normalizeLaw returns (lawkit/shape.js)
+  EXPERIMENT_LINE: 'scm/experiment-line/0.1',    // one data line written by runExperiment
+  EXPERIMENT_RESULT: 'scm/experiment-result/0.1', // what runExperiment returns
+  STEP_CHECK: 'scm/step-check/0.1',              // what stepCheck returns
+});
+
+/** Bounds of the new surfaces. A request outside them is refused before anything runs. */
+const BOUND = Object.freeze({
+  MAX_UNITS: 100000,        // units of one experiment pass
+  MAX_UNIT_ID: 256,         // characters of a unit id
+  MAX_LINE_BYTES: 4194304,  // canonical size of one data line (4 MiB)
+});
+
+/** The three splits an experiment can be asked for. */
+const SPLITS = Object.freeze(['dev', 'train', 'held-out']);
+
+__exports.CODE = CODE;
+__exports.SCHEMA_ID = SCHEMA_ID;
+__exports.BOUND = BOUND;
+__exports.SPLITS = SPLITS;
+};
+
 // ---- src/kernel/digest.js ----
 __defs["src/kernel/digest.js"] = function (__exports, __req) {
 // Canonical serialization and SHA-256, with no dependency. Runs in node and in the browser.
@@ -3821,6 +3863,405 @@ __exports.getLaw = getLaw;
 __exports.LAWS = LAWS;
 };
 
+// ---- src/projection.js ----
+__defs["src/projection.js"] = function (__exports, __req) {
+// The one authored picture layout of the seven points and seven lines.
+// It is a PROJECTION OF INCIDENCE: distances and the round line mean nothing.
+// Both renderers (the SVG witness and the studio viewport) read their geometry from here,
+// so they can be compared with each other. Nothing here reads or changes simulator state.
+// OWNED BY THE ARCHITECT.
+
+const PROJECTION = Object.freeze({
+  id: 'scm/projection/fano-triangle/0.1',
+  viewBox: Object.freeze([0, 0, 1000, 1000]),
+  /** POINT_XY[site] = [x, y]; index 0 is unused. Corners 1, 2, 4; side middles 3, 5, 6; centre 7. */
+  points: Object.freeze([
+    null,
+    Object.freeze([500, 120]), // 1 top corner
+    Object.freeze([110, 796]), // 2 bottom left corner
+    Object.freeze([305, 458]), // 3 middle of side 1-2
+    Object.freeze([890, 796]), // 4 bottom right corner
+    Object.freeze([695, 458]), // 5 middle of side 1-4
+    Object.freeze([500, 796]), // 6 middle of side 2-4
+    Object.freeze([500, 571]), // 7 centre
+  ]),
+  /**
+   * How each line is drawn, by line index (same order as FANO_LINES).
+   * kind 'segment': a straight stroke from `from` to `to`, passing through the third point.
+   * kind 'circle':  the round line through the three side middles.
+   */
+  lines: Object.freeze([
+    Object.freeze({ index: 0, points: Object.freeze([1, 2, 3]), kind: 'segment', from: 1, to: 2 }),
+    Object.freeze({ index: 1, points: Object.freeze([1, 4, 5]), kind: 'segment', from: 1, to: 4 }),
+    Object.freeze({ index: 2, points: Object.freeze([1, 6, 7]), kind: 'segment', from: 1, to: 6 }),
+    Object.freeze({ index: 3, points: Object.freeze([2, 4, 6]), kind: 'segment', from: 2, to: 4 }),
+    Object.freeze({ index: 4, points: Object.freeze([2, 5, 7]), kind: 'segment', from: 2, to: 5 }),
+    Object.freeze({ index: 5, points: Object.freeze([3, 4, 7]), kind: 'segment', from: 4, to: 3 }),
+    Object.freeze({ index: 6, points: Object.freeze([3, 5, 6]), kind: 'circle', cx: 500, cy: 571, r: 225 }),
+  ]),
+  /** What this picture cannot tell you. Copied into every witness's metadata. */
+  loss: Object.freeze([
+    'Positions are chosen by hand. Distance, angle and the round shape of line 6 carry no information.',
+    'The picture shows one tick. Order in time is not in a still frame.',
+    'Which operation produced a state is not shown: several operations can lead to the same picture.',
+  ]),
+});
+
+/** [x, y] of a site (1..7). */
+function pointXY(site) {
+  return PROJECTION.points[site];
+}
+
+__exports.pointXY = pointXY;
+__exports.PROJECTION = PROJECTION;
+};
+
+// ---- src/kernel/lawkit/shape.js ----
+__defs["src/kernel/lawkit/shape.js"] = function (__exports, __req) {
+// Law v2: one shape for every law, built AROUND the laws of the first slice.
+//
+// THIS IS THE ONLY FILE OUTSIDE THE WALL THAT READS A LAW'S stateKind OR numericMode
+// (tests/no-stray-switch.test.mjs). Everything else asks the normalized law: law.time.kind for the
+// kind of time, law.state for the state, law.glyph for the picture, sameStateKind for "can these two
+// be compared". A new kind of state is one entry in STATE_KINDS below (or a law that brings its own
+// v2 fields) and no change anywhere else.
+//
+// normalizeLaw wraps; it never edits. E0_LAW, E1_LAW and E2_LAW keep their bytes (protocol e1-e2-v0.2,
+// rule P-e) and are not frozen, changed or replaced by this file. Every field of the v1 law is carried
+// over as the same value (the same function, not a copy that calls it), so stepping a normalized law
+// is stepping the law: same bits, same digests. Runs in node and in a browser.
+// Contract: docs/CONTRACTS.md, sections 6.1 and 12.
+
+const { SCHEMA, NUMERIC, LAW, SYMBOL_RE } = __req("src/kernel/contracts.js");
+const { ScmError } = __req("src/kernel/errors.js");
+const { CODE } = __req("src/kernel/codes.js");
+const { PROJECTION } = __req("src/projection.js");
+
+/** The fields Law v2 adds to the Law of docs/CONTRACTS.md, section 6.1. */
+const LAW_V2_FIELDS = Object.freeze(['time', 'state', 'glyph', 'layout', 'ports', 'symbols', 'controls']);
+
+const V1_FUNCTIONS = Object.freeze(['prepare', 'validateInput', 'init', 'step', 'serializeState', 'parseState', 'stateDigest',
+  'siteValues', 'distance', 'siteDiff', 'labelInput', 'createObserver']);
+const V1_TEXTS = Object.freeze(['id', 'version', 'numericMode', 'stateKind', 'featureSchema', 'title']);
+const V1_LISTS = Object.freeze(['paramSpec', 'measures', 'inputKinds']);
+const STATE_FUNCTIONS = Object.freeze(['size', 'vector', 'serialize', 'parse', 'digest', 'siteValues', 'distance', 'siteDiff']);
+const SEVEN = 7;
+
+/**
+ * What each state kind of the first slice is. One entry per kind; nothing else in the code base decides by kind.
+ *   schema   the schema id of the serialized state (docs/CONTRACTS.md, section 2)
+ *   glyph    the id of its picture in src/observe/glyphs.js
+ *   unit     the unit of one site value: 'bit', '1' (a plain real number) or 'rad'
+ *   exact    true when two states are equal or not, with nothing in between (whole numbers)
+ *   wrapped  true when siteValues are angles wrapped into one turn while the state keeps them unwrapped
+ *   vector   the numbers a step integrates, or null when the state is not a list of real numbers
+ */
+const STATE_KINDS = Object.freeze({
+  bits7: Object.freeze({ schema: SCHEMA.STATE_E0, glyph: 'bits7', unit: 'bit', exact: true, wrapped: false, vector: () => null }),
+  real7: Object.freeze({ schema: SCHEMA.STATE_REAL, glyph: 'real7', unit: '1', exact: false, wrapped: false, vector: (state) => Array.from(state.x) }),
+  phase7: Object.freeze({ schema: SCHEMA.STATE_PHASE, glyph: 'phase7', unit: 'rad', exact: false, wrapped: true, vector: (state) => Array.from(state.theta) }),
+});
+
+/** What each numeric mode of the first slice says about time. dt bounds are the ones manifest.js enforces. */
+const TIME_OF_MODE = Object.freeze({
+  'bit-exact': Object.freeze({ kind: 'ticks' }),
+  'f64-reference': Object.freeze({ kind: 'dt', min: NUMERIC.DT_MIN, max: NUMERIC.DT_MAX }),
+});
+
+/**
+ * What cannot be read off a v1 law: the prefix of its observed symbols and its declared controls.
+ * A control is a named change of parameters that takes away or scrambles the structure under test; a
+ * protocol picks the seed of a shuffled control, so tripleSeed is not written here.
+ */
+const SHUFFLED = Object.freeze({ id: 'shuffled-triple', title: 'Shuffled triples: seven other triples with the same degrees', parameters: Object.freeze({ tripleTopology: 'shuffled-triple' }) });
+const V1_EXTRAS = Object.freeze({
+  [LAW.E0]: Object.freeze({
+    symbols: Object.freeze({ prefix: 'scm.fano.e0.' }),
+    controls: Object.freeze([SHUFFLED]),
+  }),
+  [LAW.E1]: Object.freeze({
+    symbols: Object.freeze({ prefix: 'scm.fano.e1.' }),
+    controls: Object.freeze([
+      Object.freeze({ id: 'pairwise-only', title: 'Pairs only: no three-site term', parameters: Object.freeze({ tripleTopology: 'none', gamma: 0 }) }),
+      SHUFFLED,
+      Object.freeze({ id: 'uncoupled', title: 'Uncoupled: seven separate sites', parameters: Object.freeze({ pairTopology: 'none', beta: 0, tripleTopology: 'none', gamma: 0 }) }),
+    ]),
+  }),
+  [LAW.E2]: Object.freeze({
+    symbols: Object.freeze({ prefix: 'scm.fano.e2.' }),
+    controls: Object.freeze([
+      Object.freeze({ id: 'pairwise-only', title: 'Pairs only: the Kuramoto baseline', parameters: Object.freeze({ tripleTopology: 'none', K3: 0 }) }),
+      SHUFFLED,
+      Object.freeze({ id: 'uncoupled', title: 'Uncoupled: free oscillators', parameters: Object.freeze({ pairTopology: 'none', K2: 0, tripleTopology: 'none', K3: 0 }) }),
+    ]),
+  }),
+});
+
+function bad(message, detail) {
+  throw new ScmError(CODE.LAW_SHAPE, message, detail);
+}
+
+function freezeData(value) {
+  if (value && typeof value === 'object' && !Object.isFrozen(value)) {
+    Object.freeze(value);
+    for (const k of Object.keys(value)) freezeData(value[k]);
+  }
+  return value;
+}
+
+/**
+ * The one authored picture layout of the first slice (src/projection.js), in the form every glyph reads.
+ * Positions are chosen by hand and carry no information; `loss` says so. The model and the state are not
+ * read: this layout is the same for every model of a seven-site law. A law with another layout brings its own.
+ */
+const FANO_LAYOUT = freezeData({
+  projectionId: PROJECTION.id,
+  viewBox: PROJECTION.viewBox.slice(),
+  sites: [1, 2, 3, 4, 5, 6, 7].map((id) => ({ id, x: PROJECTION.points[id][0], y: PROJECTION.points[id][1] })),
+  edges: PROJECTION.lines.map((l) => ({ id: 'line-' + l.index, sites: l.points.slice() })),
+  loss: PROJECTION.loss.slice(),
+});
+
+function fanoLayout() {
+  return FANO_LAYOUT;
+}
+
+/** The ports of a v1 law: what goes in is its input events; what comes out is its seven site values. */
+function v1Ports(law, kind, time) {
+  const timebase = time.kind === 'dt' ? 'dt' : 'tick';
+  const into = [];
+  for (const k of law.inputKinds) {
+    into.push({ name: k.kind, kind: 'event', unit: '', shape: [k.fields.length], timebase });
+  }
+  const out = [{ name: 'sites', kind: law.stateKind, unit: kind.unit, shape: [SEVEN], timebase, read: law.siteValues }];
+  return { in: into, out };
+}
+
+function checkPort(p, where) {
+  if (!p || typeof p !== 'object') bad(where + ' must be an object');
+  for (const f of ['name', 'kind', 'unit']) if (typeof p[f] !== 'string') bad(where + '.' + f + ' must be text');
+  if (p.name.length === 0) bad(where + '.name is empty');
+  if (!Array.isArray(p.shape) || !p.shape.every((n) => Number.isInteger(n) && n >= 0)) bad(where + '.shape must be a list of whole numbers');
+  if (p.timebase !== 'tick' && p.timebase !== 'dt') bad(where + '.timebase must be "tick" or "dt"');
+  if (p.read !== undefined && typeof p.read !== 'function') bad(where + '.read must be a function when given');
+}
+
+/** Throw E_LAW_SHAPE unless `law` has the whole Law v2 shape. */
+function checkV2(law) {
+  const name = typeof law.id === 'string' ? law.id.slice(0, 80) : 'the law';
+  for (const f of V1_TEXTS) if (typeof law[f] !== 'string' || law[f].length === 0) bad(name + ': field "' + f + '" must be text');
+  if (!SYMBOL_RE.test(law.id)) bad(name + ': the id of a law looks like scm.<part>.<part>');
+  for (const f of V1_LISTS) if (!Array.isArray(law[f])) bad(name + ': field "' + f + '" must be a list');
+  for (const f of V1_FUNCTIONS) if (typeof law[f] !== 'function') bad(name + ': "' + f + '" must be a function');
+  if (law.idleLabel !== null && typeof law.idleLabel !== 'string') bad(name + ': idleLabel must be text or null');
+
+  const t = law.time;
+  if (!t || typeof t !== 'object') bad(name + ': time must be {kind: "ticks"} or {kind: "dt", min, max}');
+  if (t.kind === 'dt') {
+    if (typeof t.min !== 'number' || typeof t.max !== 'number' || !Number.isFinite(t.min) || !Number.isFinite(t.max) || !(t.min > 0) || !(t.max >= t.min)) {
+      bad(name + ': time of kind "dt" needs finite bounds with 0 < min <= max');
+    }
+  } else if (t.kind !== 'ticks') bad(name + ': time.kind must be "ticks" or "dt"');
+
+  const s = law.state;
+  if (!s || typeof s !== 'object') bad(name + ': state must be an object');
+  if (typeof s.kind !== 'string' || s.kind.length === 0) bad(name + ': state.kind must be text');
+  if (s.kind !== law.stateKind) bad(name + ': state.kind and stateKind must name the same kind');
+  if (typeof s.schema !== 'string' || s.schema.length === 0) bad(name + ': state.schema must be text');
+  for (const f of STATE_FUNCTIONS) if (typeof s[f] !== 'function') bad(name + ': state.' + f + ' must be a function');
+  if (typeof s.unit !== 'string') bad(name + ': state.unit must be text');
+  if (typeof s.exact !== 'boolean' || typeof s.wrapped !== 'boolean') bad(name + ': state.exact and state.wrapped must be true or false');
+
+  if (typeof law.glyph !== 'string' || law.glyph.length === 0) bad(name + ': glyph must be the id of a glyph');
+  if (typeof law.layout !== 'function') bad(name + ': layout must be a function');
+
+  const ports = law.ports;
+  if (!ports || typeof ports !== 'object' || !Array.isArray(ports.in) || !Array.isArray(ports.out)) bad(name + ': ports must be {in: [], out: []}');
+  for (const side of ['in', 'out']) {
+    const seen = {};
+    ports[side].forEach((p, i) => {
+      checkPort(p, name + ': ports.' + side + '[' + i + ']');
+      if (Object.prototype.hasOwnProperty.call(seen, p.name)) bad(name + ': two ' + side + ' ports are named "' + p.name.slice(0, 40) + '"');
+      seen[p.name] = true;
+    });
+  }
+
+  if (!law.symbols || typeof law.symbols.prefix !== 'string' || !/^scm(\.[a-z0-9-]+)+\.$/.test(law.symbols.prefix)) {
+    bad(name + ': symbols.prefix must look like "scm.<part>.<part>." and end with a dot');
+  }
+  if (law.symbols.prefix.indexOf('scm.label.') === 0) bad(name + ': observed symbols cannot live under scm.label.');
+
+  if (!Array.isArray(law.controls)) bad(name + ': controls must be a list');
+  const ids = {};
+  law.controls.forEach((c, i) => {
+    if (!c || typeof c !== 'object' || typeof c.id !== 'string' || c.id.length === 0 || typeof c.title !== 'string') bad(name + ': controls[' + i + '] must be {id, title, parameters}');
+    if (!c.parameters || typeof c.parameters !== 'object' || Array.isArray(c.parameters)) bad(name + ': controls[' + i + '].parameters must be an object');
+    if (Object.prototype.hasOwnProperty.call(ids, c.id)) bad(name + ': two controls have the id "' + c.id.slice(0, 40) + '"');
+    ids[c.id] = true;
+  });
+}
+
+function wrapV1(law) {
+  const name = typeof law.id === 'string' ? law.id.slice(0, 80) : 'the law';
+  const kind = Object.prototype.hasOwnProperty.call(STATE_KINDS, law.stateKind) ? STATE_KINDS[law.stateKind] : null;
+  if (kind === null) bad(name + ': unknown state kind ' + String(law.stateKind).slice(0, 40) + '; a law of a new kind brings its own time, state, glyph, layout, ports, symbols and controls');
+  const time = Object.prototype.hasOwnProperty.call(TIME_OF_MODE, law.numericMode) ? TIME_OF_MODE[law.numericMode] : null;
+  if (time === null) bad(name + ': unknown numeric mode ' + String(law.numericMode).slice(0, 40));
+  const extra = Object.prototype.hasOwnProperty.call(V1_EXTRAS, law.id) ? V1_EXTRAS[law.id] : null;
+  if (extra === null) bad(name + ': a law of the first shape must be one this file knows (its symbol prefix and its controls are written here)');
+  for (const f of V1_FUNCTIONS) if (typeof law[f] !== 'function') bad(name + ': "' + f + '" must be a function');
+  if (!Array.isArray(law.inputKinds)) bad(name + ': field "inputKinds" must be a list');
+
+  const v2 = Object.assign({}, law);
+  v2.time = time;
+  v2.state = Object.freeze({
+    kind: law.stateKind,
+    schema: kind.schema,
+    unit: kind.unit,
+    exact: kind.exact,
+    wrapped: kind.wrapped,
+    size: () => SEVEN,
+    vector: kind.vector,
+    serialize: law.serializeState,
+    parse: law.parseState,
+    digest: law.stateDigest,
+    siteValues: law.siteValues,
+    distance: law.distance,
+    siteDiff: law.siteDiff,
+  });
+  v2.glyph = kind.glyph;
+  v2.layout = fanoLayout;
+  v2.ports = freezeData(v1Ports(law, kind, time));
+  v2.symbols = extra.symbols;
+  v2.controls = extra.controls;
+  checkV2(v2);
+  return Object.freeze(v2);
+}
+
+const NORMALIZED = new WeakMap(); // law as given -> its Law v2
+const MADE_HERE = new WeakSet(); // every Law v2 this file returned
+
+/**
+ * The Law v2 of a law. Pure: the same law gives the same frozen object every time, and the law passed in
+ * is not changed.
+ *   - a law of the first shape (no time and no state field) is wrapped: every one of its fields is kept as
+ *     it is, and time, state, glyph, layout, ports, symbols and controls are added;
+ *   - a law that already has the v2 fields is checked and passes through (a frozen copy when it was not frozen).
+ * LawV2 = every field of Law (docs/CONTRACTS.md, section 6.1), unchanged, plus
+ *   time:     {kind: 'ticks'} | {kind: 'dt', min: number, max: number}
+ *   state:    {kind, schema, unit, exact, wrapped, size(model) -> int, vector(state) -> number[]|null,
+ *              serialize(state), parse(value), digest(state), siteValues(state), distance(a, b), siteDiff(a, b)}
+ *   glyph:    string, an id in src/observe/glyphs.js
+ *   layout(model, state) -> {projectionId, viewBox: number[4], sites: {id, x, y}[], edges: {id, sites: int[]}[], loss: string[]}
+ *   ports:    {in: Port[], out: Port[]}   Port = {name, kind, unit, shape: int[], timebase: 'tick'|'dt', read?(state) -> number[]}
+ *   symbols:  {prefix: string}
+ *   controls: {id, title, parameters}[]
+ * @throws E_LAW_SHAPE
+ */
+function normalizeLaw(law) {
+  if (!law || typeof law !== 'object') bad('a law must be an object');
+  if (MADE_HERE.has(law)) return law;
+  const known = NORMALIZED.get(law);
+  if (known) return known;
+  let v2;
+  if (law.time === undefined && law.state === undefined) {
+    v2 = wrapV1(law);
+  } else {
+    checkV2(law);
+    v2 = Object.isFrozen(law) ? law : Object.freeze(Object.assign({}, law));
+  }
+  NORMALIZED.set(law, v2);
+  MADE_HERE.add(v2);
+  return v2;
+}
+
+/**
+ * Can states of these two laws be compared with each other (distance, site by site)? True when both keep
+ * the same kind of state. Either law may be given in the first shape or as Law v2.
+ */
+function sameStateKind(lawA, lawB) {
+  return normalizeLaw(lawA).state.kind === normalizeLaw(lawB).state.kind;
+}
+
+/** The names of the state kinds this file can wrap, sorted. For tests and messages; not for deciding anything. */
+function wrappedStateKinds() {
+  return Object.keys(STATE_KINDS).sort();
+}
+
+__exports.normalizeLaw = normalizeLaw;
+__exports.sameStateKind = sameStateKind;
+__exports.wrappedStateKinds = wrappedStateKinds;
+__exports.LAW_V2_FIELDS = LAW_V2_FIELDS;
+};
+
+// ---- src/kernel/lawkit/catalog.js ----
+__defs["src/kernel/lawkit/catalog.js"] = function (__exports, __req) {
+// The engine's list of laws, as Law v2. Only a law listed here can run; a manifest never names code to load.
+//
+// It wraps src/kernel/registry.js (the list of the first slice, behind the wall) and appends the laws added
+// since. A law is found by id AND version, so two versions of one law can be listed side by side and a stored
+// run keeps replaying under the version it was made with.
+//
+// TO ADD A LAW (the integrator, one line): import it from its own folder OUTSIDE src/kernel/laws/ and put it
+// at the end of ADDED. Never reorder and never take a line out while a stored run names that law.
+// Contract: docs/CONTRACTS.md, section 12.
+
+const { ScmError } = __req("src/kernel/errors.js");
+const { ERR } = __req("src/kernel/contracts.js");
+const { CODE } = __req("src/kernel/codes.js");
+const { LAWS } = __req("src/kernel/registry.js");
+const { normalizeLaw } = __req("src/kernel/lawkit/shape.js");
+
+/** Laws added after the first slice, oldest first. Empty until the first new law. */
+const ADDED = Object.freeze([]);
+
+function build(laws) {
+  const out = [];
+  const seen = {};
+  for (const law of laws) {
+    const v2 = normalizeLaw(law);
+    const key = v2.id + ' ' + v2.version;
+    if (Object.prototype.hasOwnProperty.call(seen, key)) throw new ScmError(CODE.LAW_SHAPE, 'law ' + v2.id + ' ' + v2.version + ' is listed twice');
+    seen[key] = true;
+    out.push(v2);
+  }
+  return Object.freeze(out);
+}
+
+/** Every law that can run, as Law v2: the first slice in the order of registry.js, then the added ones. */
+const CATALOG = build([...LAWS, ...ADDED]);
+
+/**
+ * @param {string} id
+ * @param {string} [version] when given it must match exactly; when left out the answer is the version listed
+ *        last (the newest), which is the only one while a law has a single version
+ * @returns {Object} Law v2 (src/kernel/lawkit/shape.js); throws E_UNKNOWN_LAW
+ */
+function lawFor(id, version) {
+  let last = null;
+  const versions = [];
+  for (const law of CATALOG) {
+    if (law.id !== id) continue;
+    if (version !== undefined && law.version === version) return law;
+    versions.push(law.version);
+    last = law;
+  }
+  if (last === null) throw new ScmError(ERR.UNKNOWN_LAW, 'no law with id ' + String(id).slice(0, 80));
+  if (version === undefined) return last;
+  if (versions.length === 1) throw new ScmError(ERR.UNKNOWN_LAW, 'law ' + id + ' has version ' + versions[0] + ', not ' + String(version).slice(0, 80));
+  throw new ScmError(ERR.UNKNOWN_LAW, 'law ' + id + ' has versions ' + versions.join(', ') + ', not ' + String(version).slice(0, 80));
+}
+
+/** A fresh catalog over a given list, with the same rules. For tests of the rules; the engine uses CATALOG. */
+function catalogOf(laws) {
+  return build(laws);
+}
+
+__exports.lawFor = lawFor;
+__exports.catalogOf = catalogOf;
+__exports.CATALOG = CATALOG;
+};
+
 // ---- src/kernel/manifest.js ----
 __defs["src/kernel/manifest.js"] = function (__exports, __req) {
 // The model manifest and the input-event file: built, bounded and checked before anything runs.
@@ -4165,6 +4606,292 @@ __exports.modelDigest = modelDigest;
 __exports.validateInputs = validateInputs;
 __exports.validateManifest = validateManifest;
 __exports.makeManifest = makeManifest;
+};
+
+// ---- src/kernel/lawkit/params.js ----
+__defs["src/kernel/lawkit/params.js"] = function (__exports, __req) {
+// Small helpers for code outside the wall: one copy each, so new laws, the step check and the
+// experiment runner do not each write their own. The files behind the wall (src/kernel/laws/common.js,
+// manifest.js, run.js) keep their private copies until round two is closed; tests/lawkit-kit.test.mjs
+// checks that readParams here and the one in laws/common.js give the same answer and the same refusal.
+// Runs unchanged in node and in a browser. Contract: docs/CONTRACTS.md, section 12.
+
+const { ERR, LIMITS } = __req("src/kernel/contracts.js");
+const { ScmError } = __req("src/kernel/errors.js");
+const { canonicalJson } = __req("src/kernel/digest.js");
+
+/** Deep-freeze plain data (lists and objects), in place. Returns the value. */
+function deepFreeze(value) {
+  if (value && typeof value === 'object' && !Object.isFrozen(value)) {
+    Object.freeze(value);
+    for (const k of Object.keys(value)) deepFreeze(value[k]);
+  }
+  return value;
+}
+
+/** A fresh plain copy through the canonical form. Throws E_CANON for a value the canonical form cannot hold. */
+function plain(value) {
+  return JSON.parse(canonicalJson(value));
+}
+
+/** True for a whole number. */
+function isWhole(v) {
+  return typeof v === 'number' && Number.isInteger(v);
+}
+
+/** True for an object that is not a list, not a typed array and not an instance of a class. */
+function isPlainObject(v) {
+  if (v === null || typeof v !== 'object' || Array.isArray(v) || ArrayBuffer.isView(v)) return false;
+  const proto = Object.getPrototypeOf(v);
+  return proto === Object.prototype || proto === null;
+}
+
+/**
+ * Read law parameters against a paramSpec (docs/CONTRACTS.md, section 6.1). Unknown keys, wrong types and
+ * values out of range are refused (E_PARAM); a number that is not finite is refused with E_NON_FINITE.
+ * A missing key takes the default. A spec entry with default null is optional and stays absent.
+ * @param {Object|null|undefined} parameters
+ * @param {{key: string, type: string, min?: number, max?: number, options?: string[], default: *}[]} spec
+ * @returns {Object} plain values by key, in the order of the spec
+ */
+function readParams(parameters, spec) {
+  const p = parameters === undefined || parameters === null ? {} : parameters;
+  if (typeof p !== 'object' || Array.isArray(p)) throw new ScmError(ERR.PARAM, 'parameters must be an object');
+  const byKey = {};
+  for (const s of spec) byKey[s.key] = s;
+  for (const key of Object.keys(p)) {
+    if (!Object.prototype.hasOwnProperty.call(byKey, key)) throw new ScmError(ERR.PARAM, 'unknown parameter "' + key + '"', { key });
+  }
+  const out = {};
+  for (const s of spec) {
+    let v = p[s.key];
+    if (v === undefined) {
+      if (s.default === null) continue;
+      v = s.default;
+    }
+    if (s.type === 'number') {
+      if (typeof v !== 'number') throw new ScmError(ERR.PARAM, s.key + ' must be a number', { key: s.key });
+      if (!Number.isFinite(v)) throw new ScmError(ERR.NON_FINITE, s.key + ' is not finite', { key: s.key });
+      if ((s.min !== undefined && v < s.min) || (s.max !== undefined && v > s.max)) {
+        throw new ScmError(ERR.PARAM, s.key + ' must be ' + s.min + ' to ' + s.max, { key: s.key, value: v });
+      }
+    } else if (s.type === 'select') {
+      if (typeof v !== 'string' || s.options.indexOf(v) < 0) {
+        throw new ScmError(ERR.PARAM, s.key + ' must be one of ' + s.options.join(', '), { key: s.key });
+      }
+    } else if (s.type === 'boolean') {
+      if (typeof v !== 'boolean') throw new ScmError(ERR.PARAM, s.key + ' must be true or false', { key: s.key });
+    } else if (s.type === 'bits') {
+      if (typeof v !== 'string' || !/^[01]{7}$/.test(v)) throw new ScmError(ERR.PARAM, s.key + ' must be 7 characters of 0 and 1, site 1 first', { key: s.key });
+    } else if (s.type === 'seed') {
+      if (typeof v !== 'string' || !/^[0-9a-f]{1,8}$/.test(v)) throw new ScmError(ERR.PARAM, s.key + ' must be 1 to 8 lower-case hex digits', { key: s.key });
+    }
+    out[s.key] = v;
+  }
+  return out;
+}
+
+/**
+ * The checks every input event passes before the law's own validateInput sees it: the same ones
+ * manifest.js makes for a file of inputs and run.js makes for an event added by hand.
+ *   E_INPUT       not a plain object, more than 16 fields, tick not a whole number or negative, unknown
+ *                 kind, a field the kind does not declare, a declared field that is missing or not a number
+ *   E_NON_FINITE  a number that is not finite
+ * It does not look at the order of ticks or at maxTicks (those belong to the file of inputs as a whole)
+ * and it does not ask the law.
+ * @param {Object} event
+ * @param {{kind: string, fields: {name: string}[]}[]} inputKinds the law's inputKinds
+ * @param {string} [where] words put before a message, for example 'input event 3: '
+ * @returns {Object} the same event
+ */
+function checkEvent(event, inputKinds, where) {
+  const w = typeof where === 'string' ? where : '';
+  if (!isPlainObject(event)) throw new ScmError(ERR.INPUT, w + 'an input event must be an object');
+  const keys = Object.keys(event);
+  if (keys.length > 16) throw new ScmError(ERR.INPUT, w + 'too many fields');
+  for (const k of keys) {
+    const v = event[k];
+    if (typeof v === 'number' && !Number.isFinite(v)) throw new ScmError(ERR.NON_FINITE, w + 'field "' + k.slice(0, 40) + '" is not finite');
+  }
+  if (!isWhole(event.tick)) throw new ScmError(ERR.INPUT, w + 'tick must be a whole number');
+  if (event.tick < 0) throw new ScmError(ERR.INPUT, w + 'tick is negative');
+  let found = null;
+  if (typeof event.kind === 'string') {
+    for (const k of Array.isArray(inputKinds) ? inputKinds : []) if (k && k.kind === event.kind) { found = k; break; }
+  }
+  if (found === null) {
+    throw new ScmError(ERR.INPUT, w + 'unknown kind ' + (typeof event.kind === 'string' ? JSON.stringify(event.kind).slice(0, 40) : 'of type ' + (event.kind === null ? 'null' : typeof event.kind)));
+  }
+  const fields = found.fields.map((f) => f.name);
+  for (const k of keys) {
+    if (k !== 'tick' && k !== 'kind' && fields.indexOf(k) < 0) throw new ScmError(ERR.INPUT, w + 'unknown field "' + k.slice(0, 40) + '"');
+  }
+  for (const f of fields) {
+    if (typeof event[f] !== 'number') throw new ScmError(ERR.INPUT, w + 'field "' + f + '" must be a number');
+  }
+  return event;
+}
+
+/** A short text is a string of 1 to LIMITS.MAX_STRING characters. */
+function isShortText(v) {
+  return typeof v === 'string' && v.length > 0 && v.length <= LIMITS.MAX_STRING;
+}
+
+__exports.deepFreeze = deepFreeze;
+__exports.plain = plain;
+__exports.isWhole = isWhole;
+__exports.isPlainObject = isPlainObject;
+__exports.readParams = readParams;
+__exports.checkEvent = checkEvent;
+__exports.isShortText = isShortText;
+};
+
+// ---- src/kernel/lawkit/stepcheck.js ----
+__defs["src/kernel/lawkit/stepcheck.js"] = function (__exports, __req) {
+// The step-size check for any law whose time is a dt: the same run at dt, dt/2 and dt/4, compared at
+// the shared times. A claim that does not survive it is rejected (PRD 0.1, section 6.3).
+//
+// It is the generic form of convergenceCheck (src/kernel/laws/convergence.js, behind the wall, which
+// stays the check of rounds one and two). It differs in three ways:
+//   - it starts from a validated bundle and VALIDATES IT AGAIN, so it is not a door past the checks of
+//     the manifest: a reserved seed, a wrong digest or a bad input is refused here as everywhere else;
+//   - it reads the numbers of a state through law.state.vector, so it holds no list of state kinds;
+//   - the finer runs get their model from the law's own prepare (dt/2, dt/4), so a law that derives
+//     something from dt sees the right dt.
+// For E1 and E2 it gives the same numbers as convergenceCheck (tests/lawkit-kit.test.mjs).
+// Nothing here enters a digest: the reported order uses Math.log.
+// Contract: docs/CONTRACTS.md, section 12.
+
+const { ERR } = __req("src/kernel/contracts.js");
+const { ScmError } = __req("src/kernel/errors.js");
+const { SCHEMA_ID } = __req("src/kernel/codes.js");
+const { validateManifest } = __req("src/kernel/manifest.js");
+const { normalizeLaw } = __req("src/kernel/lawkit/shape.js");
+const { deepFreeze, isPlainObject } = __req("src/kernel/lawkit/params.js");
+
+/** Declared tolerances of the check (the same values as CONVERGENCE_TOLERANCE of the first slice). */
+const STEP_TOLERANCE = Object.freeze({
+  maxErrorHalf: 1e-6,     // largest allowed difference between the dt and dt/2 runs, at any shared time and site
+  minObservedOrder: 3,    // a fourth-order method should show about 4
+  roundingFloor: 1e-10,   // below this the order cannot be measured and is not required
+});
+
+const FACTORS = Object.freeze([1, 2, 4]);
+
+function readTolerance(opts) {
+  const given = opts && opts.tolerance !== undefined ? opts.tolerance : null;
+  if (given === null) return STEP_TOLERANCE;
+  if (!isPlainObject(given)) throw new ScmError(ERR.PARAM, 'tolerance must be an object');
+  const out = {};
+  for (const k of Object.keys(given)) {
+    if (!Object.prototype.hasOwnProperty.call(STEP_TOLERANCE, k)) throw new ScmError(ERR.PARAM, 'unknown tolerance "' + k.slice(0, 40) + '"');
+  }
+  for (const k of Object.keys(STEP_TOLERANCE)) {
+    const v = given[k] === undefined ? STEP_TOLERANCE[k] : given[k];
+    if (typeof v !== 'number') throw new ScmError(ERR.PARAM, 'tolerance ' + k + ' must be a number');
+    if (!Number.isFinite(v)) throw new ScmError(ERR.NON_FINITE, 'tolerance ' + k + ' is not finite');
+    if (v < 0) throw new ScmError(ERR.PARAM, 'tolerance ' + k + ' must not be negative');
+    out[k] = v;
+  }
+  return Object.freeze(out);
+}
+
+/** The model of the same law and parameters at dt / factor, over the same span of time. */
+function modelAt(law, manifest, topo, factor) {
+  const finer = Object.assign({}, manifest, { dt: manifest.dt / factor, maxTicks: manifest.maxTicks * factor });
+  return law.prepare(finer, topo);
+}
+
+/** Step `model` for baseTicks * factor steps and keep the state numbers at every shared time. */
+function sample(law, model, events, factor, baseTicks) {
+  const byTick = new Map();
+  for (const ev of events) {
+    const t = ev.tick * factor;
+    if (!byTick.has(t)) byTick.set(t, []);
+    byTick.get(t).push(ev);
+  }
+  const numbers = (state) => {
+    const v = law.state.vector(state);
+    if (!Array.isArray(v)) throw new ScmError(ERR.PARAM, 'law ' + law.id + ' has a dt but its state gives no list of numbers to compare');
+    return v;
+  };
+  let state = law.init(model);
+  const samples = [numbers(state)];
+  const none = [];
+  for (let t = 0; t < baseTicks * factor; t++) {
+    const res = law.step(model, state, byTick.get(t) || none, t);
+    if (res.fatal) return { fatal: String(res.fatal), samples };
+    state = res.state;
+    if ((t + 1) % factor === 0) samples.push(numbers(state));
+  }
+  return { fatal: null, samples };
+}
+
+function largestDifference(a, b) {
+  let max = 0;
+  let fin = 0;
+  for (let k = 0; k < a.length; k++) {
+    let e = 0;
+    for (let i = 0; i < a[k].length; i++) { const d = Math.abs(a[k][i] - b[k][i]); if (d > e) e = d; }
+    if (e > max) max = e;
+    if (k === a.length - 1) fin = e;
+  }
+  return { max, fin };
+}
+
+/**
+ * @param {{manifest: Object, inputs: Object}} checked what validateManifest returned (its manifest and inputs
+ *        are read and checked again; law, topo and model of the bundle are not trusted)
+ * @param {{tolerance?: {maxErrorHalf?: number, minObservedOrder?: number, roundingFloor?: number}}} [opts]
+ * @returns {{schema: string, dt: number, maxDiff: number|null, order: number|null, passed: boolean,
+ *            finalDiff: number|null, quarter: {maxDiff: number|null, finalDiff: number|null}, tolerance: Object, detail: string}}
+ *   maxDiff   largest |y_dt - y_dt/2| over every shared time and every number of the state; null when a run stopped
+ *   finalDiff the same at the last tick
+ *   quarter   the same two numbers between the dt/2 and dt/4 runs
+ *   order     log2(maxDiff / quarter.maxDiff); null when the difference is at rounding level or a run stopped
+ *   passed    maxDiff within tolerance.maxErrorHalf, and the order at least tolerance.minObservedOrder
+ *             (the order is not required when maxDiff is at or below tolerance.roundingFloor)
+ * Refusals: everything validateManifest refuses (E_HELD_OUT_SEED and E_SEED_NOT_RELEASED among them), and
+ * E_PARAM for a law whose time is whole ticks, for maxTicks 0 and for a dt whose quarter is below the law's smallest dt.
+ */
+function stepCheck(checked, opts) {
+  if (!checked || typeof checked !== 'object' || !checked.manifest) throw new ScmError(ERR.MANIFEST, 'the step-size check needs a validated manifest and its inputs');
+  const tolerance = readTolerance(opts);
+  const again = validateManifest(checked.manifest, checked.inputs);
+  const manifest = again.manifest;
+  const law = normalizeLaw(again.law);
+  if (law.time.kind !== 'dt') throw new ScmError(ERR.PARAM, 'the step-size check applies only to a law with a dt; ' + law.id + ' counts whole ticks');
+  const ticks = manifest.maxTicks;
+  if (!Number.isInteger(ticks) || ticks < 1) throw new ScmError(ERR.PARAM, 'the step-size check needs maxTicks of at least 1');
+  const last = FACTORS[FACTORS.length - 1];
+  if (manifest.dt / last < law.time.min) {
+    throw new ScmError(ERR.PARAM, 'the step-size check runs at dt/' + last + ', and dt/' + last + ' = ' + (manifest.dt / last) + ' is below the smallest dt of ' + law.id + ' (' + law.time.min + ')');
+  }
+  const events = again.inputs.events;
+  const runs = FACTORS.map((factor) => sample(law, modelAt(law, manifest, again.topo, factor), events, factor, ticks));
+  const base = { schema: SCHEMA_ID.STEP_CHECK, dt: manifest.dt };
+  for (let i = 0; i < runs.length; i++) {
+    if (runs[i].fatal) {
+      return deepFreeze(Object.assign(base, { maxDiff: null, order: null, passed: false, finalDiff: null, quarter: { maxDiff: null, finalDiff: null }, tolerance,
+        detail: 'the run at ' + (FACTORS[i] === 1 ? 'dt' : 'dt/' + FACTORS[i]) + ' stopped with ' + runs[i].fatal + '; no claim can rest on this manifest' }));
+    }
+  }
+  const h = largestDifference(runs[0].samples, runs[1].samples);
+  const q = largestDifference(runs[1].samples, runs[2].samples);
+  let order = null;
+  if (h.max > tolerance.roundingFloor && q.max > 0) order = Math.log(h.max / q.max) / Math.log(2);
+  const small = h.max <= tolerance.maxErrorHalf;
+  const orderOk = h.max <= tolerance.roundingFloor || (order !== null && order >= tolerance.minObservedOrder);
+  const passed = small && orderOk;
+  let detail;
+  if (passed) detail = 'dt and dt/2 agree within ' + tolerance.maxErrorHalf + ' at every shared time' + (order === null ? '; the difference is at rounding level, so no order is measured' : '; observed order ' + order.toFixed(2));
+  else if (!small) detail = 'dt and dt/2 differ by ' + h.max + ', above ' + tolerance.maxErrorHalf + ': results at this dt are not converged';
+  else detail = 'the difference does not shrink as fast as required (observed order ' + (order === null ? 'not measurable' : order.toFixed(2)) + ', required ' + tolerance.minObservedOrder + ')';
+  return deepFreeze(Object.assign(base, { maxDiff: h.max, order, passed, finalDiff: h.fin, quarter: { maxDiff: q.max, finalDiff: q.fin }, tolerance, detail }));
+}
+
+__exports.stepCheck = stepCheck;
+__exports.STEP_TOLERANCE = STEP_TOLERANCE;
 };
 
 // ---- src/kernel/run.js ----
@@ -4674,11 +5401,14 @@ __exports.replayVerify = replayVerify;
 __defs["src/kernel/compare.js"] = function (__exports, __req) {
 // Compare two finished runs tick by tick: two orders of the same folds, or a law against a control.
 // Reads results only. It runs nothing and changes nothing.
+// Laws are looked up in the catalog (src/kernel/lawkit/catalog.js), the one list the studio and the command
+// line use, and read through the Law v2 shape (law.state): this file compares no kind name itself.
 // Contract: docs/CONTRACTS.md, section 6.3.
 
 const { ERR, SCHEMA } = __req("src/kernel/contracts.js");
 const { ScmError } = __req("src/kernel/errors.js");
-const { getLaw } = __req("src/kernel/registry.js");
+const { lawFor } = __req("src/kernel/lawkit/catalog.js");
+const { sameStateKind } = __req("src/kernel/lawkit/shape.js");
 
 function side(result) {
   return { runId: result.runId, modelDigest: result.modelDigest, lawId: result.manifest.lawId };
@@ -4706,9 +5436,9 @@ function checkResult(r, name) {
 function compareRuns(a, b) {
   checkResult(a, 'the first argument');
   checkResult(b, 'the second argument');
-  const lawA = getLaw(a.manifest.lawId, a.manifest.lawVersion);
-  const lawB = getLaw(b.manifest.lawId, b.manifest.lawVersion);
-  const comparable = lawA.stateKind === lawB.stateKind;
+  const lawA = lawFor(a.manifest.lawId, a.manifest.lawVersion);
+  const lawB = lawFor(b.manifest.lawId, b.manifest.lawVersion);
+  const comparable = sameStateKind(lawA, lawB);
   const perTick = [];
   let firstDivergenceTick = null;
   if (comparable) {
@@ -4716,11 +5446,11 @@ function compareRuns(a, b) {
     const tb = b.trace.filter((r) => r.state !== null);
     const n = Math.min(ta.length, tb.length);
     for (let i = 0; i < n; i++) {
-      const sa = lawA.parseState(ta[i].state);
-      const sb = lawB.parseState(tb[i].state);
+      const sa = lawA.state.parse(ta[i].state);
+      const sb = lawB.state.parse(tb[i].state);
       const equal = ta[i].stateDigest === tb[i].stateDigest;
       if (!equal && firstDivergenceTick === null) firstDivergenceTick = ta[i].tick;
-      perTick.push({ tick: ta[i].tick, equal, distance: lawA.distance(sa, sb), siteDiff: Array.from(lawA.siteDiff(sa, sb)) });
+      perTick.push({ tick: ta[i].tick, equal, distance: lawA.state.distance(sa, sb), siteDiff: Array.from(lawA.state.siteDiff(sa, sb)) });
     }
   }
 
@@ -4744,7 +5474,7 @@ function compareRuns(a, b) {
     a: side(a),
     b: side(b),
     comparable,
-    reason: comparable ? '' : 'the two laws keep different kinds of state (' + lawA.stateKind + ' and ' + lawB.stateKind + ')',
+    reason: comparable ? '' : 'the two laws keep different kinds of state (' + lawA.state.kind + ' and ' + lawB.state.kind + ')',
     ticksCompared: perTick.length,
     firstDivergenceTick,
     finalEqual: comparable && a.ticks === b.ticks && a.digests.finalState === b.digests.finalState,
@@ -4989,6 +5719,856 @@ __exports.E2_PRESETS = E2_PRESETS;
 __exports.LAW_COMPARISONS = LAW_COMPARISONS;
 };
 
+// ---- src/kernel/presets.js ----
+__defs["src/kernel/presets.js"] = function (__exports, __req) {
+// Every ready-made run and every side-by-side pair, in one list. The studio, the command line and the
+// tests read presets from here, so a new law adds one line below and no surface changes.
+// The lists themselves stay where they are (src/kernel/e0/presets.js and src/kernel/laws/presets.js, the
+// second one behind the wall); this file copies nothing and changes nothing: each preset is the same
+// object its owner exports. Presets use development seeds only and none of them is evidence.
+//
+// TO ADD PRESETS (the integrator, one line each): import the two lists of the new law and put them at the
+// end of PRESET_LISTS and COMPARISON_LISTS.
+// Contract: docs/CONTRACTS.md, sections 9 and 12.
+
+const { ScmError } = __req("src/kernel/errors.js");
+const { CODE } = __req("src/kernel/codes.js");
+const { E0_PRESETS, E0_COMPARISONS } = __req("src/kernel/e0/presets.js");
+const { E1_PRESETS, E2_PRESETS, LAW_COMPARISONS } = __req("src/kernel/laws/presets.js");
+
+const PRESET_LISTS = Object.freeze([E0_PRESETS, E1_PRESETS, E2_PRESETS]);
+const COMPARISON_LISTS = Object.freeze([E0_COMPARISONS, LAW_COMPARISONS]);
+
+let presets = null;
+let comparisons = null;
+
+function gather(lists, what) {
+  const out = [];
+  const seen = {};
+  for (const list of lists) {
+    for (const item of list) {
+      if (!item || typeof item.id !== 'string' || item.id.length === 0) throw new ScmError(CODE.PRESET, 'a ' + what + ' has no id');
+      if (Object.prototype.hasOwnProperty.call(seen, item.id)) throw new ScmError(CODE.PRESET, 'two ' + what + 's have the id ' + item.id.slice(0, 80));
+      seen[item.id] = true;
+      out.push(item);
+    }
+  }
+  return Object.freeze(out);
+}
+
+/**
+ * Preset = {id, lawId, title, description, derivation, manifest, inputs} (docs/CONTRACTS.md, section 9).
+ * The manifest of a preset may be built the first time it is read.
+ * @returns {Object[]} every preset, E0 first, in the order of its own list; the same frozen list on every call
+ * @throws E_PRESET when two presets share an id
+ */
+function allPresets() {
+  if (presets === null) presets = gather(PRESET_LISTS, 'preset');
+  return presets;
+}
+
+/**
+ * Comparison = {id, title, description, left, right}; left and right are preset ids.
+ * @returns {Object[]} every comparison, E0 first; the same frozen list on every call
+ * @throws E_PRESET when two comparisons share an id or one names a preset that does not exist
+ */
+function allComparisons() {
+  if (comparisons === null) {
+    const list = gather(COMPARISON_LISTS, 'comparison');
+    const ids = {};
+    for (const p of allPresets()) ids[p.id] = true;
+    for (const c of list) {
+      for (const side of ['left', 'right']) {
+        if (typeof c[side] !== 'string' || !Object.prototype.hasOwnProperty.call(ids, c[side])) {
+          throw new ScmError(CODE.PRESET, 'comparison ' + c.id.slice(0, 80) + ' names a preset that does not exist (' + side + ')');
+        }
+      }
+    }
+    comparisons = list;
+  }
+  return comparisons;
+}
+
+__exports.allPresets = allPresets;
+__exports.allComparisons = allComparisons;
+};
+
+// ---- src/kernel/protocols/e0-v0.1.js ----
+__defs["src/kernel/protocols/e0-v0.1.js"] = function (__exports, __req) {
+// Protocol e0-v0.1 as an entry of the protocol registry (./index.js).
+// The id, the file and the digest are owned by ../e0/protocol.js; this file reads them and adds the fields
+// every registered protocol has. Nothing is copied.
+//
+// Standing 'calibration': E0 is the exact seven-point law. Its protocol is a list of exhaustive checks with
+// no sample and no seed, so it has no run plan, no reserved seed, and it makes no statistical claim.
+
+const { PROTOCOL_E0 } = __req("src/kernel/e0/protocol.js");
+const { LAW, LAW_VERSION } = __req("src/kernel/contracts.js");
+
+const NO_SEEDS = Object.freeze([]);
+
+const E0_V01 = Object.freeze({
+  id: PROTOCOL_E0.id,
+  file: PROTOCOL_E0.file,
+  digest: PROTOCOL_E0.digest,
+  standing: 'calibration',
+  round: null,
+  hasPlan: false,
+  laws: Object.freeze([Object.freeze({ id: LAW.E0, version: LAW_VERSION })]),
+  seeds: Object.freeze({ train: NO_SEEDS, heldOut: NO_SEEDS, control: NO_SEEDS, spent: NO_SEEDS }),
+  freezeFile: null,
+  /**
+   * E0 has no plan to be on: a manifest of the law that carries this digest is covered by the text.
+   * @returns {{planned: boolean, reason: string, split: null}}
+   */
+  planned(manifest) {
+    if (!manifest || typeof manifest !== 'object') return { planned: false, reason: 'no manifest', split: null };
+    if (manifest.lawId !== LAW.E0) return { planned: false, reason: 'the protocol covers E0 only', split: null };
+    if (manifest.protocolDigest !== PROTOCOL_E0.digest) return { planned: false, reason: 'it does not carry the digest of ' + PROTOCOL_E0.id, split: null };
+    return { planned: true, reason: 'the protocol has no run plan: its checks are exhaustive and use no seed', split: null };
+  },
+  /** No blocks: there is no grid and no seed list. */
+  blocks() {
+    return NO_SEEDS;
+  },
+});
+
+__exports.E0_V01 = E0_V01;
+};
+
+// ---- src/kernel/protocols/e1-e2.js ----
+__defs["src/kernel/protocols/e1-e2.js"] = function (__exports, __req) {
+// Protocols e1-e2-v0.1 (round one) and e1-e2-v0.2 (round two) as entries of the protocol registry (./index.js).
+//
+// ../laws/protocol.js owns everything that decides: the ids, files and digests, the seed lists, the rule
+// that refuses a reserved seed, the release rules, and plannedRunStatus (is this manifest on the plan).
+// That file is pinned by protocol 0.2 (rule P-e) and is not changed. This file wraps it:
+//   - `planned` of each entry calls plannedRunStatus and returns what it says;
+//   - the seed lists are the very lists of that file, not copies;
+//   - nothing here refuses or releases a seed. The doors of the kernel do that, from the pinned rule.
+//
+// One thing is written a second time, as data: the grid of each plan as blocks (./blocks.js), so that a plan
+// can be listed and expanded by code that knows no law. The grid values below are also inside
+// plannedRunStatus. tests/protocols-registry.test.mjs builds every manifest the blocks give, and a set of
+// manifests moved off the plan, and fails when the blocks and plannedRunStatus disagree on one of them.
+// Where they could ever differ, plannedRunStatus is right and the blocks are the bug.
+//
+// Standing:
+//   e1-e2-v0.1  'dry-run'         round one. Excluded from evidence. Kept so that old manifests replay.
+//   e1-e2-v0.2  'pre-registered'  round two. Its digest was committed before any run under it.
+
+const { LAW, LAW_VERSION } = __req("src/kernel/contracts.js");
+const { PROTOCOL_E1_E2, PROTOCOL_E1_E2_V02, PROTOCOL_PLANS, PROTOCOL_TRAIN_SEEDS, PROTOCOL_HELD_OUT_SEEDS, plannedRunStatus, currentRelease } = __req("src/kernel/laws/protocol.js");
+
+const QUARTER_PI = 0.7853981633974483;
+const NONE = Object.freeze([]);
+const LAWS = Object.freeze([
+  Object.freeze({ id: LAW.E1, version: LAW_VERSION }),
+  Object.freeze({ id: LAW.E2, version: LAW_VERSION }),
+]);
+
+// ---------------------------------------------------------------------------------------------- blocks
+
+const one = (set) => [{ set }];
+const each = (name, values) => values.map((v) => ({ set: { [name]: v } }));
+
+/** The topology of a cell: no triples at strength 0; above 0 the seven lines and every shuffled control. */
+function topologyFactor(strengthName, strengths, controlSeeds) {
+  const above = strengths.filter((s) => s !== 0);
+  const alts = [];
+  if (strengths.indexOf(0) >= 0) alts.push({ when: { [strengthName]: [0] }, set: { tripleTopology: 'none' } });
+  if (above.length) {
+    alts.push({ when: { [strengthName]: above }, set: { tripleTopology: 'fano' } });
+    for (const s of controlSeeds) alts.push({ when: { [strengthName]: above }, set: { tripleTopology: 'shuffled-triple', tripleSeed: s } });
+  }
+  return alts;
+}
+
+/** The 128 bit patterns of part B, in the order of the pattern number (site i is bit i-1). */
+function allBitPatterns() {
+  const out = [];
+  for (let pattern = 0; pattern < 128; pattern++) {
+    let bits = '';
+    for (let i = 0; i < 7; i++) bits += (pattern >> i) & 1;
+    out.push(bits);
+  }
+  return out;
+}
+const BIT_PATTERNS = Object.freeze(allBitPatterns());
+
+const E1_STRENGTHS = [0, 0.1, 0.3, 0.6];
+const E2_STRENGTHS = [0, 0.1, 0.3, 0.6];
+
+function e1Blocks(proto, plan, seeds, split) {
+  const head = { split, protocolDigest: proto.digest, lawId: LAW.E1, lawVersion: LAW_VERSION, dt: 0.01, maxTicks: plan.e1Ticks };
+  const fixed = { alpha: 1, weightMode: 'seeded-balanced', initAmplitude: 0.5, pairTopology: 'k7' };
+  const open = [{ name: 'initBits', type: 'string', values: BIT_PATTERNS }];
+  const tag = proto.id + '/';
+  const slug = proto.id.replace(/[^a-z0-9]+/g, '-') + '-' + split.replace(/[^a-z0-9]+/g, '') + '-';
+  return [
+    Object.assign({ id: tag + 'e1a/' + split, slug: slug + 'e1a', part: 'part A of E1', seeds, factors: [
+      one(Object.assign({ initMode: 'seeded' }, fixed)),
+      each('beta', [0, 0.1, 0.3]),
+      each('gamma', E1_STRENGTHS),
+      topologyFactor('gamma', E1_STRENGTHS, plan.controlSeeds),
+    ] }, head),
+    Object.assign({ id: tag + 'e1b/' + split, slug: slug + 'e1b', part: 'part B of E1', seeds, open, factors: [
+      one(Object.assign({ initMode: 'bits', beta: 0.1 }, fixed)),
+      each('gamma', [0.3, 0.6]),
+      topologyFactor('gamma', [0.3, 0.6], plan.controlSeeds),
+    ] }, head),
+    Object.assign({ id: tag + 'e1b-pairwise/' + split, slug: slug + 'e1b0', part: 'part B of E1 (pairwise-only group)', seeds: Object.freeze([seeds[0]]), open, factors: [
+      one(Object.assign({ initMode: 'bits', beta: 0.1, gamma: 0 }, fixed)),
+      topologyFactor('gamma', [0], plan.controlSeeds),
+    ] }, head),
+  ];
+}
+
+function e2Blocks(proto, plan, seeds, split) {
+  const above = E2_STRENGTHS.filter((s) => s !== 0);
+  const slug = proto.id.replace(/[^a-z0-9]+/g, '-') + '-' + split.replace(/[^a-z0-9]+/g, '') + '-';
+  return [{
+    id: proto.id + '/e2/' + split, slug: slug + 'e2', part: 'the E2 grid', split, protocolDigest: proto.digest,
+    lawId: LAW.E2, lawVersion: LAW_VERSION, dt: 0.02, maxTicks: plan.e2Ticks, seeds,
+    factors: [
+      one({ weightMode: 'seeded-balanced', omegaMode: 'seeded', omegaSpread: 1, initMode: 'seeded', normalization: 'none', pairTopology: 'k7' }),
+      each('K2', [0, 0.1, 0.3]),
+      each('K3', E2_STRENGTHS),
+      topologyFactor('K3', E2_STRENGTHS, plan.controlSeeds),
+      [
+        { set: { deltaMode: 'zero' } },
+        { when: { K3: above }, set: { deltaMode: 'uniform', delta: QUARTER_PI } },
+        { when: { K3: above }, set: { deltaMode: 'uniform', delta: -QUARTER_PI } },
+      ],
+    ],
+  }];
+}
+
+function freezeBlocks(blocks) {
+  for (const b of blocks) {
+    for (const f of b.factors) { for (const a of f) { if (a.when) Object.freeze(a.when); Object.freeze(a.set); Object.freeze(a); } Object.freeze(f); }
+    Object.freeze(b.factors);
+    if (b.open) { for (const o of b.open) Object.freeze(o); Object.freeze(b.open); }
+    Object.freeze(b);
+  }
+  return Object.freeze(blocks);
+}
+
+/**
+ * The blocks of a plan under a release status ({train, heldOutLaws}, the shape releaseStatus gives).
+ * The training blocks are always there: being on the plan is a label and lets nothing through.
+ * The held-out blocks exist for round two only, and only for the laws the release names (protocol 0.2,
+ * section 10.4: the same grid on the held-out seeds).
+ */
+function buildBlocks(proto, release) {
+  const plan = PROTOCOL_PLANS[proto.id];
+  const blocks = e1Blocks(proto, plan, plan.trainSeeds, 'train').concat(e2Blocks(proto, plan, plan.trainSeeds, 'train'));
+  if (proto === PROTOCOL_E1_E2_V02 && release && Array.isArray(release.heldOutLaws)) {
+    if (release.heldOutLaws.indexOf(LAW.E1) >= 0) blocks.push(...e1Blocks(proto, plan, PROTOCOL_HELD_OUT_SEEDS, 'held-out'));
+    if (release.heldOutLaws.indexOf(LAW.E2) >= 0) blocks.push(...e2Blocks(proto, plan, PROTOCOL_HELD_OUT_SEEDS, 'held-out'));
+  }
+  return freezeBlocks(blocks);
+}
+
+// ---------------------------------------------------------------------------------------------- entries
+
+function entry(proto, standing, spent) {
+  const plan = PROTOCOL_PLANS[proto.id];
+  let ownBlocks = null; // under the release of this checkout; built on first use
+  return Object.freeze({
+    id: proto.id,
+    file: proto.file,
+    digest: proto.digest,
+    standing,
+    round: proto.round,
+    hasPlan: true,
+    laws: LAWS,
+    seeds: Object.freeze({ train: plan.trainSeeds, heldOut: PROTOCOL_HELD_OUT_SEEDS, control: plan.controlSeeds, spent }),
+    freezeFile: null,
+    /**
+     * Is the manifest a planned run of THIS protocol? The answer is plannedRunStatus of the pinned file.
+     * @returns {{planned: boolean, reason: string, split: string|null}}
+     */
+    planned(manifest, emptyInputDigest) {
+      const st = plannedRunStatus(manifest, emptyInputDigest);
+      if (st.protocol !== proto.id) return { planned: false, reason: 'it does not carry the digest of ' + proto.id, split: null };
+      return { planned: st.planned, reason: st.reason, split: st.split };
+    },
+    /**
+     * The plan as blocks (./blocks.js). With no argument: under the release of this checkout.
+     * A release status may be given to list what a plan would hold under it; that lists, it releases nothing.
+     */
+    blocks(release) {
+      if (release !== undefined) return buildBlocks(proto, release);
+      if (!ownBlocks) ownBlocks = buildBlocks(proto, currentRelease());
+      return ownBlocks;
+    },
+  });
+}
+
+/** Round one. Every one of its training seeds was used in the dry run: they are spent. */
+const E1_E2_V01 = entry(PROTOCOL_E1_E2, 'dry-run', PROTOCOL_TRAIN_SEEDS);
+
+/** Round two. Nothing has been run under it; no seed is spent. */
+const E1_E2_V02 = entry(PROTOCOL_E1_E2_V02, 'pre-registered', NONE);
+
+__exports.E1_E2_V01 = E1_E2_V01;
+__exports.E1_E2_V02 = E1_E2_V02;
+};
+
+// ---- src/kernel/protocols/index.js ----
+__defs["src/kernel/protocols/index.js"] = function (__exports, __req) {
+// The protocol registry: every protocol this checkout can name, in one list, with one shape.
+//
+// Protocol = {
+//   id, file, digest,
+//   standing: 'calibration' | 'dry-run' | 'pre-registered',
+//   round: string|null,            'round one', 'round two', or null for a protocol without rounds
+//   hasPlan: boolean,              false when the protocol has no grid and no seed list (E0)
+//   laws: {id, version}[],
+//   seeds: {train: string[], heldOut: string[], control: string[], spent: string[]},
+//   planned(manifest, emptyInputDigest) -> {planned: boolean, reason: string, split: string|null},
+//   blocks(release?) -> Block[]    the plan as data (./blocks.js)
+//   freezeFile: string|null
+// }
+//
+// WHAT THIS FILE DOES NOT DO. It refuses no seed and releases none. The refusal of the held-out seeds and of
+// the round-two training seeds is in ../laws/protocol.js (pinned by protocol 0.2, P-e) and is called by the
+// doors of the kernel. seedClass below DESCRIBES a seed for a reader or a tool; a test holds it to the pinned
+// rule. This file imports nothing from manifest.js or run.js, so both may import it.
+//
+// "control" seeds are seeds of a shuffled control topology (the parameter tripleSeed), not seeds of a run.
+// "spent" seeds are training seeds that were already used: all twenty of round one, in the dry run.
+
+const { E0_V01 } = __req("src/kernel/protocols/e0-v0.1.js");
+const { E1_E2_V01, E1_E2_V02 } = __req("src/kernel/protocols/e1-e2.js");
+
+/** Every protocol this checkout can name. Protocols of one law are in order, oldest first. */
+const PROTOCOLS = Object.freeze([E0_V01, E1_E2_V01, E1_E2_V02]);
+
+const STANDINGS = Object.freeze(['calibration', 'dry-run', 'pre-registered']);
+
+/**
+ * Seed lists that two protocols share ON PURPOSE. Every other pair of lists has no seed in common.
+ *   heldOut: versions 0.1 and 0.2 reserve the same twenty held-out seeds (0.1 never ran them).
+ *   control: the first four control topologies of 0.2 are the four of 0.1.
+ */
+const DECLARED_SHARING = Object.freeze([
+  Object.freeze({ protocols: Object.freeze(['e1-e2-v0.1', 'e1-e2-v0.2']), family: 'heldOut' }),
+  Object.freeze({ protocols: Object.freeze(['e1-e2-v0.1', 'e1-e2-v0.2']), family: 'control' }),
+]);
+
+/** The protocol with this id, or null. */
+function protocolById(id) {
+  for (const p of PROTOCOLS) if (p.id === id) return p;
+  return null;
+}
+
+/** The protocol with this digest, or null. */
+function protocolByDigest(digest) {
+  if (typeof digest !== 'string') return null;
+  for (const p of PROTOCOLS) if (p.digest === digest) return p;
+  return null;
+}
+
+/** The protocols that cover a law, oldest first. An unknown law has none. */
+function protocolsForLaw(lawId) {
+  return PROTOCOLS.filter((p) => p.laws.some((l) => l.id === lawId));
+}
+
+/**
+ * The protocol whose digest the presets of a law carry, or null: the oldest protocol of the law.
+ * For E1 and E2 that is version 0.1 (round one, a dry run): the presets carry its measure definitions.
+ * It is not the protocol of new evidence.
+ */
+function presetProtocolFor(lawId) {
+  const list = protocolsForLaw(lawId);
+  return list.length ? list[0] : null;
+}
+
+/**
+ * What a seed is for a law, by the seed lists of the protocols that cover the law. A description only.
+ *   'held-out'  reserved by a protocol; the kernel refuses it until a held-out grant names the law
+ *   'train'     a training seed that has not been used; the kernel refuses it until the training grant exists
+ *   'spent'     a training seed that was already used (round one)
+ *   'control'   a seed of a shuffled control topology
+ *   'free'      on no list
+ * A seed on several lists gets the first class of this order: held-out, train, spent, control.
+ * @returns {{class: string, protocolIds: string[]}} protocolIds = the protocols whose list of that class holds the seed
+ */
+function seedClass(lawId, seed) {
+  const covering = protocolsForLaw(lawId);
+  const holders = (pick) => covering.filter((p) => pick(p).indexOf(seed) >= 0).map((p) => p.id);
+  const order = [
+    ['held-out', (p) => p.seeds.heldOut],
+    ['train', (p) => p.seeds.train.filter((s) => p.seeds.spent.indexOf(s) < 0)],
+    ['spent', (p) => p.seeds.spent],
+    ['control', (p) => p.seeds.control],
+  ];
+  for (const [name, pick] of order) {
+    const ids = holders(pick);
+    if (ids.length) return { class: name, protocolIds: ids };
+  }
+  return { class: 'free', protocolIds: [] };
+}
+
+/**
+ * What the protocol digest of a manifest says. Pure; it runs nothing and lets nothing through.
+ *   'none'              the manifest carries no protocol digest
+ *   'unknown-digest'    it carries one that is not the digest of a protocol of its law in this checkout
+ *   'definitions-only'  it carries a known digest and is not a planned run: it uses the measure definitions only
+ *   'planned'           it carries a known digest and is on the plan (or the protocol has no plan to be off)
+ * "planned" never means "made at the right time by the right tools": no code here can see a commit.
+ * @param {object} manifest
+ * @param {string} [emptyInputDigest] digest of the empty input file; when given, a manifest with input events is off the plan
+ * @returns {{state: string, digest: string|null, protocolId: string|null, file: string|null, round: string|null,
+ *            standing: string|null, hasPlan: boolean, planned: boolean, split: string|null, reason: string,
+ *            expected: string[]}}  expected = ids of the protocols of the manifest's law
+ */
+function protocolStatusOf(manifest, emptyInputDigest) {
+  const blank = { state: 'none', digest: null, protocolId: null, file: null, round: null, standing: null, hasPlan: false, planned: false, split: null, reason: 'the manifest carries no protocol digest', expected: [] };
+  const done = (o) => { const s = Object.assign({}, blank, o); Object.freeze(s.expected); return Object.freeze(s); };
+  if (!manifest || typeof manifest !== 'object') return done({ reason: 'no manifest' });
+  const digest = manifest.protocolDigest;
+  const covering = protocolsForLaw(manifest.lawId);
+  const expected = covering.map((p) => p.id);
+  if (digest === null || digest === undefined) return done({ expected });
+  const proto = covering.find((p) => p.digest === digest) || null;
+  if (!proto) {
+    const reason = expected.length
+      ? 'it is not the digest of ' + expected.join(' or ') + ' in this checkout'
+      : 'this checkout has no protocol for law ' + String(manifest.lawId);
+    return done({ state: 'unknown-digest', digest, reason, expected });
+  }
+  const st = proto.planned(manifest, emptyInputDigest);
+  return done({
+    state: st.planned ? 'planned' : 'definitions-only',
+    digest,
+    protocolId: proto.id,
+    file: proto.file,
+    round: proto.round,
+    standing: proto.standing,
+    hasPlan: proto.hasPlan,
+    planned: st.planned,
+    split: st.split,
+    reason: st.reason,
+    expected,
+  });
+}
+
+const STANDING_WORDS = Object.freeze({
+  'calibration': 'calibration: exact checks, no statistical claim',
+  'dry-run': 'dry run, no evidence',
+  'pre-registered': 'pre-registered',
+});
+
+/**
+ * One sentence for a status of protocolStatusOf: the same words on every surface that shows a short line.
+ * A protocol with standing 'dry-run' ALWAYS yields "dry run, no evidence", planned or not.
+ * (The longer lines of `scm model validate` and of the studio's evidence pane are older and are pinned
+ * word for word by tests; they are built from the same status, so they cannot decide differently.)
+ * @returns {string}
+ */
+function protocolSentence(status) {
+  if (!status || status.state === 'none') return 'no protocol: the manifest carries no protocol digest';
+  if (status.state === 'unknown-digest') {
+    return 'protocol unknown: the digest the manifest carries cannot be checked (' + status.reason + ')';
+  }
+  const standing = STANDING_WORDS[status.standing] || String(status.standing);
+  const named = 'protocol ' + status.protocolId + (status.round ? ' (' + status.round + ')' : '');
+  if (status.standing === 'dry-run') {
+    return (status.planned ? 'a planned run of ' + named + ' (' + status.reason + ')' : 'uses the measure definitions of ' + named + ', not a planned run (' + status.reason + ')') + ': ' + standing;
+  }
+  if (!status.hasPlan) return 'matches the text of ' + named + ': ' + standing;
+  if (status.planned) {
+    return 'on the plan of ' + named + ' (' + status.reason + '), ' + standing + ': on the plan and nothing more; a run counts only if the committed runner made it from a pushed commit';
+  }
+  return 'uses the measure definitions of ' + named + ', not a planned run (' + status.reason + '): counts for nothing';
+}
+
+__exports.protocolById = protocolById;
+__exports.protocolByDigest = protocolByDigest;
+__exports.protocolsForLaw = protocolsForLaw;
+__exports.presetProtocolFor = presetProtocolFor;
+__exports.seedClass = seedClass;
+__exports.protocolStatusOf = protocolStatusOf;
+__exports.protocolSentence = protocolSentence;
+__exports.PROTOCOLS = PROTOCOLS;
+__exports.STANDINGS = STANDINGS;
+__exports.DECLARED_SHARING = DECLARED_SHARING;
+};
+
+// ---- src/observe/glyphs.js ----
+__defs["src/observe/glyphs.js"] = function (__exports, __req) {
+// The glyph registry: how the site values of one kind of state are drawn and said in words.
+//
+// A glyph is looked up by id. A law names its glyph (Law v2, field `glyph`); nothing outside this file
+// decides how a kind of state looks. Both renderers read from here: the SVG witness (src/observe/witness.js)
+// takes `draw`, the studio plate (src/ui/viewport.js) takes `plate`, and every text alternative takes
+// `describe`. A new kind of state is one registerGlyph call in its own file; no file in src/ui changes.
+//
+// A glyph reads site values and returns text and plain data. It holds no reference to a run, touches no
+// document and cannot change a state. Nothing is told by colour alone.
+//
+//   glyph = {
+//     id,
+//     draw(values, layout)  -> {body, words, encoding, loss}   the SVG marks of the witness, and what they lose
+//     legend()              -> [{text}]                        how to read the plate without colour
+//     describe(values)      -> string                          the state in plain words
+//     plate: {                                                 the studio's live picture, as data
+//       site(v, r)          -> {cls, mark, ring, body, needle, zero, text}
+//       line(values, edge)  -> string                          a class for a line, or ''
+//       lineNote(values, edge, k, descriptors) -> string       a short note under a line name, or ''
+//       marksChange         boolean                            ring a site whose value just changed
+//       diff(d)             -> string|null                     a difference written out; null = "differs" only
+//       change(before, after) -> string                        what an input changed, in words, or ''
+//     },
+//     table: {row, cell(v) -> string, note, stateNote},        the table of raw values
+//     invalidReading,                                          words for a tick whose reading is invalid
+//   }
+// `draw`, `legend` and `describe` are required. The rest has plain defaults (a number beside each site).
+//
+// The three glyphs of this slice draw on the one hand-made seven-point layout of src/projection.js. They
+// accept a layout argument and do not read it. Their drawing code was moved here from witness.js unchanged:
+// the bytes of every witness, and so every witness digest, are the same as before the move.
+
+const { ScmError } = __req("src/kernel/errors.js");
+const { PROJECTION } = __req("src/projection.js");
+const { dsin, dcos } = __req("src/detmath.js");
+
+const COLOR = Object.freeze({
+  ground: '#0b1020', line: '#6366F1', on: '#22D3EE', plus: '#34D399', minus: '#F97316', phase: '#A855F7', mark: '#EC4899', text: '#E2E8F0', dim: '#94A3B8',
+});
+
+const DEAD_BAND = 0.05; // the same dead band as the sign pattern of scm/features/e1/0.1
+
+function esc(s) {
+  return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+}
+
+function f1(v) {
+  return v.toFixed(1);
+}
+
+function signed(v, digits) {
+  const t = Math.abs(v).toFixed(digits);
+  if (Number(t) === 0) return t;
+  return (v < 0 ? '-' : '+') + t;
+}
+
+/** Fixed decimals with a real minus sign and an explicit plus, so sign never rests on colour. */
+function formatNumber(v, digits) {
+  if (v === null || v === undefined) return 'none';
+  if (typeof v !== 'number') return String(v);
+  if (!Number.isFinite(v)) return String(v);
+  const d = digits === undefined ? 3 : digits;
+  const text = Math.abs(v).toFixed(d);
+  if (Number(text) === 0) return text;
+  return (v < 0 ? '\u2212' : '+') + text;
+}
+
+function siteLabel(site, x, y) {
+  return '<text x="' + (x - 58) + '" y="' + (y - 40) + '" font-size="34" fill="' + COLOR.dim + '" text-anchor="middle">' + site + '</text>';
+}
+
+function valueText(x, y, text) {
+  return '<text x="' + x + '" y="' + (y + 84) + '" font-size="30" fill="' + COLOR.text + '" text-anchor="middle">' + esc(text) + '</text>';
+}
+
+// ---------------------------------------------------------------------------------------------
+// The witness marks. Moved from witness.js without a change.
+// ---------------------------------------------------------------------------------------------
+
+function drawBits(values) {
+  const on = [];
+  const off = [];
+  let s = '';
+  for (let site = 1; site <= 7; site++) {
+    const [x, y] = PROJECTION.points[site];
+    const v = values[site - 1] ? 1 : 0;
+    (v ? on : off).push(site);
+    s += '<g><title>Site ' + site + ' is ' + v + '</title>';
+    if (v) s += '<circle cx="' + x + '" cy="' + y + '" r="40" fill="' + COLOR.on + '" stroke="' + COLOR.ground + '" stroke-width="6"/>';
+    else s += '<circle cx="' + x + '" cy="' + y + '" r="37" fill="' + COLOR.ground + '" stroke="' + COLOR.on + '" stroke-width="6"/>';
+    s += '<text x="' + x + '" y="' + (y + 13) + '" font-size="38" font-weight="700" fill="' + (v ? COLOR.ground : COLOR.on) + '" text-anchor="middle">' + v + '</text>';
+    s += siteLabel(site, x, y) + '</g>';
+  }
+  const words = 'Sites on: ' + (on.length ? on.join(', ') : 'none') + '. Sites off: ' + (off.length ? off.join(', ') : 'none') + '.';
+  return { body: s, words,
+    encoding: ['A site that is 1 is a filled disc with the digit 1; a site that is 0 is a ring with the digit 0.', 'The small number beside a site is its label, 1 to 7.'],
+    loss: [] };
+}
+
+function drawReal(values) {
+  let s = '';
+  const parts = [];
+  for (let site = 1; site <= 7; site++) {
+    const [x, y] = PROJECTION.points[site];
+    const v = values[site - 1];
+    const mag = Math.abs(v) > 1.5 ? 1.5 : Math.abs(v);
+    const r = 16 + 28 * mag / 1.5;
+    const kind = v > DEAD_BAND ? 'plus' : v < -DEAD_BAND ? 'minus' : 'undecided';
+    const txt = signed(v, 3);
+    parts.push('site ' + site + ' ' + kind + ' ' + txt);
+    s += '<g><title>Site ' + site + ': x = ' + txt + ' (' + kind + ')</title>';
+    if (kind === 'undecided') {
+      s += '<circle cx="' + x + '" cy="' + y + '" r="' + f1(r) + '" fill="' + COLOR.ground + '" stroke="' + COLOR.dim + '" stroke-width="5" stroke-dasharray="8 8"/>';
+    } else {
+      const c = kind === 'plus' ? COLOR.plus : COLOR.minus;
+      s += '<circle cx="' + x + '" cy="' + y + '" r="' + f1(r) + '" fill="' + c + '" stroke="' + COLOR.ground + '" stroke-width="6"/>';
+      s += '<path d="M' + f1(x - r * 0.55) + ' ' + y + ' h' + f1(r * 1.1) + (kind === 'plus' ? ' M' + x + ' ' + f1(y - r * 0.55) + ' v' + f1(r * 1.1) : '') + '" stroke="' + COLOR.ground + '" stroke-width="8" fill="none"/>';
+    }
+    s += siteLabel(site, x, y) + valueText(x, y, txt) + '</g>';
+  }
+  return { body: s, words: 'Values: ' + parts.join('; ') + '.',
+    encoding: ['Disc size grows with |x| and stops growing at |x| = 1.5.', 'A plus mark and a filled disc: x above ' + DEAD_BAND + '. A minus mark and a filled disc: x below -' + DEAD_BAND + '. A dashed ring with no mark: |x| inside the dead band, sign not decided.', 'The number under a site is x to three decimals.'],
+    loss: ['Values are rounded to three decimals in the text; disc size saturates at |x| = 1.5.', 'The outside drive u is part of the state and is not drawn.'] };
+}
+
+function drawPhase(values) {
+  let s = '';
+  const parts = [];
+  const R = 44;
+  for (let site = 1; site <= 7; site++) {
+    const [x, y] = PROJECTION.points[site];
+    const v = values[site - 1];
+    const txt = signed(v, 3);
+    parts.push('site ' + site + ' ' + txt);
+    const nx = x + R * dcos(v);
+    const ny = y - R * dsin(v); // counter-clockwise is positive: the picture's y axis points down
+    s += '<g><title>Site ' + site + ': phase ' + txt + ' radians</title>';
+    s += '<circle cx="' + x + '" cy="' + y + '" r="' + R + '" fill="' + COLOR.ground + '" stroke="' + COLOR.phase + '" stroke-width="5"/>';
+    s += '<line x1="' + (x + R - 10) + '" y1="' + y + '" x2="' + (x + R + 10) + '" y2="' + y + '" stroke="' + COLOR.dim + '" stroke-width="4"/>';
+    s += '<line x1="' + x + '" y1="' + y + '" x2="' + f1(nx) + '" y2="' + f1(ny) + '" stroke="' + COLOR.text + '" stroke-width="7" stroke-linecap="round"/>';
+    s += '<circle cx="' + f1(nx) + '" cy="' + f1(ny) + '" r="9" fill="' + COLOR.mark + '"/>';
+    s += siteLabel(site, x, y) + valueText(x, y, txt) + '</g>';
+  }
+  return { body: s, words: 'Phases in radians: ' + parts.join('; ') + '.',
+    encoding: ['Each site is a dial. The needle points along the phase: zero is to the right (the short tick), positive turns counter-clockwise.', 'The number under a site is the phase wrapped into -PI..PI, to three decimals.'],
+    loss: ['Phases are wrapped into -PI..PI: how many whole turns a site has made is not shown.', 'The common phase of all seven sites is drawn, but no relative descriptor depends on it.', 'The outside drive u is part of the state and is not drawn.'] };
+}
+
+// ---------------------------------------------------------------------------------------------
+// The registry
+// ---------------------------------------------------------------------------------------------
+
+/** The numbers of every site, as words. Used when a glyph has nothing better to say. */
+function listValues(head, values) {
+  return head + values.map((v, i) => 'site ' + (i + 1) + ' ' + formatNumber(v, 3)).join(', ') + '.';
+}
+
+const NOT_USABLE = ' the reading of this tick is not usable; see the numeric events below';
+
+const PLAIN_PLATE = Object.freeze({
+  site(v, r) { return { cls: '', mark: '', ring: r, body: null, needle: null, zero: false, text: formatNumber(v, 3) }; },
+  line() { return ''; },
+  lineNote() { return ''; },
+  marksChange: false,
+  diff(d) { return formatNumber(d, 3); },
+  change() { return ''; },
+});
+
+const PLAIN_TABLE = Object.freeze({
+  row: 'Value',
+  cell(v) { return formatNumber(v, 2); },
+  note: 'The table rounds to two decimals. The serialized state below is exact.',
+  stateNote: null,
+});
+
+function complete(id, glyph) {
+  return Object.freeze({
+    id,
+    draw: glyph.draw,
+    legend: glyph.legend,
+    describe: glyph.describe,
+    plate: Object.freeze(Object.assign({}, PLAIN_PLATE, glyph.plate || {})),
+    table: Object.freeze(Object.assign({}, PLAIN_TABLE, glyph.table || {})),
+    invalidReading: typeof glyph.invalidReading === 'string' ? glyph.invalidReading : NOT_USABLE,
+  });
+}
+
+const GLYPHS = new Map();
+
+/**
+ * Add a glyph under an id. Call it while a module loads, never later: a picture must not depend on what
+ * ran before it. An id is registered once; a second registration is refused.
+ */
+function registerGlyph(id, glyph) {
+  if (typeof id !== 'string' || !id) throw new ScmError('E_MANIFEST', 'a glyph needs an id');
+  if (GLYPHS.has(id)) throw new ScmError('E_MANIFEST', 'glyph ' + id + ' is registered already');
+  for (const part of ['draw', 'legend', 'describe']) {
+    if (!glyph || typeof glyph[part] !== 'function') throw new ScmError('E_MANIFEST', 'glyph ' + id + ' has no ' + part + ' function');
+  }
+  GLYPHS.set(id, complete(id, glyph));
+}
+
+/** The ids registered, sorted. */
+function glyphIds() {
+  return [...GLYPHS.keys()].sort();
+}
+
+/** @returns the glyph registered under `id`; throws E_UNKNOWN_LAW when there is none */
+function glyphFor(id) {
+  const glyph = typeof id === 'string' ? GLYPHS.get(id) : undefined;
+  if (!glyph) throw new ScmError('E_UNKNOWN_LAW', 'no witness for state kind ' + String(id));
+  return glyph;
+}
+
+/** The stand-in for "no law" and for a kind nobody registered: plain numbers, no witness, no legend. */
+const BLANK_GLYPH = complete('none', {
+  draw() { throw new ScmError('E_UNKNOWN_LAW', 'no witness for state kind none'); },
+  legend() { return []; },
+  describe(values) { return listValues('Value: ', values); },
+});
+
+/**
+ * The glyph id a law names. Law v2 says it in `glyph`. A law of the first interface names none: its glyph
+ * is registered under the name of its kind of state, so that name is passed along as the id.
+ * Null when the law names nothing.
+ */
+function glyphIdOf(law) {
+  if (!law) return null;
+  if (typeof law.glyph === 'string' && GLYPHS.has(law.glyph)) return law.glyph;
+  const shaped = law.state ? law.state.kind : undefined;
+  const named = shaped || law.stateKind;
+  if (typeof named === 'string' && named) return named;
+  return typeof law.glyph === 'string' ? law.glyph : null;
+}
+
+/** The glyph of a law; throws E_UNKNOWN_LAW when the law names none that is registered. */
+function glyphOfLaw(law) {
+  return glyphFor(glyphIdOf(law));
+}
+
+/** The glyph of a law for the studio, which must draw something for every law: BLANK_GLYPH when none is registered. */
+function plateGlyph(law) {
+  const id = glyphIdOf(law);
+  return id !== null && GLYPHS.has(id) ? GLYPHS.get(id) : BLANK_GLYPH;
+}
+
+/** The same, by id (the plate is handed an id, never a law). */
+function plateGlyphById(id) {
+  return typeof id === 'string' && GLYPHS.has(id) ? GLYPHS.get(id) : BLANK_GLYPH;
+}
+
+/** The legend that goes with a law: how to read the marks without colour. */
+function legendFor(law) {
+  return plateGlyph(law).legend().map((item) => item.text);
+}
+
+/** Plain words for a state, used as the text alternative of every picture of it. */
+function describeState(law, values, tick) {
+  if (!law || !values) return 'No state to show.';
+  return 'Tick ' + tick + '. ' + plateGlyph(law).describe(values);
+}
+
+// ---------------------------------------------------------------------------------------------
+// The three glyphs of this slice
+// ---------------------------------------------------------------------------------------------
+
+registerGlyph('bits7', {
+  draw(values) { return drawBits(values); },
+  legend() {
+    return [
+      { text: 'Filled disc with 1: the site is on. Open ring with 0: off.' },
+      { text: 'A line is drawn heavier the more of its three sites are on.' },
+      { text: 'Dashed outer ring: this site changed in the last step.' },
+    ];
+  },
+  describe(values) {
+    const on = [];
+    for (let i = 0; i < values.length; i++) if (values[i]) on.push(i + 1);
+    return on.length ? 'Sites on: ' + on.join(', ') + '.' : 'No site is on.';
+  },
+  plate: {
+    site(v, r) {
+      if (v) return { cls: 'is-on', mark: '1', ring: r, body: r - 7, needle: null, zero: false, text: 'on' };
+      return { cls: 'is-off', mark: '0', ring: r, body: null, needle: null, zero: false, text: 'off' };
+    },
+    line(values, edge) {
+      let on = 0;
+      for (const site of edge) if (values[site - 1]) on++;
+      return 'has-' + on;
+    },
+    lineNote(values, edge) {
+      let on = 0;
+      for (const site of edge) if (values[site - 1]) on++;
+      return on + ' of 3 on';
+    },
+    marksChange: true,
+    diff() { return null; },
+    change(before, after) {
+      const changed = [];
+      for (let i = 0; i < after.length; i++) if (before[i] !== after[i]) changed.push('site ' + (i + 1) + ' is now ' + (after[i] ? 'on' : 'off'));
+      return changed.length ? changed.join(', ') + '.' : 'The state did not change.';
+    },
+  },
+  table: { row: 'Value', cell(v) { return String(v); }, note: null, stateNote: null },
+  invalidReading: ' this describes the READING of this tick, not the run: more than one site changed in one tick, so no single fold explains the step and the observer names none. The run itself is still complete and exact.',
+});
+
+registerGlyph('real7', {
+  draw(values) { return drawReal(values); },
+  legend() {
+    return [
+      { text: 'Disc size is the size of the value. The mark inside is its sign; the number is beside the site.' },
+      { text: 'Solid disc: plus. Outlined disc: minus.' },
+    ];
+  },
+  describe(values) { return listValues('Value: ', values); },
+  plate: {
+    site(v, r) {
+      return {
+        cls: v > 0 ? 'is-plus' : v < 0 ? 'is-minus' : 'is-zero',
+        mark: v > 0 ? '+' : v < 0 ? '\u2212' : '0',
+        ring: r + 8, body: 12 + 38 * Math.min(1, Math.abs(v) / 1.5), needle: null, zero: false,
+        text: formatNumber(v, 3),
+      };
+    },
+    lineNote(values, edge) {
+      let p = 1;
+      for (const site of edge) p *= values[site - 1];
+      return 'product ' + formatNumber(p, 2);
+    },
+  },
+});
+
+registerGlyph('phase7', {
+  draw(values) { return drawPhase(values); },
+  legend() {
+    return [
+      { text: 'The needle is the phase, and the number beside the site is the phase in radians. Zero points right; a positive phase turns counter-clockwise.' },
+      { text: 'Only differences between needles are physical in this law; a common turn of all seven changes nothing.' },
+    ];
+  },
+  describe(values) { return listValues('Phase in radians: ', values); },
+  plate: {
+    // zero points right, a positive phase turns counter-clockwise
+    site(v, r) { return { cls: 'is-phase', mark: '', ring: r, body: 6, needle: v, zero: true, text: formatNumber(v, 3) }; },
+    lineNote(values, edge, k, descriptors) {
+      const w = descriptors ? descriptors['windingL' + k] : undefined;
+      if (w === undefined) return '';
+      return w === null ? 'winding not valid' : 'winding ' + formatNumber(w, 0);
+    },
+  },
+  table: { row: 'Phase', stateNote: 'The table shows the phase wrapped into one turn. The serialized state keeps it unwrapped.' },
+});
+
+__exports.esc = esc;
+__exports.formatNumber = formatNumber;
+__exports.registerGlyph = registerGlyph;
+__exports.glyphIds = glyphIds;
+__exports.glyphFor = glyphFor;
+__exports.glyphIdOf = glyphIdOf;
+__exports.glyphOfLaw = glyphOfLaw;
+__exports.plateGlyph = plateGlyph;
+__exports.plateGlyphById = plateGlyphById;
+__exports.legendFor = legendFor;
+__exports.describeState = describeState;
+__exports.COLOR = COLOR;
+__exports.BLANK_GLYPH = BLANK_GLYPH;
+};
+
 // ---- src/ui/session.js ----
 __defs["src/ui/session.js"] = function (__exports, __req) {
 // The studio's hold on one run. No document, no window: this file also runs in node (tests/ui-*.test.mjs).
@@ -4997,17 +6577,27 @@ __defs["src/ui/session.js"] = function (__exports, __req) {
 //   (a) a typed input event handed to sim.step([...]), or
 //   (b) a new manifest, validated by the kernel, from which a fresh sim is built.
 // A longer horizon, a changed parameter and a pasted manifest all go through (b).
+//
+// This file is also where the studio meets the shared surfaces, so the panes never ask a law what kind it is:
+//   laws        src/kernel/lawkit/catalog.js and shape.js (Law v2: law.time, law.state, law.glyph)
+//   presets     src/kernel/presets.js
+//   protocols   src/kernel/protocols/index.js (one registry, one status, one short sentence)
+//   pictures    src/observe/glyphs.js
 
-const { LAWS } = __req("src/kernel/registry.js");
+const { CATALOG, lawFor } = __req("src/kernel/lawkit/catalog.js");
+const { normalizeLaw } = __req("src/kernel/lawkit/shape.js");
+const { stepCheck } = __req("src/kernel/lawkit/stepcheck.js");
 const { createSim, runManifest } = __req("src/kernel/run.js");
 const { makeManifest, validateManifest, parseJsonStrict, emptyInputs } = __req("src/kernel/manifest.js");
 const { digestOf } = __req("src/kernel/digest.js");
 const { compareRuns } = __req("src/kernel/compare.js");
 const { LIMITS, LAW, LAW_VERSION } = __req("src/kernel/contracts.js");
-const { E0_PRESETS, E0_COMPARISONS } = __req("src/kernel/e0/presets.js");
-const { PROTOCOL_E0 } = __req("src/kernel/e0/protocol.js");
-const { E1_PRESETS, E2_PRESETS, LAW_COMPARISONS } = __req("src/kernel/laws/presets.js");
-const { PROTOCOL_E1_E2, PROTOCOLS_E1_E2, protocolByDigest, plannedRunStatus } = __req("src/kernel/laws/protocol.js");
+const { allPresets, allComparisons } = __req("src/kernel/presets.js");
+const { protocolsForLaw, presetProtocolFor, protocolStatusOf, protocolSentence } = __req("src/kernel/protocols/index.js");
+const { seedRefusal, currentRelease } = __req("src/kernel/laws/protocol.js");
+
+// Words for a state and for a number live with the glyphs; they are handed on under their old names.
+{ const __m = __req("src/observe/glyphs.js"); __exports.describeState = __m.describeState; __exports.formatNumber = __m.formatNumber; }
 
 /** Run fn; never throws. -> {ok:true, value} or {ok:false, code, message} */
 function attempt(fn) {
@@ -5047,6 +6637,7 @@ function inputsOf(inputs) {
  * It is built through makeManifest like any other manifest. Null when the kernel cannot build it yet.
  */
 function blankFoldPreset() {
+  const proto = presetProtocolFor(LAW.E0);
   const made = attempt(() => makeManifest({
     schema: 'scm/model/0.1',
     modelId: 'studio-blank-fold',
@@ -5055,7 +6646,7 @@ function blankFoldPreset() {
     seed: '00000000',
     maxTicks: 16,
     parameters: { initBits: '1101000', pairTopology: 'none', tripleTopology: 'fano' },
-    protocolDigest: PROTOCOL_E0 && PROTOCOL_E0.digest ? PROTOCOL_E0.digest : null,
+    protocolDigest: proto && proto.digest ? proto.digest : null,
   }, { schema: 'scm/input/0.1', events: [] }));
   if (!made.ok) return null;
   return {
@@ -5073,7 +6664,7 @@ function blankFoldPreset() {
 function listPresets() {
   const out = [];
   const seen = new Set();
-  for (const p of [...list(E0_PRESETS), ...list(E1_PRESETS), ...list(E2_PRESETS)]) {
+  for (const p of list(allPresets())) {
     if (!p || typeof p.id !== 'string' || !p.manifest || seen.has(p.id)) continue;
     seen.add(p.id);
     out.push(p);
@@ -5091,51 +6682,97 @@ function listPresets() {
 }
 
 function listComparisons() {
-  return [...list(E0_COMPARISONS), ...list(LAW_COMPARISONS)].filter((c) => c && typeof c.id === 'string');
+  return list(allComparisons()).filter((c) => c && typeof c.id === 'string');
 }
 
+/** Every law that can run, as Law v2. */
 function listLaws() {
-  return list(LAWS);
+  return list(CATALOG);
 }
 
 /**
- * The protocol whose digest the presets of a law carry, or null. -> {id, file, digest}
- * For E1 and E2 this is version 0.1 (round one, a dry run), whose measure definitions the presets carry;
- * it is not the protocol of new evidence, which is version 0.2.
- * protocolStatus below also recognises version 0.2 by its digest.
+ * The Law v2 of a law: the same law, with its time base, its state and its glyph said as fields.
+ * The panes read those and never the name of a state kind or of a numeric mode.
  */
-function protocolFor(lawId) {
-  const p = lawId === LAW.E0 ? PROTOCOL_E0 : PROTOCOL_E1_E2;
-  return p && typeof p === 'object' ? p : null;
+function shapeOf(law) {
+  return law ? normalizeLaw(law) : null;
 }
 
-/** Words for the protocol line of the evidence panel. */
+/**
+ * The protocol whose digest the presets of a law carry, or null. -> a Protocol of src/kernel/protocols/index.js
+ * For E1 and E2 this is version 0.1 (round one, a dry run), whose measure definitions the presets carry;
+ * it is not the protocol of new evidence, which is version 0.2.
+ */
+function protocolFor(lawId) {
+  return presetProtocolFor(lawId);
+}
+
+/**
+ * Words for the protocol line of the evidence panel.
+ * What is decided (which protocol, on its plan or not, its standing) is decided by protocolStatusOf of the
+ * protocol registry, the same call the command line makes. This function only writes the studio's long line
+ * from that status. A manifest without a digest reads "protocol not frozen yet".
+ * -> {frozen, planned?, dryRun?, text, sentence, digest}   sentence = the one short wording every surface shares
+ */
 function protocolStatus(manifest) {
-  const declared = manifest ? manifest.protocolDigest : null;
-  if (declared === null || declared === undefined) return { frozen: false, text: 'protocol not frozen yet', digest: null };
-  if (manifest.lawId !== LAW.E0) {
-    // E1 and E2: two versions are known by their digests.
-    const proto = protocolByDigest(declared);
-    if (proto) {
-      // The digest says which text defines the measures. It does not say the run was made under the plan:
-      // that needs a planned seed, step, length and grid point as well.
-      const st = plannedRunStatus(manifest, EMPTY_INPUT_DIGEST);
-      const dry = proto.dryRun ? ' Protocol ' + proto.id + ' is ' + proto.round + ', a DRY RUN: excluded from evidence.' : '';
-      // Round two: being on the plan is all this page can check. It cannot see whether the commit of P-b exists.
-      const caution = proto.dryRun ? '' : ' This says the manifest is on the plan, nothing more. This page cannot see commits: a round-two run made before the protocol digest is in a pushed commit, or not by the committed tools, is VOID, counts as no evidence and spends its seed (protocol 0.2, P-b and P-g). Do not run a round-two training seed by hand.';
-      if (st.planned) return { frozen: true, planned: true, dryRun: proto.dryRun, text: 'a planned run of protocol ' + proto.id + ' (' + st.reason + '; ' + proto.file + ').' + dry + caution, digest: declared };
-      return { frozen: false, planned: false, dryRun: proto.dryRun, text: 'uses the measure definitions of protocol ' + proto.id + '; NOT a protocol run (' + st.reason + '). Nothing seen here counts for or against the protocol.' + dry, digest: declared };
-    }
-    return { frozen: true, text: 'does NOT match this build\'s copy of ' + PROTOCOLS_E1_E2.map((x) => x.id).join(' or ') + '; the run was made under a different protocol text', digest: declared };
+  const st = protocolStatusOf(manifest, EMPTY_INPUT_DIGEST);
+  const sentence = protocolSentence(st);
+  if (st.state === 'none') return { frozen: false, text: 'protocol not frozen yet', sentence, digest: null };
+  const digest = st.digest;
+  if (st.state === 'unknown-digest') {
+    if (!st.expected.length) return { frozen: true, text: 'declared by the manifest; this build has no protocol file to check it against', sentence, digest };
+    return { frozen: true, text: 'does NOT match this build\'s copy of ' + st.expected.join(' or ') + '; the run was made under a different protocol text', sentence, digest };
   }
-  const known = protocolFor(manifest.lawId);
-  if (known && known.digest === declared) {
-    return { frozen: true, planned: true, text: 'matches the protocol text ' + known.id + ' (' + known.file + ')', digest: declared };
+  const dryRun = st.standing === 'dry-run';
+  // A protocol without a plan (the exact universe): the digest is all there is to match.
+  if (!st.hasPlan) return { frozen: true, planned: st.planned, dryRun, text: 'matches the protocol text ' + st.protocolId + ' (' + st.file + ')', sentence, digest };
+  // The digest says which text defines the measures. It does not say the run was made under the plan:
+  // that needs a planned seed, step, length and grid point as well.
+  const dry = dryRun ? ' Protocol ' + st.protocolId + ' is ' + st.round + ', a DRY RUN: excluded from evidence.' : '';
+  // Round two: being on the plan is all this page can check. It cannot see whether the commit of P-b exists.
+  const caution = dryRun ? '' : ' This says the manifest is on the plan, nothing more. This page cannot see commits: a round-two run made before the protocol digest is in a pushed commit, or not by the committed tools, is VOID, counts as no evidence and spends its seed (protocol 0.2, P-b and P-g). Do not run a round-two training seed by hand.';
+  if (st.planned) return { frozen: true, planned: true, dryRun, text: 'a planned run of protocol ' + st.protocolId + ' (' + st.reason + '; ' + st.file + ').' + dry + caution, sentence, digest };
+  return { frozen: false, planned: false, dryRun, text: 'uses the measure definitions of protocol ' + st.protocolId + '; NOT a protocol run (' + st.reason + '). Nothing seen here counts for or against the protocol.' + dry, sentence, digest };
+}
+
+function seedSpan(seeds) {
+  const sorted = seeds.slice().sort();
+  return '(' + sorted[0] + ' to ' + sorted[sorted.length - 1] + ')';
+}
+
+/**
+ * A sentence for the seed field about the seeds the protocols of a law reserve, or '' when they reserve none.
+ * Read from the seed lists of the protocol registry. It describes; the refusal itself is the kernel's.
+ */
+function reservedSeedNote(lawId) {
+  return reservedSeedNoteOf(list(protocolsForLaw(lawId)), lawId);
+}
+
+/**
+ * The same sentence for a given list of protocols (so the wording can be tested for a protocol this checkout
+ * does not have). It says "refused" only for a seed the pinned rule of the kernel refuses in this checkout
+ * (seedRefusal of src/kernel/laws/protocol.js under the release of the checkout). The kernel knows the
+ * reserved seeds of protocols e1-e2 only: for a seed another protocol reserves it says plainly that the
+ * kernel, the command line and this page do NOT refuse it.
+ */
+function reservedSeedNoteOf(protocols, lawId) {
+  const release = currentRelease();
+  const refused = (s) => seedRefusal(s, lawId, release) !== null;
+  const heldOut = [];
+  for (const p of protocols) for (const s of p.seeds.heldOut) if (!heldOut.includes(s)) heldOut.push(s);
+  const heldRefused = heldOut.filter(refused);
+  const heldOpen = heldOut.filter((s) => !refused(s));
+  let note = '';
+  if (heldRefused.length) note += ' The ' + heldRefused.length + ' held-out seeds of the protocols ' + seedSpan(heldRefused) + ' are refused: they are reserved.';
+  if (heldOpen.length) note += ' The ' + heldOpen.length + ' held-out seeds of the protocols ' + seedSpan(heldOpen) + ' are reserved, and NOTHING HERE REFUSES THEM: this page and the kernel do not hold them back. Do not run them by hand.';
+  for (const p of protocols) {
+    const unused = p.seeds.train.filter((s) => !p.seeds.spent.includes(s));
+    const closed = unused.filter(refused);
+    const open = unused.filter((s) => !refused(s));
+    if (closed.length) note += ' The ' + closed.length + ' training seeds of protocol ' + p.id + ' ' + seedSpan(closed) + ' are refused until the training grant of that protocol is committed.';
+    if (open.length) note += ' The ' + open.length + ' training seeds of protocol ' + p.id + ' ' + seedSpan(open) + ' are reserved for its runner, and NOTHING HERE REFUSES THEM. Do not run them by hand.';
   }
-  if (known && known.digest) {
-    return { frozen: true, text: 'does NOT match this build\'s copy of ' + known.id + '; the run was made under a different protocol text', digest: declared };
-  }
-  return { frozen: true, text: 'declared by the manifest; this build has no protocol file to check it against', digest: declared };
+  return note;
 }
 
 const EMPTY_INPUT_DIGEST = digestOf(emptyInputs());
@@ -5216,7 +6853,10 @@ function createSession() {
     edited: false, // parameters changed away from the preset
 
     get ready() { return !!this.sim; },
-    get law() { return this.sim ? this.sim.law : null; },
+    /** The law of the run, as Law v2 (see shapeOf). */
+    get law() { return this.sim ? shapeOf(this.sim.law) : null; },
+    /** True when the law advances by a step size dt, false when it counts whole ticks. */
+    get stepped() { const law = this.law; return !!law && law.time.kind === 'dt'; },
     get head() { return this.sim ? this.sim.tick : 0; },
     get horizon() { return this.sim ? this.sim.manifest.maxTicks : 0; },
     get atHorizon() { return !!this.sim && this.sim.tick >= this.sim.manifest.maxTicks; },
@@ -5520,6 +7160,21 @@ function createSession() {
     },
 
     /**
+     * The step-size check of the model as declared, over its whole horizon, with every input recorded so far:
+     * the same run at dt, dt/2 and dt/4. The manifest goes through makeManifest and is validated again by the
+     * check itself, so this is no way round a refusal. -> {ok, value: the result of stepCheck} or {ok:false, code, message}
+     */
+    stepCheck() {
+      const exp = this.exportRun();
+      if (!exp.ok) return exp;
+      return attempt(() => {
+        const inputs = inputsOf(exp.value.inputs);
+        const manifest = makeManifest(partialOf(this.sim.manifest), inputs);
+        return stepCheck({ manifest, inputs });
+      });
+    },
+
+    /**
      * Exact rerun: run the exported manifest and inputs again from nothing and compare the five digests.
      * -> {ok, rows:[{artifact, expected, actual, same}], code?, message?}
      */
@@ -5551,8 +7206,8 @@ function runPair(left, right) {
     if (!left || !right) throw new Error('choose a run for each side');
     const a = runManifest(clone(left.manifest), inputsOf(left.inputs));
     const b = runManifest(clone(right.manifest), inputsOf(right.inputs));
-    const lawA = LAWS.find((l) => l.id === a.manifest.lawId);
-    const lawB = LAWS.find((l) => l.id === b.manifest.lawId);
+    const lawA = lawFor(a.manifest.lawId, a.manifest.lawVersion);
+    const lawB = lawFor(b.manifest.lawId, b.manifest.lawVersion);
     const values = (law, run) => list(run.trace).map((rec) => {
       const got = attempt(() => Array.from(law.siteValues(law.parseState(rec.state))));
       return got.ok ? got.value : null;
@@ -5565,30 +7220,6 @@ function runPair(left, right) {
       ticks: Math.max(list(a.trace).length, list(b.trace).length) - 1,
     };
   });
-}
-
-/** Plain words for a state, used as the text alternative of every picture of it. */
-function describeState(law, values, tick) {
-  if (!law || !values) return 'No state to show.';
-  const head = 'Tick ' + tick + '. ';
-  if (law.stateKind === 'bits7') {
-    const on = [];
-    for (let i = 0; i < values.length; i++) if (values[i]) on.push(i + 1);
-    return head + (on.length ? 'Sites on: ' + on.join(', ') + '.' : 'No site is on.');
-  }
-  const parts = values.map((v, i) => 'site ' + (i + 1) + ' ' + formatNumber(v, 3));
-  return head + (law.stateKind === 'phase7' ? 'Phase in radians: ' : 'Value: ') + parts.join(', ') + '.';
-}
-
-/** Fixed decimals with a real minus sign and an explicit plus, so sign never rests on colour. */
-function formatNumber(v, digits) {
-  if (v === null || v === undefined) return 'none';
-  if (typeof v !== 'number') return String(v);
-  if (!Number.isFinite(v)) return String(v);
-  const d = digits === undefined ? 3 : digits;
-  const text = Math.abs(v).toFixed(d);
-  if (Number(text) === 0) return text;
-  return (v < 0 ? '\u2212' : '+') + text;
 }
 
 /** Short text for any descriptor value. */
@@ -5611,67 +7242,15 @@ __exports.partialOf = partialOf;
 __exports.listPresets = listPresets;
 __exports.listComparisons = listComparisons;
 __exports.listLaws = listLaws;
+__exports.shapeOf = shapeOf;
 __exports.protocolFor = protocolFor;
 __exports.protocolStatus = protocolStatus;
+__exports.reservedSeedNote = reservedSeedNote;
+__exports.reservedSeedNoteOf = reservedSeedNoteOf;
 __exports.createSession = createSession;
 __exports.runPair = runPair;
-__exports.describeState = describeState;
-__exports.formatNumber = formatNumber;
 __exports.formatValue = formatValue;
 __exports.DERIVATION_WORDS = DERIVATION_WORDS;
-};
-
-// ---- src/projection.js ----
-__defs["src/projection.js"] = function (__exports, __req) {
-// The one authored picture layout of the seven points and seven lines.
-// It is a PROJECTION OF INCIDENCE: distances and the round line mean nothing.
-// Both renderers (the SVG witness and the studio viewport) read their geometry from here,
-// so they can be compared with each other. Nothing here reads or changes simulator state.
-// OWNED BY THE ARCHITECT.
-
-const PROJECTION = Object.freeze({
-  id: 'scm/projection/fano-triangle/0.1',
-  viewBox: Object.freeze([0, 0, 1000, 1000]),
-  /** POINT_XY[site] = [x, y]; index 0 is unused. Corners 1, 2, 4; side middles 3, 5, 6; centre 7. */
-  points: Object.freeze([
-    null,
-    Object.freeze([500, 120]), // 1 top corner
-    Object.freeze([110, 796]), // 2 bottom left corner
-    Object.freeze([305, 458]), // 3 middle of side 1-2
-    Object.freeze([890, 796]), // 4 bottom right corner
-    Object.freeze([695, 458]), // 5 middle of side 1-4
-    Object.freeze([500, 796]), // 6 middle of side 2-4
-    Object.freeze([500, 571]), // 7 centre
-  ]),
-  /**
-   * How each line is drawn, by line index (same order as FANO_LINES).
-   * kind 'segment': a straight stroke from `from` to `to`, passing through the third point.
-   * kind 'circle':  the round line through the three side middles.
-   */
-  lines: Object.freeze([
-    Object.freeze({ index: 0, points: Object.freeze([1, 2, 3]), kind: 'segment', from: 1, to: 2 }),
-    Object.freeze({ index: 1, points: Object.freeze([1, 4, 5]), kind: 'segment', from: 1, to: 4 }),
-    Object.freeze({ index: 2, points: Object.freeze([1, 6, 7]), kind: 'segment', from: 1, to: 6 }),
-    Object.freeze({ index: 3, points: Object.freeze([2, 4, 6]), kind: 'segment', from: 2, to: 4 }),
-    Object.freeze({ index: 4, points: Object.freeze([2, 5, 7]), kind: 'segment', from: 2, to: 5 }),
-    Object.freeze({ index: 5, points: Object.freeze([3, 4, 7]), kind: 'segment', from: 4, to: 3 }),
-    Object.freeze({ index: 6, points: Object.freeze([3, 5, 6]), kind: 'circle', cx: 500, cy: 571, r: 225 }),
-  ]),
-  /** What this picture cannot tell you. Copied into every witness's metadata. */
-  loss: Object.freeze([
-    'Positions are chosen by hand. Distance, angle and the round shape of line 6 carry no information.',
-    'The picture shows one tick. Order in time is not in a still frame.',
-    'Which operation produced a state is not shown: several operations can lead to the same picture.',
-  ]),
-});
-
-/** [x, y] of a site (1..7). */
-function pointXY(site) {
-  return PROJECTION.points[site];
-}
-
-__exports.pointXY = pointXY;
-__exports.PROJECTION = PROJECTION;
 };
 
 // ---- src/ui/viewport.js ----
@@ -5682,8 +7261,11 @@ __defs["src/ui/viewport.js"] = function (__exports, __req) {
 //
 // Nothing is told by colour alone. A site that is on is a filled disc with the digit 1; off is an open ring
 // with 0. A real value has a size, a plus or minus mark and its number. A phase has a needle and its number.
+// Which of these a site gets is not decided here: the frame names a glyph, and the glyph (src/observe/glyphs.js)
+// says what one site looks like. This file only puts that on the page.
 
 const { PROJECTION, pointXY } = __req("src/projection.js");
+const { plateGlyphById } = __req("src/observe/glyphs.js");
 const { formatNumber } = __req("src/ui/session.js");
 
 const SVGNS = 'http://www.w3.org/2000/svg';
@@ -5825,7 +7407,7 @@ function lineShapes(triples) {
  * @returns {{node: SVGElement, render: (frame: object) => void}}
  *
  * frame = {
- *   stateKind, triples: number[][], pairs: number[][], values: number[7]|null, previous: number[7]|null,
+ *   glyph (the id of the law's glyph), triples: number[][], pairs: number[][], values: number[7]|null, previous: number[7]|null,
  *   tick, head, horizon, description,
  *   layers: {raw, derived, labels},
  *   selection: {line: number|null, target: number|null, site: number|null},
@@ -5971,7 +7553,8 @@ function createViewport(opts) {
       title.textContent = text;
       root.setAttribute('aria-label', text);
     }
-    root.setAttribute('data-kind', fr.stateKind || 'none');
+    const glyph = plateGlyphById(fr.glyph);
+    root.setAttribute('data-kind', glyph.id);
 
     // bezel
     const horizon = Math.max(1, fr.horizon || 1);
@@ -5991,11 +7574,8 @@ function createViewport(opts) {
     lineParts.forEach((part, k) => {
       let cls = 'line line-' + part.kind;
       if (sel.line === k) cls += ' is-selected';
-      if (values && fr.stateKind === 'bits7') {
-        let on = 0;
-        for (const site of part.edge) if (values[site - 1]) on++;
-        cls += ' has-' + on;
-      }
+      const lineMark = values ? glyph.plate.line(values, part.edge) : '';
+      if (lineMark) cls += ' ' + lineMark;
       part.g.setAttribute('class', cls);
       const note = layers.derived && fr.lineNotes && fr.lineNotes[k] ? fr.lineNotes[k] : '';
       if (part.note.textContent !== note) part.note.textContent = note;
@@ -6017,40 +7597,26 @@ function createViewport(opts) {
         cls += ' is-unknown';
         site.ring.setAttribute('r', SITE_R);
         site.mark.textContent = '?';
-      } else if (fr.stateKind === 'bits7') {
-        site.ring.setAttribute('r', SITE_R);
-        if (v) {
-          cls += ' is-on';
-          site.body.setAttribute('r', SITE_R - 7);
-          vis(site.body, true);
-          site.mark.textContent = '1';
-        } else {
-          cls += ' is-off';
-          site.mark.textContent = '0';
-        }
-        valueText = v ? 'on' : 'off';
-      } else if (fr.stateKind === 'real7') {
-        const r = 12 + 38 * Math.min(1, Math.abs(v) / 1.5);
-        site.ring.setAttribute('r', SITE_R + 8);
-        site.body.setAttribute('r', f1(r));
-        vis(site.body, true);
-        cls += v > 0 ? ' is-plus' : v < 0 ? ' is-minus' : ' is-zero';
-        site.mark.textContent = v > 0 ? '+' : v < 0 ? '\u2212' : '0';
-        valueText = formatNumber(v, 3);
       } else {
-        // phase: zero points right, a positive phase turns counter-clockwise
-        site.ring.setAttribute('r', SITE_R);
-        vis(site.zero, true);
-        vis(site.needle, true);
-        const nx = site.x + (SITE_R - 4) * Math.cos(v);
-        const ny = site.y - (SITE_R - 4) * Math.sin(v);
-        site.needle.setAttribute('d', 'M' + site.x + ' ' + site.y + 'L' + f1(nx) + ' ' + f1(ny));
-        site.body.setAttribute('r', 6);
-        vis(site.body, true);
-        cls += ' is-phase';
-        valueText = formatNumber(v, 3);
+        // what one site looks like is the glyph's answer; a needle points right at zero and turns counter-clockwise
+        const look = glyph.plate.site(v, SITE_R);
+        site.ring.setAttribute('r', f1(look.ring));
+        if (look.body !== null && look.body !== undefined) {
+          site.body.setAttribute('r', f1(look.body));
+          vis(site.body, true);
+        }
+        if (look.zero) vis(site.zero, true);
+        if (typeof look.needle === 'number') {
+          const nx = site.x + (SITE_R - 4) * Math.cos(look.needle);
+          const ny = site.y - (SITE_R - 4) * Math.sin(look.needle);
+          site.needle.setAttribute('d', 'M' + site.x + ' ' + site.y + 'L' + f1(nx) + ' ' + f1(ny));
+          vis(site.needle, true);
+        }
+        if (look.cls) cls += ' ' + look.cls;
+        site.mark.textContent = look.mark || '';
+        valueText = look.text || '';
       }
-      const didChange = known && prev !== null && prev !== undefined && prev !== v && fr.stateKind === 'bits7';
+      const didChange = known && prev !== null && prev !== undefined && prev !== v && glyph.plate.marksChange;
       vis(site.changed, didChange && layers.derived);
       const isTarget = sel.target === i + 1;
       const isSite = sel.site === i + 1;
@@ -6061,7 +7627,8 @@ function createViewport(opts) {
       const d = fr.diff ? fr.diff[i] : null;
       const differs = typeof d === 'number' && d !== 0;
       vis(site.diamond, differs);
-      site.diffText.textContent = differs ? '\u0394 ' + (fr.stateKind === 'bits7' ? 'differs' : formatNumber(d, 3)) : '';
+      const amount = differs ? glyph.plate.diff(d) : null;
+      site.diffText.textContent = differs ? '\u0394 ' + (amount === null ? 'differs' : amount) : '';
       site.g.setAttribute('class', cls);
       const shown = layers.raw ? valueText : '';
       if (site.value.textContent !== shown) site.value.textContent = shown;
@@ -6097,32 +7664,7 @@ function createViewport(opts) {
   return { node: root, render };
 }
 
-/** The legend that goes with a state kind: how to read the marks without colour. */
-function legendFor(stateKind) {
-  if (stateKind === 'bits7') {
-    return [
-      'Filled disc with 1: the site is on. Open ring with 0: off.',
-      'A line is drawn heavier the more of its three sites are on.',
-      'Dashed outer ring: this site changed in the last step.',
-    ];
-  }
-  if (stateKind === 'real7') {
-    return [
-      'Disc size is the size of the value. The mark inside is its sign; the number is beside the site.',
-      'Solid disc: plus. Outlined disc: minus.',
-    ];
-  }
-  if (stateKind === 'phase7') {
-    return [
-      'The needle is the phase, and the number beside the site is the phase in radians. Zero points right; a positive phase turns counter-clockwise.',
-      'Only differences between needles are physical in this law; a common turn of all seven changes nothing.',
-    ];
-  }
-  return [];
-}
-
 __exports.createViewport = createViewport;
-__exports.legendFor = legendFor;
 };
 
 // ---- src/ui/traces.js ----
@@ -6303,6 +7845,194 @@ function createTraces() {
 
 __exports.reduceSeries = reduceSeries;
 __exports.createTraces = createTraces;
+};
+
+// ---- src/kernel/runbundle.js ----
+__defs["src/kernel/runbundle.js"] = function (__exports, __req) {
+// The run bundle: the one shape a finished run has when it is written down, as file names and their texts.
+// `scm run` writes these texts into a folder; the studio and later tools can hold the same texts in memory.
+// This file reads no file and no clock: it turns a RunResult into texts and texts back into a RunResult.
+//
+//   manifest.json        canonical JSON of the manifest, one line
+//   inputs.json          canonical JSON of the inputs, one line
+//   trace.jsonl          one canonical line per record (raw state, every tick)
+//   observations.jsonl   derived features
+//   events.jsonl         observed symbols
+//   annotations.jsonl    operation labels, kept apart
+//   result.json          everything else of the RunResult (status, ticks, digests, metrics, validity, ...)
+//                        plus "artifacts": the SHA-256 of each of the six files above
+//
+// meta.json (machine facts and wall-clock time) is written by the command line next to these. It is not part
+// of the bundle and is under no digest.
+
+const { ScmError } = __req("src/kernel/errors.js");
+const { ERR } = __req("src/kernel/contracts.js");
+const { canonicalJson, digestText, toJsonl } = __req("src/kernel/digest.js");
+const { modelDigest, parseJsonStrict } = __req("src/kernel/manifest.js");
+
+/** The four record lists of a RunResult; each is one .jsonl file. */
+const RUN_LISTS = Object.freeze(['trace', 'observations', 'events', 'annotations']);
+
+/** The six files that "artifacts" in result.json describes, in the order they are written. */
+const RUN_DATA_FILES = Object.freeze(['manifest.json', 'inputs.json', 'trace.jsonl', 'observations.jsonl', 'events.jsonl', 'annotations.jsonl']);
+
+/** Every file of a bundle, in the order it is written. */
+const RUN_BUNDLE_FILES = Object.freeze(RUN_DATA_FILES.concat(['result.json']));
+
+/** The part of a RunResult that goes into result.json: every field but the manifest, the inputs and the four lists. */
+function summaryOf(result) {
+  const summary = {};
+  for (const k of Object.keys(result)) {
+    if (k !== 'manifest' && k !== 'inputs' && RUN_LISTS.indexOf(k) < 0) summary[k] = result[k];
+  }
+  return summary;
+}
+
+/**
+ * A RunResult as texts.
+ * @param {object} result a RunResult (docs/CONTRACTS.md, section 5)
+ * @returns {{files: {[name: string]: string}, artifacts: {[name: string]: string}}}
+ *   files = the seven texts, keyed by file name, in the order of RUN_BUNDLE_FILES;
+ *   artifacts = the SHA-256 of each of the six data files, as written into result.json
+ */
+function toRunBundle(result) {
+  const files = {};
+  const artifacts = {};
+  const put = (name, text) => {
+    files[name] = text;
+    artifacts[name] = digestText(text);
+  };
+  put('manifest.json', canonicalJson(result.manifest) + '\n');
+  put('inputs.json', canonicalJson(result.inputs) + '\n');
+  for (const name of RUN_LISTS) put(name + '.jsonl', toJsonl(result[name]));
+  const summary = summaryOf(result);
+  summary.artifacts = artifacts;
+  files['result.json'] = JSON.stringify(summary, null, 2) + '\n';
+  return { files, artifacts: Object.assign({}, artifacts) };
+}
+
+function fail(code, message) {
+  throw new ScmError(code, message);
+}
+
+/**
+ * Texts back into a RunResult, checked against the digests in result.json.
+ *
+ * What is checked:
+ *   - each .jsonl text against the digest of its list in result.json ("digests");
+ *   - the manifest against "modelDigest";
+ *   - with check 'bytes' (the default): each of the six data files, byte for byte, against "artifacts",
+ *     before any of them is parsed. One changed byte in any of the six is E_DIGEST_MISMATCH.
+ *   - with check 'lists': only the first two. This is what the command line has always accepted for a run
+ *     folder, and it reads the texts in the same order as before (result, manifest, inputs, then each list).
+ * What is NOT checked here: result.json itself has no digest over it. A change in its summary fields
+ * (metrics, validity, counts) is found by a rerun (`scm replay --verify`), not by this function.
+ *
+ * @param {{[name: string]: string}} files the seven texts; a property may be a getter that reads on demand
+ * @param {{check?: 'bytes'|'lists', where?: string, pathOf?: (name: string) => string}} [opts]
+ *        where = a name for the bundle in messages (a folder); pathOf = the path to name in a parse message
+ * @returns {object} the RunResult
+ * @throws {ScmError} E_MANIFEST (a text is missing or is not JSON), E_DIGEST_MISMATCH
+ */
+function fromRunBundle(files, opts) {
+  const o = opts || {};
+  const check = o.check === undefined ? 'bytes' : o.check;
+  if (check !== 'bytes' && check !== 'lists') throw new TypeError('fromRunBundle: check is "bytes" or "lists"');
+  const where = o.where ? ' in ' + o.where : '';
+  const tail = (name) => (typeof o.pathOf === 'function' ? ': ' + o.pathOf(name) : '');
+  if (!files || typeof files !== 'object') fail(ERR.MANIFEST, 'a run bundle is an object of file texts');
+
+  const cache = {};
+  const text = (name) => {
+    if (cache[name] === undefined) {
+      const t = files[name];
+      if (typeof t !== 'string') fail(ERR.MANIFEST, name + ' not found' + where);
+      cache[name] = t.charCodeAt(0) === 0xfeff ? t.slice(1) : t; // a byte-order mark is not part of the content
+    }
+    return cache[name];
+  };
+  const json = (name) => {
+    const t = text(name); // a missing text is reported as it is, not as a parse fault
+    try {
+      return parseJsonStrict(t);
+    } catch (err) {
+      if (err instanceof ScmError) fail(ERR.MANIFEST, name + ': ' + err.message.replace(/^E_[A-Z_]+: /, '') + tail(name));
+      throw err;
+    }
+  };
+  const lines = (name) => {
+    const out = [];
+    const rows = text(name).split('\n');
+    for (let i = 0; i < rows.length; i++) {
+      if (rows[i] === '') continue;
+      try {
+        out.push(JSON.parse(rows[i]));
+      } catch (err) {
+        fail(ERR.MANIFEST, name + ' line ' + (i + 1) + ' is not JSON' + tail(name));
+      }
+    }
+    return out;
+  };
+  const isResult = (r) => Boolean(r) && typeof r === 'object' && Boolean(r.digests) && Boolean(r.artifacts);
+  const notAResult = () => fail(ERR.MANIFEST, 'result.json' + where + ' is not a result written by scm run');
+
+  const result = json('result.json');
+  if (check === 'bytes') {
+    if (!isResult(result)) notAResult();
+    for (const name of RUN_DATA_FILES) {
+      if (digestText(text(name)) !== result.artifacts[name]) {
+        fail(ERR.DIGEST_MISMATCH, name + where + ' is not the file result.json describes');
+      }
+    }
+  }
+  const manifest = json('manifest.json');
+  const inputs = json('inputs.json');
+  if (!isResult(result)) notAResult();
+  const run = Object.assign({}, result, { manifest, inputs });
+  delete run.artifacts;
+  for (const list of RUN_LISTS) {
+    const name = list + '.jsonl';
+    if (digestText(text(name)) !== result.digests[list]) {
+      fail(ERR.DIGEST_MISMATCH, name + where + ' is not the file result.json describes');
+    }
+    run[list] = lines(name);
+  }
+  if (modelDigest(manifest) !== result.modelDigest) {
+    fail(ERR.DIGEST_MISMATCH, 'manifest.json' + where + ' is not the manifest result.json describes');
+  }
+  return run;
+}
+
+/**
+ * Compare the summary stored in result.json with the result of a rerun, field by field.
+ * The summary (metrics, validity, counts) is under none of the five digests, so each field is compared
+ * directly. Left out: the manifest, the inputs and the lists (they have digests), "digests" and "status"
+ * (the caller compares them), and "artifacts" of the stored file (file digests, not part of a RunResult).
+ * @param {object} stored the parsed result.json
+ * @param {object} rerun the RunResult of the rerun
+ * @returns {{artifact: string, expected: string, actual: string}[]} empty when every field matches
+ */
+function summaryMismatches(stored, rerun) {
+  const mismatches = [];
+  for (const k of Object.keys(rerun)) {
+    if (k === 'manifest' || k === 'inputs' || RUN_LISTS.indexOf(k) >= 0 || k === 'digests' || k === 'status') continue;
+    const want = canonicalJson(rerun[k]);
+    const have = stored[k] === undefined ? 'missing' : canonicalJson(stored[k]);
+    if (want !== have) mismatches.push({ artifact: 'result.json field "' + k + '"', expected: have.slice(0, 200), actual: want.slice(0, 200) });
+  }
+  for (const k of Object.keys(stored)) {
+    if (k !== 'artifacts' && rerun[k] === undefined) mismatches.push({ artifact: 'result.json field "' + k + '"', expected: 'not present in a rerun', actual: 'present in the stored file' });
+  }
+  return mismatches;
+}
+
+__exports.summaryOf = summaryOf;
+__exports.toRunBundle = toRunBundle;
+__exports.fromRunBundle = fromRunBundle;
+__exports.summaryMismatches = summaryMismatches;
+__exports.RUN_LISTS = RUN_LISTS;
+__exports.RUN_DATA_FILES = RUN_DATA_FILES;
+__exports.RUN_BUNDLE_FILES = RUN_BUNDLE_FILES;
 };
 
 // ---- src/kernel/e0/automorphisms.js ----
@@ -6512,105 +8242,6 @@ function selfCheckE0() {
 __exports.selfCheckE0 = selfCheckE0;
 };
 
-// ---- src/kernel/laws/convergence.js ----
-__defs["src/kernel/laws/convergence.js"] = function (__exports, __req) {
-// Step-size check for a continuous law: the same run at dt, dt/2 and dt/4, compared at shared times.
-// A claim that does not survive this check is rejected (PRD 0.1, section 6.3).
-// Not part of any digest (it uses Math.log for the reported order only).
-// OWNER: builder C. Contract: docs/CONTRACTS.md, section 7.
-
-const { ScmError } = __req("src/kernel/errors.js");
-const { ERR } = __req("src/kernel/contracts.js");
-const { getLaw } = __req("src/kernel/registry.js");
-const { resolveTopology } = __req("src/kernel/topology.js");
-const { refuseReservedSeed } = __req("src/kernel/laws/protocol.js");
-
-/** Declared tolerances of the check. */
-const CONVERGENCE_TOLERANCE = Object.freeze({
-  maxErrorHalf: 1e-6,     // largest allowed difference between the dt and dt/2 runs, at any shared time and site
-  minObservedOrder: 3,    // RK4 should show about 4
-  roundingFloor: 1e-10,   // below this the order cannot be measured and is not required
-});
-
-function runRaw(law, model, inputs, factor, baseTicks) {
-  const m = Object.assign({}, model, { dt: model.dt / factor });
-  const key = law.stateKind === 'real7' ? 'x' : 'theta';
-  const byTick = new Map();
-  for (const ev of inputs && inputs.events ? inputs.events : []) {
-    const t = ev.tick * factor;
-    if (!byTick.has(t)) byTick.set(t, []);
-    byTick.get(t).push(ev);
-  }
-  let state = law.init(m);
-  const samples = [Float64Array.from(state[key])];
-  const none = [];
-  for (let t = 0; t < baseTicks * factor; t++) {
-    const res = law.step(m, state, byTick.get(t) || none, t);
-    if (res.fatal) return { fatal: res.fatal, atTick: t + 1, samples };
-    state = res.state;
-    if ((t + 1) % factor === 0) samples.push(Float64Array.from(state[key]));
-  }
-  return { fatal: null, samples };
-}
-
-function compare(a, b) {
-  let max = 0;
-  let fin = 0;
-  for (let k = 0; k < a.length; k++) {
-    let e = 0;
-    for (let i = 0; i < a[k].length; i++) { const d = Math.abs(a[k][i] - b[k][i]); if (d > e) e = d; }
-    if (e > max) max = e;
-    if (k === a.length - 1) fin = e;
-  }
-  return { max, fin };
-}
-
-/**
- * @param {Object} manifest a model manifest of E1 or E2
- * @param {{events: Object[]}} [inputs] input events; their ticks are multiplied by 2 and 4 for the finer runs
- * @returns {{dt: number, finalError: {half: number|null, quarter: number|null}, maxError: {half: number|null, quarter: number|null},
- *            observedOrder: number|null, tolerance: Object, pass: boolean, detail: string}}
- *   half    = largest |y_dt - y_dt/2| over sites; quarter = largest |y_dt/2 - y_dt/4|
- *   finalError at the last tick, maxError over every shared time
- *   observedOrder = log2(maxError.half / maxError.quarter), null when below the rounding floor
- */
-function convergenceCheck(manifest, inputs) {
-  const law = getLaw(manifest.lawId, manifest.lawVersion);
-  if (law.numericMode !== 'f64-reference') throw new ScmError(ERR.PARAM, 'the step-size check applies to continuous laws only');
-  // This check does not go through validateManifest, so it refuses the reserved seeds itself (protocol 0.2, P-f, P-g).
-  refuseReservedSeed(manifest.seed, law.id);
-  const model = law.prepare(manifest, resolveTopology(manifest.parameters));
-  const ticks = manifest.maxTicks;
-  if (!Number.isInteger(ticks) || ticks < 1) throw new ScmError(ERR.PARAM, 'the step-size check needs maxTicks of at least 1');
-  const tol = CONVERGENCE_TOLERANCE;
-  const r1 = runRaw(law, model, inputs, 1, ticks);
-  const r2 = runRaw(law, model, inputs, 2, ticks);
-  const r4 = runRaw(law, model, inputs, 4, ticks);
-  const base = { dt: model.dt, tolerance: tol };
-  for (const [name, r] of [['dt', r1], ['dt/2', r2], ['dt/4', r4]]) {
-    if (r.fatal) {
-      return Object.assign(base, { finalError: { half: null, quarter: null }, maxError: { half: null, quarter: null }, observedOrder: null, pass: false,
-        detail: 'the run at ' + name + ' stopped with ' + r.fatal + '; no claim can rest on this manifest' });
-    }
-  }
-  const h = compare(r1.samples, r2.samples);
-  const q = compare(r2.samples, r4.samples);
-  let observedOrder = null;
-  if (h.max > tol.roundingFloor && q.max > 0) observedOrder = Math.log(h.max / q.max) / Math.log(2);
-  const small = h.max <= tol.maxErrorHalf;
-  const orderOk = h.max <= tol.roundingFloor || (observedOrder !== null && observedOrder >= tol.minObservedOrder);
-  const pass = small && orderOk;
-  let detail;
-  if (pass) detail = 'dt and dt/2 agree within ' + tol.maxErrorHalf + ' at every shared time' + (observedOrder === null ? '; the difference is at rounding level, so no order is measured' : '; observed order ' + observedOrder.toFixed(2));
-  else if (!small) detail = 'dt and dt/2 differ by ' + h.max + ', above ' + tol.maxErrorHalf + ': results at this dt are not converged';
-  else detail = 'the difference does not shrink like a fourth-order method (observed order ' + (observedOrder === null ? 'not measurable' : observedOrder.toFixed(2)) + ')';
-  return Object.assign(base, { finalError: { half: h.fin, quarter: q.fin }, maxError: { half: h.max, quarter: q.max }, observedOrder, pass, detail });
-}
-
-__exports.convergenceCheck = convergenceCheck;
-__exports.CONVERGENCE_TOLERANCE = CONVERGENCE_TOLERANCE;
-};
-
 // ---- src/observe/witness.js ----
 __defs["src/observe/witness.js"] = function (__exports, __req) {
 // The SVG witness: one deterministic picture of one state, with a record of what it loses.
@@ -6618,33 +8249,15 @@ __defs["src/observe/witness.js"] = function (__exports, __req) {
 // Geometry comes from src/projection.js. No script, no outside reference, no foreignObject,
 // no counter or clock in an id. It draws no operation label: what was done to reach a state
 // is not in the picture. State is shown by shape and text as well as colour.
+// How the site values of one kind of state are drawn is not decided here: the law names a glyph and
+// src/observe/glyphs.js draws it. This file adds the frame around it: the scaffold, the words, the digests.
 // OWNER: builder C. Contract: docs/CONTRACTS.md, section 8.
 
 const { RENDERER_REVISION, PROJECTION_ID, SCHEMA } = __req("src/kernel/contracts.js");
 const { ScmError } = __req("src/kernel/errors.js");
 const { digestText } = __req("src/kernel/digest.js");
 const { PROJECTION } = __req("src/projection.js");
-const { dsin, dcos } = __req("src/detmath.js");
-
-const COLOR = Object.freeze({
-  ground: '#0b1020', line: '#6366F1', on: '#22D3EE', plus: '#34D399', minus: '#F97316', phase: '#A855F7', mark: '#EC4899', text: '#E2E8F0', dim: '#94A3B8',
-});
-
-const DEAD_BAND = 0.05; // the same dead band as the sign pattern of scm/features/e1/0.1
-
-function esc(s) {
-  return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
-}
-
-function f1(v) {
-  return v.toFixed(1);
-}
-
-function signed(v, digits) {
-  const t = Math.abs(v).toFixed(digits);
-  if (Number(t) === 0) return t;
-  return (v < 0 ? '-' : '+') + t;
-}
+const { COLOR, esc, glyphOfLaw } = __req("src/observe/glyphs.js");
 
 function scaffold() {
   let s = '<g fill="none" stroke="' + COLOR.line + '" stroke-width="5" stroke-opacity="0.75">';
@@ -6660,83 +8273,6 @@ function scaffold() {
   return s + '</g>';
 }
 
-function siteLabel(site, x, y) {
-  return '<text x="' + (x - 58) + '" y="' + (y - 40) + '" font-size="34" fill="' + COLOR.dim + '" text-anchor="middle">' + site + '</text>';
-}
-
-function valueText(x, y, text) {
-  return '<text x="' + x + '" y="' + (y + 84) + '" font-size="30" fill="' + COLOR.text + '" text-anchor="middle">' + esc(text) + '</text>';
-}
-
-function drawBits(values) {
-  const on = [];
-  const off = [];
-  let s = '';
-  for (let site = 1; site <= 7; site++) {
-    const [x, y] = PROJECTION.points[site];
-    const v = values[site - 1] ? 1 : 0;
-    (v ? on : off).push(site);
-    s += '<g><title>Site ' + site + ' is ' + v + '</title>';
-    if (v) s += '<circle cx="' + x + '" cy="' + y + '" r="40" fill="' + COLOR.on + '" stroke="' + COLOR.ground + '" stroke-width="6"/>';
-    else s += '<circle cx="' + x + '" cy="' + y + '" r="37" fill="' + COLOR.ground + '" stroke="' + COLOR.on + '" stroke-width="6"/>';
-    s += '<text x="' + x + '" y="' + (y + 13) + '" font-size="38" font-weight="700" fill="' + (v ? COLOR.ground : COLOR.on) + '" text-anchor="middle">' + v + '</text>';
-    s += siteLabel(site, x, y) + '</g>';
-  }
-  const words = 'Sites on: ' + (on.length ? on.join(', ') : 'none') + '. Sites off: ' + (off.length ? off.join(', ') : 'none') + '.';
-  return { body: s, words,
-    encoding: ['A site that is 1 is a filled disc with the digit 1; a site that is 0 is a ring with the digit 0.', 'The small number beside a site is its label, 1 to 7.'],
-    loss: [] };
-}
-
-function drawReal(values) {
-  let s = '';
-  const parts = [];
-  for (let site = 1; site <= 7; site++) {
-    const [x, y] = PROJECTION.points[site];
-    const v = values[site - 1];
-    const mag = Math.abs(v) > 1.5 ? 1.5 : Math.abs(v);
-    const r = 16 + 28 * mag / 1.5;
-    const kind = v > DEAD_BAND ? 'plus' : v < -DEAD_BAND ? 'minus' : 'undecided';
-    const txt = signed(v, 3);
-    parts.push('site ' + site + ' ' + kind + ' ' + txt);
-    s += '<g><title>Site ' + site + ': x = ' + txt + ' (' + kind + ')</title>';
-    if (kind === 'undecided') {
-      s += '<circle cx="' + x + '" cy="' + y + '" r="' + f1(r) + '" fill="' + COLOR.ground + '" stroke="' + COLOR.dim + '" stroke-width="5" stroke-dasharray="8 8"/>';
-    } else {
-      const c = kind === 'plus' ? COLOR.plus : COLOR.minus;
-      s += '<circle cx="' + x + '" cy="' + y + '" r="' + f1(r) + '" fill="' + c + '" stroke="' + COLOR.ground + '" stroke-width="6"/>';
-      s += '<path d="M' + f1(x - r * 0.55) + ' ' + y + ' h' + f1(r * 1.1) + (kind === 'plus' ? ' M' + x + ' ' + f1(y - r * 0.55) + ' v' + f1(r * 1.1) : '') + '" stroke="' + COLOR.ground + '" stroke-width="8" fill="none"/>';
-    }
-    s += siteLabel(site, x, y) + valueText(x, y, txt) + '</g>';
-  }
-  return { body: s, words: 'Values: ' + parts.join('; ') + '.',
-    encoding: ['Disc size grows with |x| and stops growing at |x| = 1.5.', 'A plus mark and a filled disc: x above ' + DEAD_BAND + '. A minus mark and a filled disc: x below -' + DEAD_BAND + '. A dashed ring with no mark: |x| inside the dead band, sign not decided.', 'The number under a site is x to three decimals.'],
-    loss: ['Values are rounded to three decimals in the text; disc size saturates at |x| = 1.5.', 'The outside drive u is part of the state and is not drawn.'] };
-}
-
-function drawPhase(values) {
-  let s = '';
-  const parts = [];
-  const R = 44;
-  for (let site = 1; site <= 7; site++) {
-    const [x, y] = PROJECTION.points[site];
-    const v = values[site - 1];
-    const txt = signed(v, 3);
-    parts.push('site ' + site + ' ' + txt);
-    const nx = x + R * dcos(v);
-    const ny = y - R * dsin(v); // counter-clockwise is positive: the picture's y axis points down
-    s += '<g><title>Site ' + site + ': phase ' + txt + ' radians</title>';
-    s += '<circle cx="' + x + '" cy="' + y + '" r="' + R + '" fill="' + COLOR.ground + '" stroke="' + COLOR.phase + '" stroke-width="5"/>';
-    s += '<line x1="' + (x + R - 10) + '" y1="' + y + '" x2="' + (x + R + 10) + '" y2="' + y + '" stroke="' + COLOR.dim + '" stroke-width="4"/>';
-    s += '<line x1="' + x + '" y1="' + y + '" x2="' + f1(nx) + '" y2="' + f1(ny) + '" stroke="' + COLOR.text + '" stroke-width="7" stroke-linecap="round"/>';
-    s += '<circle cx="' + f1(nx) + '" cy="' + f1(ny) + '" r="9" fill="' + COLOR.mark + '"/>';
-    s += siteLabel(site, x, y) + valueText(x, y, txt) + '</g>';
-  }
-  return { body: s, words: 'Phases in radians: ' + parts.join('; ') + '.',
-    encoding: ['Each site is a dial. The needle points along the phase: zero is to the right (the short tick), positive turns counter-clockwise.', 'The number under a site is the phase wrapped into -PI..PI, to three decimals.'],
-    loss: ['Phases are wrapped into -PI..PI: how many whole turns a site has made is not shown.', 'The common phase of all seven sites is drawn, but no relative descriptor depends on it.', 'The outside drive u is part of the state and is not drawn.'] };
-}
-
 /**
  * @param {{law: Object, state: *, tick: number, runId: string, modelDigest: string}} frame
  * @param {{}} [opts] reserved; this revision has no options
@@ -6748,8 +8284,7 @@ function witnessSvg(frame, opts) {
   const values = law.siteValues(frame.state);
   if (!Array.isArray(values) || values.length !== 7) throw new ScmError('E_STATE_RANGE', 'a witness needs seven site values');
   for (const v of values) if (typeof v !== 'number' || !Number.isFinite(v)) throw new ScmError('E_NON_FINITE', 'a state with a value that is not finite has no witness');
-  const drawn = law.stateKind === 'bits7' ? drawBits(values) : law.stateKind === 'real7' ? drawReal(values) : law.stateKind === 'phase7' ? drawPhase(values) : null;
-  if (!drawn) throw new ScmError('E_UNKNOWN_LAW', 'no witness for state kind ' + String(law.stateKind));
+  const drawn = glyphOfLaw(law).draw(values, null); // throws E_UNKNOWN_LAW when no glyph is registered for the law
   const sourceStateDigest = law.stateDigest(frame.state);
   const tick = frame.tick;
   const title = 'Witness of ' + law.id + ' at tick ' + tick;
@@ -6791,14 +8326,15 @@ __defs["src/ui/panels.js"] = function (__exports, __req) {
 // simulator state: they call app.actions, which turn into typed input events or a new validated manifest.
 
 const { el, button, copyText } = __req("src/ui/dom.js");
-const { attempt, protocolStatus, DERIVATION_WORDS, formatNumber, formatValue, listLaws } = __req("src/ui/session.js");
-const { toJsonl, canonicalJson } = __req("src/kernel/digest.js");
+const { attempt, protocolStatus, reservedSeedNote, DERIVATION_WORDS, formatValue, listLaws } = __req("src/ui/session.js");
+const { canonicalJson } = __req("src/kernel/digest.js");
+const { toRunBundle } = __req("src/kernel/runbundle.js");
 const { topologyStats, validateFano } = __req("src/kernel/topology.js");
 const { LIMITS, KERNEL_REVISION, RENDERER_REVISION } = __req("src/kernel/contracts.js");
 const { OPS, applyOp } = __req("src/kernel/e0/ops.js");
 const { selfCheckE0 } = __req("src/kernel/e0/selfcheck.js");
-const { convergenceCheck } = __req("src/kernel/laws/convergence.js");
 const { witnessSvg } = __req("src/observe/witness.js");
+const { plateGlyph } = __req("src/observe/glyphs.js");
 
 let uid = 0;
 function nextId(prefix) {
@@ -6858,6 +8394,13 @@ function digestNode(d) {
 
 function passWord(pass) {
   return el('span', { class: pass ? 'mark-pass' : 'mark-fail', text: pass ? 'pass' : 'FAIL' });
+}
+
+/** How a law counts time, in words. Read from the law's declared time base, never from the name of a numeric mode. */
+function timeWords(law) {
+  const time = law.time || {};
+  if (time.kind === 'dt') return 'fixed step size dt, from ' + time.min + ' to ' + time.max;
+  return 'whole ticks, no step size';
 }
 
 function errorLine(res) {
@@ -6975,7 +8518,7 @@ function createExperimentPanel(app) {
     const m = session.sim.manifest;
     lawBox.append(
       el('h3', { text: law.title || law.id }),
-      el('p', { class: 'law-id' }, el('code', { text: law.id + ' ' + law.version }), ' ', el('span', { class: 'quiet', text: law.numericMode })),
+      el('p', { class: 'law-id' }, el('code', { text: law.id + ' ' + law.version }), ' ', el('span', { class: 'quiet', text: timeWords(law) })),
       law.summary ? el('p', { text: law.summary }) : null,
     );
     if (Array.isArray(law.designed) && law.designed.length) {
@@ -6986,9 +8529,9 @@ function createExperimentPanel(app) {
 
     const seed = el('input', { type: 'text', value: m.seed, maxlength: 8, pattern: '[0-9a-f]{8}', spellcheck: 'false', autocomplete: 'off', class: 'mono', 'data-key': 'field:seed' });
     seed.addEventListener('change', () => edit(seed, () => app.actions.setField('seed', seed.value.trim()), show(m.seed), () => { seed.value = m.seed; }));
-    form.append(field('Seed', seed, 'Eight lower-case hex digits. All randomness comes from it.' + (law.numericMode !== 'bit-exact' ? ' The twenty held-out seeds of the protocols (bb000001 to bb000014) are refused: they are reserved. The twenty round-two training seeds (a2000001 to a2000014) are refused until the training grant of protocol 0.2 is committed.' : '')));
-    if (law.numericMode !== 'bit-exact') {
-      const dt = el('input', { type: 'number', value: String(m.dt), min: 0.0001, max: 0.1, step: 'any', inputmode: 'decimal', 'data-key': 'field:dt' });
+    form.append(field('Seed', seed, 'Eight lower-case hex digits. All randomness comes from it.' + reservedSeedNote(law.id)));
+    if (session.stepped) {
+      const dt = el('input', { type: 'number', value: String(m.dt), min: law.time.min, max: law.time.max, step: 'any', inputmode: 'decimal', 'data-key': 'field:dt' });
       dt.addEventListener('change', () => {
         const back = () => { dt.value = String(m.dt); };
         const n = Number(dt.value);
@@ -7247,6 +8790,7 @@ function createReadingPanel(app) {
     const rec = session.recordAt(tick);
     const key = (rec ? rec.stateDigest : 'x') + '|' + tick + '|' + (session.sim.manifest.modelId) + '|' + layers.raw + layers.derived + layers.witness + '|' + (rec && rec.symbols ? rec.symbols.length : 0);
     const law = session.law;
+    const glyph = plateGlyph(law);
     if (key !== lastKey) {
       lastKey = key;
       const values = session.valuesAt(tick);
@@ -7257,14 +8801,14 @@ function createReadingPanel(app) {
           rawBox.append(el('table', { class: 'sites-table' },
             el('caption', { class: 'sr', text: 'Value of each site at tick ' + tick }),
             el('thead', null, el('tr', null, el('th', { scope: 'col', text: 'Site' }), values.map((v, i) => el('th', { scope: 'col', text: String(i + 1) })))),
-            el('tbody', null, el('tr', null, el('th', { scope: 'row', text: law.stateKind === 'phase7' ? 'Phase' : 'Value' }),
-              values.map((v) => el('td', { text: law.stateKind === 'bits7' ? String(v) : formatNumber(v, 2) }))))));
-          if (law.stateKind !== 'bits7') rawBox.append(el('p', { class: 'help', text: 'The table rounds to two decimals. The serialized state below is exact.' }));
+            el('tbody', null, el('tr', null, el('th', { scope: 'row', text: glyph.table.row }),
+              values.map((v) => el('td', { text: glyph.table.cell(v) }))))));
+          if (glyph.table.note) rawBox.append(el('p', { class: 'help', text: glyph.table.note }));
         }
         rawBox.append(
           el('p', { class: 'kv' }, el('span', { class: 'k', text: 'Serialized' }), el('code', { class: 'wrap', text: rec ? canonicalJson(rec.state) : 'not recorded' })),
           el('p', { class: 'kv' }, el('span', { class: 'k', text: 'State digest' }), digestNode(rec && rec.stateDigest)));
-        if (law.stateKind === 'phase7') rawBox.append(el('p', { class: 'help', text: 'The table shows the phase wrapped into one turn. The serialized state keeps it unwrapped.' }));
+        if (glyph.table.stateNote) rawBox.append(el('p', { class: 'help', text: glyph.table.stateNote }));
       }
       // ---- derived ----
       derivedBox.replaceChildren(el('h3', { text: 'Derived features' }));
@@ -7279,8 +8823,7 @@ function createReadingPanel(app) {
             el('p', { class: 'kv' }, el('span', { class: 'k', text: 'Quality' }),
               el('span', { class: 'quality quality-' + rec.quality, text: rec.quality === 'valid' ? 'valid' : String(rec.quality).toUpperCase() }),
               rec.quality === 'ambiguous' ? el('span', { class: 'quiet', text: ' more than one explanation fits; none is chosen' }) : null,
-              rec.quality === 'invalid' && law.stateKind === 'bits7' ? el('span', { class: 'quiet', text: ' this describes the READING of this tick, not the run: more than one site changed in one tick, so no single fold explains the step and the observer names none. The run itself is still complete and exact.' }) : null,
-              rec.quality === 'invalid' && law.stateKind !== 'bits7' ? el('span', { class: 'quiet', text: ' the reading of this tick is not usable; see the numeric events below' }) : null,
+              rec.quality === 'invalid' ? el('span', { class: 'quiet', text: glyph.invalidReading }) : null,
               rec.quality === 'unstable' ? el('span', { class: 'quiet', text: ' a measure sits on a threshold edge here; it is not classed either way' }) : null),
             el('dl', { class: 'desc' }, keys.map((k) => [
               el('dt', { text: k }),
@@ -7382,16 +8925,13 @@ function createEvidencePanel(app) {
     const session = app.session;
     convBox.replaceChildren(el('h3', { text: 'Step-size convergence' }));
     if (!session.sim) return;
-    if (session.law.numericMode === 'bit-exact') {
-      convBox.append(el('p', { class: 'quiet', text: 'Does not apply: this law is bit-exact and has no step size.' }));
+    if (!session.stepped) {
+      convBox.append(el('p', { class: 'quiet', text: 'Does not apply: this law counts whole ticks and has no step size.' }));
       return;
     }
     const run = button(conv ? 'Run the check again' : 'Run the check (dt, dt/2, dt/4)', () => {
-      const exp = session.exportRun();
-      if (!exp.ok) { conv = exp; } else {
-        // the check belongs to the model as declared, over its whole horizon
-        conv = attempt(() => convergenceCheck(session.sim.manifest, exp.value.inputs));
-      }
+      // the check belongs to the model as declared, over its whole horizon; it validates the manifest again itself
+      conv = session.stepCheck();
       convFor = session.sim;
       drawConvergence();
     });
@@ -7405,14 +8945,14 @@ function createEvidencePanel(app) {
     }
     const c = conv.value;
     convBox.append(
-      el('p', null, passWord(!!c.pass), ' ', c.pass ? 'The run holds under dt/2 and dt/4 within the declared tolerance.' : 'The run does NOT hold under a smaller step. Nothing seen in it may be claimed.'),
+      el('p', null, passWord(!!c.passed), ' ', c.passed ? 'The run holds under dt/2 and dt/4 within the declared tolerance.' : 'The run does NOT hold under a smaller step. Nothing seen in it may be claimed.'),
       el('dl', { class: 'desc' },
         el('dt', { text: 'dt' }), el('dd', { text: formatValue(c.dt) }),
-        el('dt', { text: 'Final error against dt/2' }), el('dd', { text: formatValue(c.finalError && c.finalError.half) }),
-        el('dt', { text: 'Final error against dt/4' }), el('dd', { text: formatValue(c.finalError && c.finalError.quarter) }),
-        el('dt', { text: 'Largest error against dt/2' }), el('dd', { text: formatValue(c.maxError && c.maxError.half) }),
-        el('dt', { text: 'Largest error against dt/4' }), el('dd', { text: formatValue(c.maxError && c.maxError.quarter) }),
-        el('dt', { text: 'Observed order' }), el('dd', { text: formatValue(c.observedOrder) }),
+        el('dt', { text: 'Final error against dt/2' }), el('dd', { text: formatValue(c.finalDiff) }),
+        el('dt', { text: 'Final error, dt/2 against dt/4' }), el('dd', { text: formatValue(c.quarter && c.quarter.finalDiff) }),
+        el('dt', { text: 'Largest error against dt/2' }), el('dd', { text: formatValue(c.maxDiff) }),
+        el('dt', { text: 'Largest error, dt/2 against dt/4' }), el('dd', { text: formatValue(c.quarter && c.quarter.maxDiff) }),
+        el('dt', { text: 'Observed order' }), el('dd', { text: formatValue(c.order) }),
         el('dt', { text: 'Tolerance' }), el('dd', { text: formatValue(c.tolerance) })),
       c.detail ? el('p', { class: 'help', text: String(c.detail) }) : null,
       run);
@@ -7434,7 +8974,9 @@ function createEvidencePanel(app) {
       el('p', { class: 'kv' }, el('span', { class: 'k', text: 'Derivation class' }),
         el('span', null, words ? 'Class ' + words.letter + ', ' + words.name.toLowerCase() : 'not declared')),
       el('p', { class: 'kv' }, el('span', { class: 'k', text: 'Protocol' }),
-        el('span', { class: proto.frozen ? '' : 'warn' }, proto.text), proto.digest ? digestNode(proto.digest) : null));
+        el('span', { class: proto.frozen ? '' : 'warn' }, proto.text), proto.digest ? digestNode(proto.digest) : null),
+      // the one short wording every surface shares (the command line prints the same sentence)
+      el('p', { class: 'kv' }, el('span', { class: 'k', text: 'Standing' }), el('span', { text: proto.sentence })));
     if (app.running) {
       runBox.append(el('p', { class: 'quiet', text: 'Running. Digests are computed when the run is paused.' }));
       return;
@@ -7554,6 +9096,13 @@ function createClaimsPanel() {
 // Export and replay
 // ------------------------------------------------------------------------------------------------
 
+// The files of a run are the run bundle (src/kernel/runbundle.js): the same texts, byte for byte, that the
+// command-line tool writes into a run folder. The first entry and the witness are the studio's own.
+const RUN_FILES = Object.freeze({
+  manifest: 'manifest.json', inputs: 'inputs.json', trace: 'trace.jsonl', observations: 'observations.jsonl',
+  events: 'events.jsonl', annotations: 'annotations.jsonl', result: 'result.json',
+});
+
 const ARTIFACTS = [
   ['bundle', 'Manifest and inputs together (paste back to replay)'],
   ['manifest', 'manifest.json'],
@@ -7562,6 +9111,7 @@ const ARTIFACTS = [
   ['observations', 'observations.jsonl (derived features)'],
   ['events', 'events.jsonl (observed symbols; this is what goes to KUTE)'],
   ['annotations', 'annotations.jsonl (operation labels, kept apart)'],
+  ['result', 'result.json (status, digests, metrics, and the digest of each file above)'],
   ['witness', 'witness.svg of the tick under the cursor'],
   ['witness-meta', 'witness.svg.meta.json'],
 ];
@@ -7587,14 +9137,12 @@ function createExportPanel(app) {
     const which = pick.value;
     const res = attempt(() => {
       if (which === 'bundle') return JSON.stringify({ manifest: v.manifest, inputs: v.inputs }, null, 2);
-      if (which === 'manifest') return JSON.stringify(v.manifest, null, 2);
-      if (which === 'inputs') return JSON.stringify(v.inputs, null, 2);
       if (which === 'witness' || which === 'witness-meta') {
         const tick = session.cursor;
         const w = witnessSvg({ law: session.law, state: session.stateAt(tick), tick, runId: r.runId, modelDigest: r.modelDigest });
         return which === 'witness' ? w.svg : JSON.stringify(w.meta, null, 2);
       }
-      return toJsonl(r[which] || []);
+      return toRunBundle(r).files[RUN_FILES[which]];
     });
     if (!res.ok) {
       area.value = '';
@@ -7619,7 +9167,7 @@ function createExportPanel(app) {
     el('div', { class: 'export-grid' },
       el('div', null,
         el('h3', { text: 'Copy an artifact' }),
-        el('p', { class: 'help', text: 'The page cannot save files where it runs. The text is shown in full and can be copied. The manifest is shown indented; its digest is of the canonical form (sorted keys, no spaces).' }),
+        el('p', { class: 'help', text: 'The page cannot save files where it runs. The text is shown in full and can be copied. Every file is shown exactly as the command-line tool writes it into a run folder (canonical form: sorted keys, no spaces), so its digest can be checked; result.json lists those digests. Only the first entry, manifest and inputs together, is indented for reading.' }),
         field('Artifact', pick),
         el('div', { class: 'row' },
           button('Show', produce),
@@ -7668,7 +9216,8 @@ __defs["src/ui/comparator.js"] = function (__exports, __req) {
 
 const { el, button } = __req("src/ui/dom.js");
 const { createViewport } = __req("src/ui/viewport.js");
-const { runPair, describeState, formatNumber, formatValue } = __req("src/ui/session.js");
+const { runPair, describeState, formatValue } = __req("src/ui/session.js");
+const { plateGlyph } = __req("src/observe/glyphs.js");
 
 function digestShort(d) {
   return el('code', { class: 'digest', text: String(d || 'none') });
@@ -7761,7 +9310,7 @@ function createComparator(app) {
     const t = Math.min(tick, values.length - 1);
     const topo = app.topoOf(run.manifest);
     return {
-      stateKind: law.stateKind,
+      glyph: plateGlyph(law).id,
       triples: topo.triples, pairs: topo.pairs,
       values: values[t] || null, previous: t > 0 ? values[t - 1] : null,
       tick: t, head: values.length - 1, horizon: Math.max(1, r.ticks),
@@ -7805,6 +9354,9 @@ function createComparator(app) {
       verdict.append(el('p', { class: 'problem', text: 'These two runs cannot be compared site by site: ' + (c.reason || 'their kinds of state differ') + '. They are shown side by side only.' }));
       return;
     }
+    // how a difference at one site is written out is the glyph's answer (nothing for a site that is only on or off)
+    const diffOf = plateGlyph(r.lawA).plate.diff;
+    const amountNote = (d) => { const amount = diffOf(d); return amount === null ? '' : ' (' + amount + ')'; };
     const first = c.firstDivergenceTick;
     const diverges = first !== null && first !== undefined;
     const parts = [
@@ -7813,7 +9365,7 @@ function createComparator(app) {
         el('dt', { text: 'Final states equal' }), el('dd', { text: c.finalEqual ? 'yes' : 'no' }),
         el('dt', { text: 'Distance at this tick' }), el('dd', { text: per ? formatValue(per.distance) : 'not compared at this tick' }),
         el('dt', { text: 'Sites that differ at this tick' }), el('dd', { text: per && Array.isArray(per.siteDiff)
-          ? (per.siteDiff.map((d, i) => (d ? (i + 1) + (r.lawA.stateKind === 'bits7' ? '' : ' (' + formatNumber(d, 3) + ')') : null)).filter(Boolean).join(', ') || 'none')
+          ? (per.siteDiff.map((d, i) => (d ? (i + 1) + amountNote(d) : null)).filter(Boolean).join(', ') || 'none')
           : 'not compared' }),
         el('dt', { text: 'Same observed symbol stream' }), el('dd', { text: c.sameEvents ? 'yes' : 'no' + eventDifference(c.firstEventDifference) })),
       diverges ? button('Go to the first difference', () => { scrub.value = String(first); draw(); }) : null,
@@ -7847,8 +9399,9 @@ __defs["src/ui/app.js"] = function (__exports, __req) {
 // startStudio(root) is the only entry. Nothing here runs at import time.
 
 const { el, button, isTyping, now } = __req("src/ui/dom.js");
-const { createSession, listPresets, listComparisons, describeState, formatNumber, attempt } = __req("src/ui/session.js");
-const { createViewport, legendFor } = __req("src/ui/viewport.js");
+const { createSession, listPresets, listComparisons, describeState, attempt } = __req("src/ui/session.js");
+const { createViewport } = __req("src/ui/viewport.js");
+const { plateGlyph, legendFor } = __req("src/observe/glyphs.js");
 const { createTraces } = __req("src/ui/traces.js");
 const { createExperimentPanel, createInputPanel, createReadingPanel, createEvidencePanel, createClaimsPanel, createExportPanel } = __req("src/ui/panels.js");
 const { createComparator } = __req("src/ui/comparator.js");
@@ -8060,25 +9613,16 @@ function startStudio(root) {
     return !!law && Array.isArray(law.inputKinds) && law.inputKinds.some((k) => k.kind === 'fold');
   }
 
-  /** Short notes per line, computed for display from the site values (and the winding descriptor when reported). */
+  /**
+   * Short notes per line, computed for display from the site values (and a descriptor of the record when the
+   * glyph reads one). What a note says belongs to the glyph of the law, not to this file.
+   */
   function lineNotes(triples, values, rec) {
     const law = session.law;
     if (!law || !values) return null;
-    return triples.map((edge, k) => {
-      if (law.stateKind === 'bits7') {
-        let on = 0;
-        for (const site of edge) if (values[site - 1]) on++;
-        return on + ' of 3 on';
-      }
-      if (law.stateKind === 'real7') {
-        let p = 1;
-        for (const site of edge) p *= values[site - 1];
-        return 'product ' + formatNumber(p, 2);
-      }
-      const w = rec && rec.descriptors ? rec.descriptors['windingL' + k] : undefined;
-      if (w === undefined) return '';
-      return w === null ? 'winding not valid' : 'winding ' + formatNumber(w, 0);
-    });
+    const plate = plateGlyph(law).plate;
+    const descriptors = rec && rec.descriptors ? rec.descriptors : null;
+    return triples.map((edge, k) => plate.lineNote(values, edge, k, descriptors));
   }
 
   /** Move the cursor and say where it is now. Every way of looking back or forward goes through here. */
@@ -8156,7 +9700,7 @@ function startStudio(root) {
     if (app.selection.line !== null && app.selection.line >= topo.triples.length) app.selection = { line: null, target: null, site: null };
 
     viewport.render({
-      stateKind: law ? law.stateKind : 'none',
+      glyph: plateGlyph(law).id,
       triples: topo.triples, pairs: topo.pairs,
       values, previous: tick > 0 ? session.valuesAt(tick - 1) : null,
       tick, head, horizon: session.horizon,
@@ -8211,10 +9755,10 @@ function startStudio(root) {
     scrub.setAttribute('aria-valuetext', 'tick ' + tick + ' of ' + head);
     drawMarks(recs);
 
-    const lg = legendFor(law ? law.stateKind : 'none');
-    if (legend.getAttribute('data-kind') !== (law ? law.stateKind : 'none')) {
-      legend.setAttribute('data-kind', law ? law.stateKind : 'none');
-      legend.replaceChildren(...lg.map((t) => el('li', { text: t })),
+    const legendKind = plateGlyph(law).id;
+    if (legend.getAttribute('data-kind') !== legendKind) {
+      legend.setAttribute('data-kind', legendKind);
+      legend.replaceChildren(...legendFor(law).map((t) => el('li', { text: t })),
         el('li', { text: 'Line notes under each line name are computed here from the site values for display. They are not part of the versioned feature file, except a winding value, which is.' }),
         el('li', { text: 'Squares and a triangle mark what an operation read and wrote. That is the annotation layer: it is known only because the input was recorded, never read off the state.' }));
     }
@@ -8295,8 +9839,9 @@ function startStudio(root) {
   }
 
   // ---------------------------------------------------------------- actions
-  function setSpeedFor(law) {
-    app.speed = law && law.stateKind === 'bits7' ? 1 : 100;
+  // A law that counts whole ticks is watched one tick at a time; a law with a step size needs many steps to show anything.
+  function setSpeedFor() {
+    app.speed = session.stepped ? 100 : 1;
     speedSelect.value = String(app.speed);
   }
 
@@ -8306,7 +9851,7 @@ function startStudio(root) {
     const ok = session.load(preset);
     if (ok) {
       app.selection = { line: null, target: null, site: null };
-      setSpeedFor(session.law);
+      setSpeedFor();
     }
     report();
     refresh();
@@ -8317,7 +9862,7 @@ function startStudio(root) {
     const ok = session.loadText(text);
     if (ok) {
       app.selection = { line: null, target: null, site: null };
-      setSpeedFor(session.law);
+      setSpeedFor();
     }
     report();
     refresh();
@@ -8364,12 +9909,7 @@ function startStudio(root) {
     const rec = session.advance([event]);
     if (!rec) { report(); refresh(); return false; }
     const after = session.valuesAt(session.head);
-    let what = '';
-    if (session.law.stateKind === 'bits7' && before && after) {
-      const changed = [];
-      for (let i = 0; i < 7; i++) if (before[i] !== after[i]) changed.push('site ' + (i + 1) + ' is now ' + (after[i] ? 'on' : 'off'));
-      what = changed.length ? changed.join(', ') + '.' : 'The state did not change.';
-    }
+    const what = before && after ? plateGlyph(session.law).plate.change(before, after) : '';
     notify((session.note ? session.note + ' ' : '') + 'Input applied; now at tick ' + session.head + '. ' + what, '');
     refresh();
     return true;
@@ -8473,7 +10013,7 @@ function startStudio(root) {
   app.comparisons = listComparisons();
   if (app.presets.length) {
     session.load(app.presets[0]);
-    setSpeedFor(session.law);
+    setSpeedFor();
   }
   if (session.error) report();
   else if (!app.presets.length) notify('The kernel has registered no runs yet, so the plate is empty. The page itself is working.', 'problem');

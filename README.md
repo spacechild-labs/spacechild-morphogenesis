@@ -9,12 +9,14 @@ This repository is the first vertical slice of the research track described in "
 | Part | What it is | Where |
 |---|---|---|
 | E0, the exact universe | Seven binary sites on seven lines; one reversible fold `T(a,b;c)`, which is a Toffoli gate (a known primitive, not a new claim); 21 directed operations; bit-exact; own SHA-256 and canonical JSON; the 168 relabelings that keep the lines; pairwise and shuffled-triple controls | `src/kernel/`, `src/kernel/e0/`, `docs/FOLD.md` |
-| Independent oracle | Python, standard library only, written from the PRD text and the shared contract text (`docs/CONTRACTS.md`: operation numbering, order of checks, digests) without reading the kernel; writes the exhaustive fixture | `tools/oracle/`, `experiments/fixtures/` |
+| Independent oracle | Python, standard library only, written from the PRD text and the shared contract text (`docs/CONTRACTS.md`: operation numbering, order of checks, digests) without reading the kernel; writes the exhaustive fixture. A second file (`controls_ref.py`) covers the fold on the eight control topologies and tables every system of seven triples of that kind. That second file is a second implementation in another language, **not a blind one**: its writer had read the kernel's topology, generator and E0 files first | `tools/oracle/`, `experiments/fixtures/` |
+| Second implementation of E1 and E2 | Python, written from `docs/LAWS.md` alone by a writer who did not open the kernel's law files; compared with the kernel on five development seeds over 200 ticks (protocol 0.2, section 14). The specification itself was written by reading the kernel | `docs/LAWS.md`, `tools/oracle/laws_ref.py`, `tools/oracle/laws_agree.mjs` |
+| Law kit, protocol list, experiment runner | One shape for every law, one list of protocols with their standing and seeds, one runner for a bounded list of runs; built around the frozen files without changing them | `src/kernel/lawkit/`, `src/kernel/protocols/`, `src/kernel/experiment.js` |
 | Manifests, runs, replay | Data-only model definitions with bounds checked before anything runs; five digests per run; exact rerun | `src/kernel/manifest.js`, `run.js`, `compare.js`, `spec/` |
 | E1 and E2 | A dissipative real-valued law and a phase law, separate versioned law ids, fixed-step RK4 with dt/2 and dt/4 checks | `src/kernel/laws/` |
 | Protocols and report | Measures, seeds, grid, controls, decision rule and failure conditions fixed in writing. Round one (protocol 0.1) is a **dry run, excluded from evidence**: the builders state its plan was written before the sweep, which the tree cannot prove (no commit existed), and a review found faults in the plan (the errata). Round two has a protocol (0.2) and no run yet | `experiments/protocols/`, `experiments/reports/` |
 | Observation, features, witness | Raw trace, versioned features, deterministic SVG witness with its losses listed; labels kept in a separate file | `src/observe/` |
-| Command line | `model validate`, `run`, `replay --verify`, `compare`, `export --format kute-jsonl`, `witness --format svg` | `scripts/scm.mjs` |
+| Command line | `model validate`, `run`, `replay --verify`, `compare`, `export --format kute-jsonl`, `witness --format svg` | `scripts/scm.mjs`, `scripts/commands/` |
 | KUTE export and dry run | The observed symbol stream as JSON Lines, and a checked round trip through a pinned KUTE executable | `tools/kute/`, `docs/KUTE.md` |
 | Studio | One page: the plate drawn from actual state, fold by line and target, timeline, traces, comparator, evidence, export and replay | `index.html`, `src/ui/`, `styles/`, bundled to `dist/index.html` |
 
@@ -27,6 +29,8 @@ This repository is the first vertical slice of the research track described in "
   - "Protocol first, sweep second" is the builders' statement, not something the files prove: the repository had no commit when the sweep ran. `experiments/protocols/e1-e2-v0.1-errata.md` lists this and the other faults a first outside review found in the plan; the plan itself is unchanged.
 - **So: there is no evidence yet about the seven-line incidence in E1 or E2, in either direction.** The 20 held-out seeds are reserved and have not been run; the kernel refuses them (`E_HELD_OUT_SEED`). The 20 round-two training seeds have not been run either, and the kernel refuses them too (`E_SEED_NOT_RELEASED`) until the training grant of protocol 0.2 is committed.
 - **Round two is planned, not run.** `experiments/protocols/e1-e2-v0.2.md` resolves the seven errata, fixes new training seeds and eight shuffled controls, and binds itself to a provenance rule: its digest must be in a pushed git commit before any round-two run, every run manifest records it, and the held-out seeds stay refused until one release grant, made once, after the training results are committed (the grant list is `src/kernel/protocols/release.js`, empty now). It takes no hypothesis and no direction from round one, but its design was shaped by what round one showed, and its section 2 lists each such choice. The studio and the command line can tell that a manifest is on the round-two plan; they cannot tell that the commit exists, and they say so.
+- **The kernel does what its written specification says, on the cases checked.** A second implementation of E1 and E2, written in Python from `docs/LAWS.md` without the kernel's code, gives the kernel's states bit for bit on the ten cases protocol 0.2 names (seeds `dd000001` to `dd000005`, ticks 0 to 200; the stated bounds are 1e-9 and 1e-7, the largest difference found is 0). This is a check of the code against the text. It is not evidence about the laws, and an error in the text would pass both. Identical bits are what one should expect and add nothing beyond "the transcription was faithful": `docs/LAWS.md` gives the kernel's own order of operations and worked numbers made by the kernel. What the check is good for is catching a kernel that later drifts from the text. The ten cases use the seven reference lines with no offset, no control topology, no mirror, no input and one step size; those other paths are not covered by this check. One more limit: the protocol asks for a specification committed before the second implementation is written, and here both were written before either was committed, so that order rests on build logs and file times, not on git history (`docs/CONTRACTS.md`, 12.8).
+- **The files round two depends on are frozen.** Protocol 0.2 is committed, and the 22 kernel files it pins keep their bytes; a test fails if one changes. The refactor that followed was built around them, and every checked-in run still gives the digests it gave before.
 - **E4 (distributed recoverability) is not built.** Only its pre-registration stub exists.
 
 Read `experiments/reports/e1-e2-v0.1-train.md` for the round-one record (a dry run; it says so at its head) and `experiments/protocols/e1-e2-v0.2.md` for what round two will measure.
@@ -38,6 +42,7 @@ Node 20 or later is enough for everything except the oracle, which needs Python 
 ```
 node tests/run.mjs                     all tests
 python tools/oracle/oracle.py --check experiments/fixtures      the oracle regenerates the fixture and compares bytes
+node tools/oracle/laws_agree.mjs --live     the kernel against the Python reference for E1 and E2, run now
 node scripts/scm.mjs model validate experiments/manifests/fano-discrete.json
 node scripts/scm.mjs run --manifest experiments/manifests/fano-f-then-g.json --out runs/fg
 node scripts/scm.mjs replay runs/fg/manifest.json --verify
@@ -61,7 +66,8 @@ The owner asked for this slice to be built for the Space Child builder, where an
 ## Documents
 
 - `docs/DESIGN.md`: what this slice is and the decisions that shape the code
-- `docs/CONTRACTS.md`: exact names, shapes and encodings
+- `docs/CONTRACTS.md`: exact names, shapes and encodings; section 12 is the interface added around the frozen files
+- `docs/LAWS.md`: E1, E2, the generator and the sine, specified so that a second implementation can be written from the text
 - `docs/FOLD.md`: the fold (a Toffoli gate), its reversibility proof by exhaustion, and the exact specification of the shuffled control
 - `docs/KUTE.md`: the export, the dry run and its measured result
 - `docs/REPRODUCE.md`: how to re-run everything from a clean checkout

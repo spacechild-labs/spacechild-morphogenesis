@@ -67,3 +67,12 @@ test('source: nothing reaches for the network, a worker, or a file download', ()
     }
   }
 });
+
+test('bundle: the checked-in dist/index.html is the bundle of the sources as they are now', () => {
+  // The studio people open is the checked-in file. Without this, a source edit with no rebuild goes unseen.
+  // After a change under src/, styles/ or index.html: node scripts/bundle.mjs
+  const lf = (text) => text.replace(/\r\n/g, '\n');
+  const fresh = lf(bundle({ write: false }).html);
+  const checkedIn = lf(readFileSync(join(ROOT, 'dist', 'index.html'), 'utf8'));
+  assert.ok(fresh === checkedIn, 'dist/index.html is stale (' + checkedIn.length + ' characters checked in, ' + fresh.length + ' from the sources): run node scripts/bundle.mjs');
+});

@@ -1,0 +1,602 @@
+{
+ "note": "What the command line says when it refuses. Written once, from the tree of commit b771c2c (before any refactor edit) taken out of git into a scratch folder; compared by tests/refusal-golden.test.mjs. It is not regenerated to make that test pass.",
+ "madeFrom": {
+  "commit": "b771c2c00c2e1da7c69fa3e59450638d4aec5cd0",
+  "tree": "git archive of that commit, unpacked outside the repository; tests/refusal-golden.test.mjs was copied into it and run with SCM_REFUSAL_DUMP",
+  "node": "v24.13.0",
+  "platform": "win32 x64"
+ },
+ "how": [
+  "Every command was run as a child process, node scripts/scm.mjs, with a scratch folder as working directory and relative paths.",
+  "Each case holds the exit code and the full text of standard output and standard error. Line ends are LF, a backslash is written as a slash, and the words of the JavaScript engine about broken JSON are replaced by a fixed marker.",
+  "Two cases name a reserved seed (bb000001, a2000001) of E1. They record the refusal: exit 2, no run folder. Nothing stepped on those seeds.",
+  "setup is the one good run (fano-f-then-g, an E0 seed) that the tampered folders are copied from. notWritten says, per refused run, that no folder was written."
+ ],
+ "setup": {
+  "exit": 0,
+  "stdout": "complete\n  run       r-75e9c97d7da79598\n  ticks     2 of 2\n  trace        sha256:f8f0d10302a20b9cc63d9bfc4219a94c777a7b2fa3fa15d4aa127a3684257004\n  observations sha256:4d33c05662e5386dc0c2879dd300f0cba0a9464cd17bc276c67302f3ca6bc079\n  events       sha256:b7260567b6643a1fa6750ebad6397a500fab7420c0d8a4e2d94c0a7a5fb04943\n  annotations  sha256:e816b1ace7c96a96a4ac153c069035ab3bfe924f6ac255f7f2705d77950260f0\n  finalState   sha256:419d52bc19bc2efc21861734d15944ad7d4c83496fae3dc960c59dd418affdd8\n  protocol     sha256:7909abcf261f01f3fff239252604441f7da8cb83608c2f4f6b8f1ae7e4ff8bbf (e0-v0.1)\n  written to runs/base\n",
+  "stderr": ""
+ },
+ "cases": {
+  "usage: no command": {
+   "exit": 3,
+   "stdout": "",
+   "stderr": "scm: no command given\nusage:\n  scm model validate <manifest.json> [--inputs <file>]\n  scm run --manifest <manifest.json> [--inputs <file>] --out <dir> [--force]\n  scm replay <dir>/manifest.json --verify\n  scm compare <dirA> <dirB> --report <file.json>\n  scm export --run <dir> --format kute-jsonl --out <file.jsonl> [--symbols-out <file.txt>]\n  scm witness --run <dir> --tick <n> --format svg --out <file.svg>\n"
+  },
+  "usage: unknown command": {
+   "exit": 3,
+   "stdout": "",
+   "stderr": "scm: unknown command: frobnicate\nusage:\n  scm model validate <manifest.json> [--inputs <file>]\n  scm run --manifest <manifest.json> [--inputs <file>] --out <dir> [--force]\n  scm replay <dir>/manifest.json --verify\n  scm compare <dirA> <dirB> --report <file.json>\n  scm export --run <dir> --format kute-jsonl --out <file.jsonl> [--symbols-out <file.txt>]\n  scm witness --run <dir> --tick <n> --format svg --out <file.svg>\n"
+  },
+  "usage: model alone": {
+   "exit": 3,
+   "stdout": "",
+   "stderr": "scm: unknown command: model\nusage:\n  scm model validate <manifest.json> [--inputs <file>]\n  scm run --manifest <manifest.json> [--inputs <file>] --out <dir> [--force]\n  scm replay <dir>/manifest.json --verify\n  scm compare <dirA> <dirB> --report <file.json>\n  scm export --run <dir> --format kute-jsonl --out <file.jsonl> [--symbols-out <file.txt>]\n  scm witness --run <dir> --tick <n> --format svg --out <file.svg>\n"
+  },
+  "usage: model validate without a file": {
+   "exit": 3,
+   "stdout": "",
+   "stderr": "scm: model validate takes one manifest file\nusage:\n  scm model validate <manifest.json> [--inputs <file>]\n  scm run --manifest <manifest.json> [--inputs <file>] --out <dir> [--force]\n  scm replay <dir>/manifest.json --verify\n  scm compare <dirA> <dirB> --report <file.json>\n  scm export --run <dir> --format kute-jsonl --out <file.jsonl> [--symbols-out <file.txt>]\n  scm witness --run <dir> --tick <n> --format svg --out <file.svg>\n"
+  },
+  "usage: model validate with two files": {
+   "exit": 3,
+   "stdout": "",
+   "stderr": "scm: model validate takes one manifest file\nusage:\n  scm model validate <manifest.json> [--inputs <file>]\n  scm run --manifest <manifest.json> [--inputs <file>] --out <dir> [--force]\n  scm replay <dir>/manifest.json --verify\n  scm compare <dirA> <dirB> --report <file.json>\n  scm export --run <dir> --format kute-jsonl --out <file.jsonl> [--symbols-out <file.txt>]\n  scm witness --run <dir> --tick <n> --format svg --out <file.svg>\n"
+  },
+  "usage: unknown option": {
+   "exit": 3,
+   "stdout": "",
+   "stderr": "scm: unknown option --quick\nusage:\n  scm model validate <manifest.json> [--inputs <file>]\n  scm run --manifest <manifest.json> [--inputs <file>] --out <dir> [--force]\n  scm replay <dir>/manifest.json --verify\n  scm compare <dirA> <dirB> --report <file.json>\n  scm export --run <dir> --format kute-jsonl --out <file.jsonl> [--symbols-out <file.txt>]\n  scm witness --run <dir> --tick <n> --format svg --out <file.svg>\n"
+  },
+  "usage: option without its value": {
+   "exit": 3,
+   "stdout": "",
+   "stderr": "scm: --manifest needs a value\nusage:\n  scm model validate <manifest.json> [--inputs <file>]\n  scm run --manifest <manifest.json> [--inputs <file>] --out <dir> [--force]\n  scm replay <dir>/manifest.json --verify\n  scm compare <dirA> <dirB> --report <file.json>\n  scm export --run <dir> --format kute-jsonl --out <file.jsonl> [--symbols-out <file.txt>]\n  scm witness --run <dir> --tick <n> --format svg --out <file.svg>\n"
+  },
+  "usage: run without anything": {
+   "exit": 3,
+   "stdout": "",
+   "stderr": "scm: run needs --manifest <file> and --out <dir>\nusage:\n  scm model validate <manifest.json> [--inputs <file>]\n  scm run --manifest <manifest.json> [--inputs <file>] --out <dir> [--force]\n  scm replay <dir>/manifest.json --verify\n  scm compare <dirA> <dirB> --report <file.json>\n  scm export --run <dir> --format kute-jsonl --out <file.jsonl> [--symbols-out <file.txt>]\n  scm witness --run <dir> --tick <n> --format svg --out <file.svg>\n"
+  },
+  "usage: run without --out": {
+   "exit": 3,
+   "stdout": "",
+   "stderr": "scm: run needs --manifest <file> and --out <dir>\nusage:\n  scm model validate <manifest.json> [--inputs <file>]\n  scm run --manifest <manifest.json> [--inputs <file>] --out <dir> [--force]\n  scm replay <dir>/manifest.json --verify\n  scm compare <dirA> <dirB> --report <file.json>\n  scm export --run <dir> --format kute-jsonl --out <file.jsonl> [--symbols-out <file.txt>]\n  scm witness --run <dir> --tick <n> --format svg --out <file.svg>\n"
+  },
+  "usage: replay without anything": {
+   "exit": 3,
+   "stdout": "",
+   "stderr": "scm: replay takes one <dir>/manifest.json (or the run folder itself)\nusage:\n  scm model validate <manifest.json> [--inputs <file>]\n  scm run --manifest <manifest.json> [--inputs <file>] --out <dir> [--force]\n  scm replay <dir>/manifest.json --verify\n  scm compare <dirA> <dirB> --report <file.json>\n  scm export --run <dir> --format kute-jsonl --out <file.jsonl> [--symbols-out <file.txt>]\n  scm witness --run <dir> --tick <n> --format svg --out <file.svg>\n"
+  },
+  "usage: replay without --verify": {
+   "exit": 3,
+   "stdout": "",
+   "stderr": "scm: replay needs --verify (it is the only mode in this slice)\nusage:\n  scm model validate <manifest.json> [--inputs <file>]\n  scm run --manifest <manifest.json> [--inputs <file>] --out <dir> [--force]\n  scm replay <dir>/manifest.json --verify\n  scm compare <dirA> <dirB> --report <file.json>\n  scm export --run <dir> --format kute-jsonl --out <file.jsonl> [--symbols-out <file.txt>]\n  scm witness --run <dir> --tick <n> --format svg --out <file.svg>\n"
+  },
+  "usage: compare with one folder": {
+   "exit": 3,
+   "stdout": "",
+   "stderr": "scm: compare takes two run folders and --report <file.json>\nusage:\n  scm model validate <manifest.json> [--inputs <file>]\n  scm run --manifest <manifest.json> [--inputs <file>] --out <dir> [--force]\n  scm replay <dir>/manifest.json --verify\n  scm compare <dirA> <dirB> --report <file.json>\n  scm export --run <dir> --format kute-jsonl --out <file.jsonl> [--symbols-out <file.txt>]\n  scm witness --run <dir> --tick <n> --format svg --out <file.svg>\n"
+  },
+  "usage: compare without --report": {
+   "exit": 3,
+   "stdout": "",
+   "stderr": "scm: compare takes two run folders and --report <file.json>\nusage:\n  scm model validate <manifest.json> [--inputs <file>]\n  scm run --manifest <manifest.json> [--inputs <file>] --out <dir> [--force]\n  scm replay <dir>/manifest.json --verify\n  scm compare <dirA> <dirB> --report <file.json>\n  scm export --run <dir> --format kute-jsonl --out <file.jsonl> [--symbols-out <file.txt>]\n  scm witness --run <dir> --tick <n> --format svg --out <file.svg>\n"
+  },
+  "usage: export without --out": {
+   "exit": 3,
+   "stdout": "",
+   "stderr": "scm: export needs --run <dir> --format kute-jsonl --out <file.jsonl>\nusage:\n  scm model validate <manifest.json> [--inputs <file>]\n  scm run --manifest <manifest.json> [--inputs <file>] --out <dir> [--force]\n  scm replay <dir>/manifest.json --verify\n  scm compare <dirA> <dirB> --report <file.json>\n  scm export --run <dir> --format kute-jsonl --out <file.jsonl> [--symbols-out <file.txt>]\n  scm witness --run <dir> --tick <n> --format svg --out <file.svg>\n"
+  },
+  "usage: export in an unknown format": {
+   "exit": 3,
+   "stdout": "",
+   "stderr": "scm: the only export format in this slice is kute-jsonl\nusage:\n  scm model validate <manifest.json> [--inputs <file>]\n  scm run --manifest <manifest.json> [--inputs <file>] --out <dir> [--force]\n  scm replay <dir>/manifest.json --verify\n  scm compare <dirA> <dirB> --report <file.json>\n  scm export --run <dir> --format kute-jsonl --out <file.jsonl> [--symbols-out <file.txt>]\n  scm witness --run <dir> --tick <n> --format svg --out <file.svg>\n"
+  },
+  "usage: witness without --tick": {
+   "exit": 3,
+   "stdout": "",
+   "stderr": "scm: witness needs --run <dir> --tick <n> --format svg --out <file.svg>\nusage:\n  scm model validate <manifest.json> [--inputs <file>]\n  scm run --manifest <manifest.json> [--inputs <file>] --out <dir> [--force]\n  scm replay <dir>/manifest.json --verify\n  scm compare <dirA> <dirB> --report <file.json>\n  scm export --run <dir> --format kute-jsonl --out <file.jsonl> [--symbols-out <file.txt>]\n  scm witness --run <dir> --tick <n> --format svg --out <file.svg>\n"
+  },
+  "usage: witness in an unknown format": {
+   "exit": 3,
+   "stdout": "",
+   "stderr": "scm: the only witness format in this slice is svg\nusage:\n  scm model validate <manifest.json> [--inputs <file>]\n  scm run --manifest <manifest.json> [--inputs <file>] --out <dir> [--force]\n  scm replay <dir>/manifest.json --verify\n  scm compare <dirA> <dirB> --report <file.json>\n  scm export --run <dir> --format kute-jsonl --out <file.jsonl> [--symbols-out <file.txt>]\n  scm witness --run <dir> --tick <n> --format svg --out <file.svg>\n"
+  },
+  "usage: witness with a tick that is not a number": {
+   "exit": 3,
+   "stdout": "",
+   "stderr": "scm: --tick is a whole number, 0 or more\nusage:\n  scm model validate <manifest.json> [--inputs <file>]\n  scm run --manifest <manifest.json> [--inputs <file>] --out <dir> [--force]\n  scm replay <dir>/manifest.json --verify\n  scm compare <dirA> <dirB> --report <file.json>\n  scm export --run <dir> --format kute-jsonl --out <file.jsonl> [--symbols-out <file.txt>]\n  scm witness --run <dir> --tick <n> --format svg --out <file.svg>\n"
+  },
+  "missing: model validate of a file that is not there": {
+   "exit": 2,
+   "stdout": "",
+   "stderr": "rejected: E_MANIFEST: manifest not found: m/none.json\n"
+  },
+  "missing: run with inputs that are not there": {
+   "exit": 2,
+   "stdout": "",
+   "stderr": "rejected: E_MANIFEST: inputs file not found: m/none.inputs.json\n"
+  },
+  "missing: replay of a folder that is not there": {
+   "exit": 2,
+   "stdout": "",
+   "stderr": "rejected: E_MANIFEST: manifest not found: runs/none/manifest.json\n"
+  },
+  "missing: witness of a folder that is not there": {
+   "exit": 2,
+   "stdout": "",
+   "stderr": "rejected: E_MANIFEST: run folder not found: runs/none\n"
+  },
+  "missing: export of a folder that is not there": {
+   "exit": 2,
+   "stdout": "",
+   "stderr": "rejected: E_MANIFEST: result.json not found: runs/none/result.json\n"
+  },
+  "missing: compare with a folder that is not there": {
+   "exit": 2,
+   "stdout": "",
+   "stderr": "rejected: E_MANIFEST: run folder not found: runs/none\n"
+  },
+  "witness: a tick the run does not have": {
+   "exit": 2,
+   "stdout": "",
+   "stderr": "rejected: E_INPUT: the run has no recorded state at tick 9999 (it has ticks 0 to 2)\n"
+  },
+  "manifest not-json: model validate": {
+   "exit": 2,
+   "stdout": "",
+   "stderr": "rejected: E_MANIFEST: manifest: the text is not JSON (<words of the engine>): m/not-json.json\n"
+  },
+  "manifest not-json: run": {
+   "exit": 2,
+   "stdout": "",
+   "stderr": "rejected: E_MANIFEST: manifest: the text is not JSON (<words of the engine>): m/not-json.json\n"
+  },
+  "manifest empty: model validate": {
+   "exit": 2,
+   "stdout": "",
+   "stderr": "rejected: E_MANIFEST: manifest: the text is not JSON (<words of the engine>): m/empty.json\n"
+  },
+  "manifest empty: run": {
+   "exit": 2,
+   "stdout": "",
+   "stderr": "rejected: E_MANIFEST: manifest: the text is not JSON (<words of the engine>): m/empty.json\n"
+  },
+  "manifest list: model validate": {
+   "exit": 2,
+   "stdout": "",
+   "stderr": "rejected: E_MANIFEST: a manifest must be an object\n"
+  },
+  "manifest list: run": {
+   "exit": 2,
+   "stdout": "",
+   "stderr": "rejected: E_MANIFEST: a manifest must be an object\n"
+  },
+  "manifest duplicate-key: model validate": {
+   "exit": 2,
+   "stdout": "",
+   "stderr": "rejected: E_MANIFEST: manifest: the key \"seed\" appears twice in one object; which value is meant cannot be known: m/duplicate-key.json\n"
+  },
+  "manifest duplicate-key: run": {
+   "exit": 2,
+   "stdout": "",
+   "stderr": "rejected: E_MANIFEST: manifest: the key \"seed\" appears twice in one object; which value is meant cannot be known: m/duplicate-key.json\n"
+  },
+  "manifest no-law: model validate": {
+   "exit": 2,
+   "stdout": "",
+   "stderr": "rejected: E_MANIFEST: missing field \"lawId\"\n"
+  },
+  "manifest no-law: run": {
+   "exit": 2,
+   "stdout": "",
+   "stderr": "rejected: E_MANIFEST: missing field \"lawId\"\n"
+  },
+  "manifest unknown-law: model validate": {
+   "exit": 2,
+   "stdout": "",
+   "stderr": "rejected: E_UNKNOWN_LAW: no law with id scm.no.such-law\n"
+  },
+  "manifest unknown-law: run": {
+   "exit": 2,
+   "stdout": "",
+   "stderr": "rejected: E_UNKNOWN_LAW: no law with id scm.no.such-law\n"
+  },
+  "manifest unknown-version: model validate": {
+   "exit": 2,
+   "stdout": "",
+   "stderr": "rejected: E_UNKNOWN_LAW: law scm.e0.fano-fold has version 0.1.0, not 9.9.9\n"
+  },
+  "manifest unknown-version: run": {
+   "exit": 2,
+   "stdout": "",
+   "stderr": "rejected: E_UNKNOWN_LAW: law scm.e0.fano-fold has version 0.1.0, not 9.9.9\n"
+  },
+  "manifest unknown-field: model validate": {
+   "exit": 2,
+   "stdout": "",
+   "stderr": "rejected: E_MANIFEST: unknown field \"extra\"\n"
+  },
+  "manifest unknown-field: run": {
+   "exit": 2,
+   "stdout": "",
+   "stderr": "rejected: E_MANIFEST: unknown field \"extra\"\n"
+  },
+  "manifest bad-seed: model validate": {
+   "exit": 2,
+   "stdout": "",
+   "stderr": "rejected: E_PARAM: seed must be 8 lower-case hex digits\n"
+  },
+  "manifest bad-seed: run": {
+   "exit": 2,
+   "stdout": "",
+   "stderr": "rejected: E_PARAM: seed must be 8 lower-case hex digits\n"
+  },
+  "manifest bad-topology-digest: model validate": {
+   "exit": 2,
+   "stdout": "",
+   "stderr": "rejected: E_DIGEST_MISMATCH: topologyDigest does not match the topology named by the parameters\n"
+  },
+  "manifest bad-topology-digest: run": {
+   "exit": 2,
+   "stdout": "",
+   "stderr": "rejected: E_DIGEST_MISMATCH: topologyDigest does not match the topology named by the parameters\n"
+  },
+  "manifest e0-with-dt: model validate": {
+   "exit": 2,
+   "stdout": "",
+   "stderr": "rejected: E_PARAM: a bit-exact law has no dt\n"
+  },
+  "manifest e0-with-dt: run": {
+   "exit": 2,
+   "stdout": "",
+   "stderr": "rejected: E_PARAM: a bit-exact law has no dt\n"
+  },
+  "manifest e1-no-dt: model validate": {
+   "exit": 2,
+   "stdout": "",
+   "stderr": "rejected: E_PARAM: law scm.e1.dissipative needs dt\n"
+  },
+  "manifest e1-no-dt: run": {
+   "exit": 2,
+   "stdout": "",
+   "stderr": "rejected: E_PARAM: law scm.e1.dissipative needs dt\n"
+  },
+  "manifest e1-bad-parameter: model validate": {
+   "exit": 2,
+   "stdout": "",
+   "stderr": "rejected: E_PARAM: gamma must be a number\n"
+  },
+  "manifest e1-bad-parameter: run": {
+   "exit": 2,
+   "stdout": "",
+   "stderr": "rejected: E_PARAM: gamma must be a number\n"
+  },
+  "manifest inputs-of-another-run: model validate": {
+   "exit": 2,
+   "stdout": "",
+   "stderr": "rejected: E_DIGEST_MISMATCH: inputDigest does not match the inputs given\n"
+  },
+  "manifest inputs-of-another-run: run": {
+   "exit": 2,
+   "stdout": "",
+   "stderr": "rejected: E_DIGEST_MISMATCH: inputDigest does not match the inputs given\n"
+  },
+  "manifest inputs-not-json: model validate": {
+   "exit": 2,
+   "stdout": "",
+   "stderr": "rejected: E_MANIFEST: inputs file: the text is not JSON (<words of the engine>): m/inputs-not-json.inputs.json\n"
+  },
+  "manifest inputs-not-json: run": {
+   "exit": 2,
+   "stdout": "",
+   "stderr": "rejected: E_MANIFEST: inputs file: the text is not JSON (<words of the engine>): m/inputs-not-json.inputs.json\n"
+  },
+  "manifest e1-held-out: model validate": {
+   "exit": 2,
+   "stdout": "",
+   "stderr": "rejected: E_HELD_OUT_SEED: seed bb000001 is a held-out seed of protocols e1-e2-v0.1 and e1-e2-v0.2; it is reserved and is not run\n"
+  },
+  "manifest e1-held-out: run": {
+   "exit": 2,
+   "stdout": "",
+   "stderr": "rejected: E_HELD_OUT_SEED: seed bb000001 is a held-out seed of protocols e1-e2-v0.1 and e1-e2-v0.2; it is reserved and is not run\n"
+  },
+  "manifest e1-round-two-train: model validate": {
+   "exit": 2,
+   "stdout": "",
+   "stderr": "rejected: E_SEED_NOT_RELEASED: seed a2000001 is a round-two training seed of protocol e1-e2-v0.2; it is not run until the training grant is committed (protocol 0.2, P-g)\n"
+  },
+  "manifest e1-round-two-train: run": {
+   "exit": 2,
+   "stdout": "",
+   "stderr": "rejected: E_SEED_NOT_RELEASED: seed a2000001 is a round-two training seed of protocol e1-e2-v0.2; it is not run until the training grant is committed (protocol 0.2, P-g)\n"
+  },
+  "tampered no-result: replay --verify": {
+   "exit": 2,
+   "stdout": "",
+   "stderr": "rejected: E_MANIFEST: result.json not found: runs/t-no-result/result.json\n"
+  },
+  "tampered no-result: witness": {
+   "exit": 2,
+   "stdout": "",
+   "stderr": "rejected: E_MANIFEST: result.json not found: runs/t-no-result/result.json\n"
+  },
+  "tampered no-result: export": {
+   "exit": 2,
+   "stdout": "",
+   "stderr": "rejected: E_MANIFEST: result.json not found: runs/t-no-result/result.json\n"
+  },
+  "tampered no-result: compare as the first run": {
+   "exit": 2,
+   "stdout": "",
+   "stderr": "rejected: E_MANIFEST: result.json not found: runs/t-no-result/result.json\n"
+  },
+  "tampered no-result: compare as the second run": {
+   "exit": 2,
+   "stdout": "",
+   "stderr": "rejected: E_MANIFEST: result.json not found: runs/t-no-result/result.json\n"
+  },
+  "tampered no-trace: replay --verify": {
+   "exit": 1,
+   "stdout": "MISMATCH\n  trace.jsonl (file)\n    expected sha256:f8f0d10302a20b9cc63d9bfc4219a94c777a7b2fa3fa15d4aa127a3684257004\n    actual   file missing\n",
+   "stderr": ""
+  },
+  "tampered no-trace: witness": {
+   "exit": 2,
+   "stdout": "",
+   "stderr": "rejected: E_MANIFEST: trace.jsonl not found: runs/t-no-trace/trace.jsonl\n"
+  },
+  "tampered no-trace: export": {
+   "exit": 0,
+   "stdout": "exported 6 symbol(s) of run r-75e9c97d7da79598 (status complete)\n  corpus     x/t-no-trace.jsonl   sha256:b7260567b6643a1fa6750ebad6397a500fab7420c0d8a4e2d94c0a7a5fb04943\n  annotations are kept apart and were not exported\n",
+   "stderr": ""
+  },
+  "tampered no-trace: compare as the first run": {
+   "exit": 2,
+   "stdout": "",
+   "stderr": "rejected: E_MANIFEST: trace.jsonl not found: runs/t-no-trace/trace.jsonl\n"
+  },
+  "tampered no-trace: compare as the second run": {
+   "exit": 2,
+   "stdout": "",
+   "stderr": "rejected: E_MANIFEST: trace.jsonl not found: runs/t-no-trace/trace.jsonl\n"
+  },
+  "tampered no-manifest: replay --verify": {
+   "exit": 2,
+   "stdout": "",
+   "stderr": "rejected: E_MANIFEST: manifest not found: runs/t-no-manifest/manifest.json\n"
+  },
+  "tampered no-manifest: witness": {
+   "exit": 2,
+   "stdout": "",
+   "stderr": "rejected: E_MANIFEST: manifest.json not found: runs/t-no-manifest/manifest.json\n"
+  },
+  "tampered no-manifest: export": {
+   "exit": 0,
+   "stdout": "exported 6 symbol(s) of run r-75e9c97d7da79598 (status complete)\n  corpus     x/t-no-manifest.jsonl   sha256:b7260567b6643a1fa6750ebad6397a500fab7420c0d8a4e2d94c0a7a5fb04943\n  annotations are kept apart and were not exported\n",
+   "stderr": ""
+  },
+  "tampered no-manifest: compare as the first run": {
+   "exit": 2,
+   "stdout": "",
+   "stderr": "rejected: E_MANIFEST: manifest.json not found: runs/t-no-manifest/manifest.json\n"
+  },
+  "tampered no-manifest: compare as the second run": {
+   "exit": 2,
+   "stdout": "",
+   "stderr": "rejected: E_MANIFEST: manifest.json not found: runs/t-no-manifest/manifest.json\n"
+  },
+  "tampered result-not-json: replay --verify": {
+   "exit": 2,
+   "stdout": "",
+   "stderr": "rejected: E_MANIFEST: result.json: the text is not JSON (<words of the engine>): runs/t-result-not-json/result.json\n"
+  },
+  "tampered result-not-json: witness": {
+   "exit": 2,
+   "stdout": "",
+   "stderr": "rejected: E_MANIFEST: result.json: the text is not JSON (<words of the engine>): runs/t-result-not-json/result.json\n"
+  },
+  "tampered result-not-json: export": {
+   "exit": 2,
+   "stdout": "",
+   "stderr": "rejected: E_MANIFEST: result.json: the text is not JSON (<words of the engine>): runs/t-result-not-json/result.json\n"
+  },
+  "tampered result-not-json: compare as the first run": {
+   "exit": 2,
+   "stdout": "",
+   "stderr": "rejected: E_MANIFEST: result.json: the text is not JSON (<words of the engine>): runs/t-result-not-json/result.json\n"
+  },
+  "tampered result-not-json: compare as the second run": {
+   "exit": 2,
+   "stdout": "",
+   "stderr": "rejected: E_MANIFEST: result.json: the text is not JSON (<words of the engine>): runs/t-result-not-json/result.json\n"
+  },
+  "tampered trace-state-changed: replay --verify": {
+   "exit": 1,
+   "stdout": "MISMATCH\n  trace.jsonl (file)\n    expected sha256:f8f0d10302a20b9cc63d9bfc4219a94c777a7b2fa3fa15d4aa127a3684257004\n    actual   sha256:7c4085045df470ac3f08c3562f4a675439d6b7c6b133babcd93b2a868bdf81bc\n",
+   "stderr": ""
+  },
+  "tampered trace-state-changed: witness": {
+   "exit": 2,
+   "stdout": "",
+   "stderr": "rejected: E_DIGEST_MISMATCH: trace.jsonl in runs/t-trace-state-changed is not the file result.json describes\n"
+  },
+  "tampered trace-state-changed: export": {
+   "exit": 0,
+   "stdout": "exported 6 symbol(s) of run r-75e9c97d7da79598 (status complete)\n  corpus     x/t-trace-state-changed.jsonl   sha256:b7260567b6643a1fa6750ebad6397a500fab7420c0d8a4e2d94c0a7a5fb04943\n  annotations are kept apart and were not exported\n",
+   "stderr": ""
+  },
+  "tampered trace-state-changed: compare as the first run": {
+   "exit": 2,
+   "stdout": "",
+   "stderr": "rejected: E_DIGEST_MISMATCH: trace.jsonl in runs/t-trace-state-changed is not the file result.json describes\n"
+  },
+  "tampered trace-state-changed: compare as the second run": {
+   "exit": 2,
+   "stdout": "",
+   "stderr": "rejected: E_DIGEST_MISMATCH: trace.jsonl in runs/t-trace-state-changed is not the file result.json describes\n"
+  },
+  "tampered trace-line-cut: replay --verify": {
+   "exit": 1,
+   "stdout": "MISMATCH\n  trace.jsonl (file)\n    expected sha256:f8f0d10302a20b9cc63d9bfc4219a94c777a7b2fa3fa15d4aa127a3684257004\n    actual   sha256:6a82ae207ce6f5b4ebfaf5feaf24de2ee9e60530d4962ffe72244982af0b1df0\n",
+   "stderr": ""
+  },
+  "tampered trace-line-cut: witness": {
+   "exit": 2,
+   "stdout": "",
+   "stderr": "rejected: E_DIGEST_MISMATCH: trace.jsonl in runs/t-trace-line-cut is not the file result.json describes\n"
+  },
+  "tampered trace-line-cut: export": {
+   "exit": 0,
+   "stdout": "exported 6 symbol(s) of run r-75e9c97d7da79598 (status complete)\n  corpus     x/t-trace-line-cut.jsonl   sha256:b7260567b6643a1fa6750ebad6397a500fab7420c0d8a4e2d94c0a7a5fb04943\n  annotations are kept apart and were not exported\n",
+   "stderr": ""
+  },
+  "tampered trace-line-cut: compare as the first run": {
+   "exit": 2,
+   "stdout": "",
+   "stderr": "rejected: E_DIGEST_MISMATCH: trace.jsonl in runs/t-trace-line-cut is not the file result.json describes\n"
+  },
+  "tampered trace-line-cut: compare as the second run": {
+   "exit": 2,
+   "stdout": "",
+   "stderr": "rejected: E_DIGEST_MISMATCH: trace.jsonl in runs/t-trace-line-cut is not the file result.json describes\n"
+  },
+  "tampered events-emptied: replay --verify": {
+   "exit": 1,
+   "stdout": "MISMATCH\n  events.jsonl (file)\n    expected sha256:b7260567b6643a1fa6750ebad6397a500fab7420c0d8a4e2d94c0a7a5fb04943\n    actual   sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\n",
+   "stderr": ""
+  },
+  "tampered events-emptied: witness": {
+   "exit": 2,
+   "stdout": "",
+   "stderr": "rejected: E_DIGEST_MISMATCH: events.jsonl in runs/t-events-emptied is not the file result.json describes\n"
+  },
+  "tampered events-emptied: export": {
+   "exit": 2,
+   "stdout": "",
+   "stderr": "rejected: E_DIGEST_MISMATCH: events.jsonl is not the file result.json describes; nothing was exported\n"
+  },
+  "tampered events-emptied: compare as the first run": {
+   "exit": 2,
+   "stdout": "",
+   "stderr": "rejected: E_DIGEST_MISMATCH: events.jsonl in runs/t-events-emptied is not the file result.json describes\n"
+  },
+  "tampered events-emptied: compare as the second run": {
+   "exit": 2,
+   "stdout": "",
+   "stderr": "rejected: E_DIGEST_MISMATCH: events.jsonl in runs/t-events-emptied is not the file result.json describes\n"
+  },
+  "tampered manifest-seed-changed: replay --verify": {
+   "exit": 1,
+   "stdout": "MISMATCH\n  manifest\n    expected sha256:75e9c97d7da7959843b4966636df2a249f1df2b274be6713a822c7167be629b0\n    actual   sha256:0a13be9549fbcc7920e9462178e02e848585c2cb0d38671e0ae41bfc7a29d090\n  trace\n    expected sha256:f8f0d10302a20b9cc63d9bfc4219a94c777a7b2fa3fa15d4aa127a3684257004\n    actual   sha256:e7620645fcbcac86d9ae116c13dd488d9063d856da73dc2968763d61b85f44e7\n  observations\n    expected sha256:4d33c05662e5386dc0c2879dd300f0cba0a9464cd17bc276c67302f3ca6bc079\n    actual   sha256:1c9aa7b85a5093752d094e8d43dfa84635352aa01aab8853dab6986a190b338c\n  events\n    expected sha256:b7260567b6643a1fa6750ebad6397a500fab7420c0d8a4e2d94c0a7a5fb04943\n    actual   sha256:b6988f8982e10d757654ade575cffa758f5e70a095d27b20bc180d850550d1da\n  annotations\n    expected sha256:e816b1ace7c96a96a4ac153c069035ab3bfe924f6ac255f7f2705d77950260f0\n    actual   sha256:62048930169d2ff7ddd38885a5f7f5f75b3c2c2bb8d0b12f72b65dc5eef2547f\n  result.json field \"runId\"\n    expected \"r-75e9c97d7da79598\"\n    actual   \"r-0a13be9549fbcc79\"\n  result.json field \"modelDigest\"\n    expected \"sha256:75e9c97d7da7959843b4966636df2a249f1df2b274be6713a822c7167be629b0\"\n    actual   \"sha256:0a13be9549fbcc7920e9462178e02e848585c2cb0d38671e0ae41bfc7a29d090\"\n",
+   "stderr": ""
+  },
+  "tampered manifest-seed-changed: witness": {
+   "exit": 2,
+   "stdout": "",
+   "stderr": "rejected: E_DIGEST_MISMATCH: manifest.json in runs/t-manifest-seed-changed is not the manifest result.json describes\n"
+  },
+  "tampered manifest-seed-changed: export": {
+   "exit": 0,
+   "stdout": "exported 6 symbol(s) of run r-75e9c97d7da79598 (status complete)\n  corpus     x/t-manifest-seed-changed.jsonl   sha256:b7260567b6643a1fa6750ebad6397a500fab7420c0d8a4e2d94c0a7a5fb04943\n  annotations are kept apart and were not exported\n",
+   "stderr": ""
+  },
+  "tampered manifest-seed-changed: compare as the first run": {
+   "exit": 2,
+   "stdout": "",
+   "stderr": "rejected: E_DIGEST_MISMATCH: manifest.json in runs/t-manifest-seed-changed is not the manifest result.json describes\n"
+  },
+  "tampered manifest-seed-changed: compare as the second run": {
+   "exit": 2,
+   "stdout": "",
+   "stderr": "rejected: E_DIGEST_MISMATCH: manifest.json in runs/t-manifest-seed-changed is not the manifest result.json describes\n"
+  },
+  "tampered manifest-to-held-out-e1: replay --verify": {
+   "exit": 2,
+   "stdout": "",
+   "stderr": "rejected: E_HELD_OUT_SEED: seed bb000001 is a held-out seed of protocols e1-e2-v0.1 and e1-e2-v0.2; it is reserved and is not run\n"
+  },
+  "tampered manifest-to-held-out-e1: witness": {
+   "exit": 2,
+   "stdout": "",
+   "stderr": "rejected: E_DIGEST_MISMATCH: manifest.json in runs/t-manifest-to-held-out-e1 is not the manifest result.json describes\n"
+  },
+  "tampered manifest-to-held-out-e1: export": {
+   "exit": 0,
+   "stdout": "exported 6 symbol(s) of run r-75e9c97d7da79598 (status complete)\n  corpus     x/t-manifest-to-held-out-e1.jsonl   sha256:b7260567b6643a1fa6750ebad6397a500fab7420c0d8a4e2d94c0a7a5fb04943\n  annotations are kept apart and were not exported\n",
+   "stderr": ""
+  },
+  "tampered manifest-to-held-out-e1: compare as the first run": {
+   "exit": 2,
+   "stdout": "",
+   "stderr": "rejected: E_DIGEST_MISMATCH: manifest.json in runs/t-manifest-to-held-out-e1 is not the manifest result.json describes\n"
+  },
+  "tampered manifest-to-held-out-e1: compare as the second run": {
+   "exit": 2,
+   "stdout": "",
+   "stderr": "rejected: E_DIGEST_MISMATCH: manifest.json in runs/t-manifest-to-held-out-e1 is not the manifest result.json describes\n"
+  },
+  "tampered result-digest-changed: replay --verify": {
+   "exit": 1,
+   "stdout": "MISMATCH\n  finalState\n    expected sha256:0000000000000000000000000000000000000000000000000000000000000000\n    actual   sha256:419d52bc19bc2efc21861734d15944ad7d4c83496fae3dc960c59dd418affdd8\n",
+   "stderr": ""
+  },
+  "tampered result-digest-changed: witness": {
+   "exit": 0,
+   "stdout": "witness of tick 0 written to w/t-result-digest-changed.svg\n  source state   sha256:1b065a320230d86daf20f8891ccf6125b89a621bc2a0510cfe2a8d7af1357bb5\n  witness        sha256:a53f1d6f526f9683fc9ee20217675a0278ea3939f08307f0968671da5a60dd57\n  projection, encoding and loss are listed in w/t-result-digest-changed.svg.meta.json\n",
+   "stderr": ""
+  },
+  "tampered result-digest-changed: export": {
+   "exit": 0,
+   "stdout": "exported 6 symbol(s) of run r-75e9c97d7da79598 (status complete)\n  corpus     x/t-result-digest-changed.jsonl   sha256:b7260567b6643a1fa6750ebad6397a500fab7420c0d8a4e2d94c0a7a5fb04943\n  annotations are kept apart and were not exported\n",
+   "stderr": ""
+  },
+  "tampered result-digest-changed: compare as the first run": {
+   "exit": 0,
+   "stdout": "compared 3 tick(s)\n  first tick where the states differ   none\n  final states equal                   no\n  difference at the last shared tick   distance 0, per site [0,0,0,0,0,0,0]\n  observed symbol streams equal        yes\n  report written to c/t-result-digest-changed-a.json\n",
+   "stderr": ""
+  },
+  "tampered result-digest-changed: compare as the second run": {
+   "exit": 0,
+   "stdout": "compared 3 tick(s)\n  first tick where the states differ   none\n  final states equal                   no\n  difference at the last shared tick   distance 0, per site [0,0,0,0,0,0,0]\n  observed symbol streams equal        yes\n  report written to c/t-result-digest-changed-b.json\n",
+   "stderr": ""
+  },
+  "run again: into a folder that holds a run, without --force": {
+   "exit": 3,
+   "stdout": "",
+   "stderr": "scm: the folder runs/base exists and is not empty; pass --force to write into it\nusage:\n  scm model validate <manifest.json> [--inputs <file>]\n  scm run --manifest <manifest.json> [--inputs <file>] --out <dir> [--force]\n  scm replay <dir>/manifest.json --verify\n  scm compare <dirA> <dirB> --report <file.json>\n  scm export --run <dir> --format kute-jsonl --out <file.jsonl> [--symbols-out <file.txt>]\n  scm witness --run <dir> --tick <n> --format svg --out <file.svg>\n"
+  },
+  "run again: with --force": {
+   "exit": 0,
+   "stdout": "complete\n  run       r-75e9c97d7da79598\n  ticks     2 of 2\n  trace        sha256:f8f0d10302a20b9cc63d9bfc4219a94c777a7b2fa3fa15d4aa127a3684257004\n  observations sha256:4d33c05662e5386dc0c2879dd300f0cba0a9464cd17bc276c67302f3ca6bc079\n  events       sha256:b7260567b6643a1fa6750ebad6397a500fab7420c0d8a4e2d94c0a7a5fb04943\n  annotations  sha256:e816b1ace7c96a96a4ac153c069035ab3bfe924f6ac255f7f2705d77950260f0\n  finalState   sha256:419d52bc19bc2efc21861734d15944ad7d4c83496fae3dc960c59dd418affdd8\n  protocol     sha256:7909abcf261f01f3fff239252604441f7da8cb83608c2f4f6b8f1ae7e4ff8bbf (e0-v0.1)\n  written to runs/base\n",
+   "stderr": ""
+  },
+  "run again: another manifest over it with --force": {
+   "exit": 0,
+   "stdout": "complete\n  run       r-ea90b7f762a3f044\n  ticks     2000 of 2000\n  trace        sha256:a2e03e543a950913c3c284bbaf86aa16965c9e4912cb797b922714e2af316b22\n  observations sha256:65d9b3f4fc3cd98fc34fb82a98f1f4ecc6e8c9d9857b6b84a5a91f9427cb2bc8\n  events       sha256:0872bee5b400f89ada197bcdd53109c34ff65110081cc62f1b24cfa23d8cfb3f\n  annotations  sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\n  finalState   sha256:847d606ce2d4933a74487973a6e1750e4aa9eab0b9adab1765cf27d9f3142646\n  protocol     sha256:7914468813114d087c94901cb3ec9b026dc8e81f2255407ea37ff058bf586683 (e1-e2-v0.1, round one)\n  NOTE: not a planned run of the protocol (seed dd000001 is not one of the 20 training seeds of e1-e2-v0.1). It uses the protocol's measure definitions only.\n  e1-e2-v0.1 is round one: a DRY RUN, excluded from evidence. Nothing made under it counts for or against anything.\n  written to runs/t-no-trace\n",
+   "stderr": ""
+  }
+ },
+ "notWritten": {
+  "runs/never-not-json": true,
+  "runs/never-empty": true,
+  "runs/never-list": true,
+  "runs/never-duplicate-key": true,
+  "runs/never-no-law": true,
+  "runs/never-unknown-law": true,
+  "runs/never-unknown-version": true,
+  "runs/never-unknown-field": true,
+  "runs/never-bad-seed": true,
+  "runs/never-bad-topology-digest": true,
+  "runs/never-e0-with-dt": true,
+  "runs/never-e1-no-dt": true,
+  "runs/never-e1-bad-parameter": true,
+  "runs/never-inputs-of-another-run": true,
+  "runs/never-inputs-not-json": true,
+  "runs/never-e1-held-out": true,
+  "runs/never-e1-round-two-train": true,
+  "runs/never-inputs": true
+ }
+}

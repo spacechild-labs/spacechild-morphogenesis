@@ -1,0 +1,50 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "scm/topology/0.1",
+  "title": "SCM topology",
+  "description": "Points 1..n and edges of one size (2 or 3). Each edge lists its points ascending; the list of edges is in lexicographic order with no edge twice. Triples are stored as such; a pairwise graph is a derived projection.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "id",
+    "n",
+    "arity",
+    "edges"
+  ],
+  "properties": {
+    "schema": {
+      "const": "scm/topology/0.1"
+    },
+    "id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256
+    },
+    "n": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 256
+    },
+    "arity": {
+      "enum": [
+        2,
+        3
+      ]
+    },
+    "edges": {
+      "type": "array",
+      "maxItems": 1024,
+      "items": {
+        "type": "array",
+        "minItems": 2,
+        "maxItems": 3,
+        "items": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 256
+        }
+      }
+    }
+  }
+}

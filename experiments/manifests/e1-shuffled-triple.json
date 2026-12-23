@@ -1,0 +1,24 @@
+{
+  "schema": "scm/model/0.1",
+  "modelId": "e1-shuffled-triple",
+  "lawId": "scm.e1.dissipative",
+  "lawVersion": "0.1.0",
+  "topologyDigest": "sha256:5068d24a63595675aa27edad0df9dcbb093097cc020963a41f2c4e66b347df22",
+  "numericMode": "f64-reference",
+  "seed": "dd000001",
+  "dt": 0.01,
+  "maxTicks": 2000,
+  "parameters": {
+    "pairTopology": "k7",
+    "beta": 0.1,
+    "tripleTopology": "shuffled-triple",
+    "tripleSeed": "cc000001",
+    "gamma": 0.3
+  },
+  "inputDigest": "sha256:6b43a9613978790338f63f92859a1899f9df4f0b96c97c0b116612c65e614ca5",
+  "observationSchema": "scm/observation/0.1",
+  "rendererRevision": "scm-witness-svg/0.1.0",
+  "kernelRevision": "scm-js/0.1.0",
+  "featureSchema": "scm/features/e1/0.1",
+  "protocolDigest": "sha256:7914468813114d087c94901cb3ec9b026dc8e81f2255407ea37ff058bf586683"
+}

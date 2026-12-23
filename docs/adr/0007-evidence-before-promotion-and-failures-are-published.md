@@ -1,0 +1,7 @@
+# ADR-SCM-0007: Evidence before promotion, and failures are published
+
+Status: **Proposed** (not yet accepted by the steward). Source: "SpaceChild Morphogenesis, Product Requirements Document and Architecture Decision Records", version 0.1, section 11, ADR-SCM-0007. This record is our own short restatement; the PRD holds the full context, alternatives and acceptance tests.
+
+Controls, seeds, splits, measures and the decision rule are fixed in writing before a sweep is run, and the digest of that text is carried by every run made under it. Discovery uses training seeds only. Each candidate carries a derivation class and its known counterexamples. A result that fails, or an experiment that fails its own numerical gate, is written up as plainly as a success.
+
+In this slice: `experiments/protocols/e0-v0.1.md` and `e1-e2-v0.1.md` are frozen and their digests are in the manifests; the training-seed report is `experiments/reports/e1-e2-v0.1-train.md`; the 20 held-out seeds are reserved, have not been run, and are refused by the kernel. One gap: nothing was committed before the sweep, so "fixed before the run" is asserted for version 0.1 and not provable; the next protocol version must be committed, with the plan and analysis code, before any run. Faults found in the plan by review are kept in `e1-e2-v0.1-errata.md`, never edited into the frozen text. Not built: a candidate registry, reviewer screens, signed releases.

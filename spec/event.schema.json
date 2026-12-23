@@ -1,0 +1,51 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "scm/event/0.1",
+  "title": "SCM observed symbol event",
+  "description": "One line of events.jsonl: one observation-derived symbol. This is the stream that is exported for sequence learning. It begins with scm.run.begin and ends with scm.run.end, also for an invalid run. It never holds a label (anything under scm.label.).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "run",
+    "tick",
+    "seq",
+    "instance",
+    "event",
+    "quality"
+  ],
+  "properties": {
+    "schema": {
+      "const": "scm/event/0.1"
+    },
+    "run": {
+      "type": "string",
+      "pattern": "^r-[0-9a-f]{16}$"
+    },
+    "tick": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 10001
+    },
+    "seq": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "instance": {
+      "const": "a"
+    },
+    "event": {
+      "type": "string",
+      "maxLength": 256,
+      "pattern": "^scm(\\.[a-z0-9-]+)+$"
+    },
+    "quality": {
+      "enum": [
+        "valid",
+        "ambiguous",
+        "unstable",
+        "invalid"
+      ]
+    }
+  }
+}

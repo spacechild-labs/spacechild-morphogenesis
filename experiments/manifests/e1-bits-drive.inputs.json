@@ -1,0 +1,17 @@
+{
+  "schema": "scm/input/0.1",
+  "events": [
+    {
+      "tick": 500,
+      "kind": "drive",
+      "site": 7,
+      "value": 1.5
+    },
+    {
+      "tick": 1000,
+      "kind": "drive",
+      "site": 7,
+      "value": 0
+    }
+  ]
+}

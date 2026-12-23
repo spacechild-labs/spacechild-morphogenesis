@@ -1,0 +1,43 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "scm/input/0.1",
+  "title": "SCM input events",
+  "description": "Typed input events on whole ticks. An event with tick k is applied in the step from k to k+1. Ticks never decrease and stay below maxTicks; at most 20,000 events and 4 MiB. Which kinds and fields exist is decided by the law (E0: kind \"fold\" with a, b, c).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "events"
+  ],
+  "properties": {
+    "schema": {
+      "const": "scm/input/0.1"
+    },
+    "events": {
+      "type": "array",
+      "maxItems": 20000,
+      "items": {
+        "type": "object",
+        "required": [
+          "tick",
+          "kind"
+        ],
+        "maxProperties": 16,
+        "properties": {
+          "tick": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 10000
+          },
+          "kind": {
+            "type": "string",
+            "maxLength": 64
+          }
+        },
+        "additionalProperties": {
+          "type": "number"
+        }
+      }
+    }
+  }
+}

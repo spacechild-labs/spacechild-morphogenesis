@@ -1,0 +1,26 @@
+{
+  "schema": "scm/model/0.1",
+  "modelId": "e2-fano-chiral-plus-mirror",
+  "lawId": "scm.e2.phase",
+  "lawVersion": "0.1.0",
+  "topologyDigest": "sha256:b3f05e51b507eb020e618139d53125f8a781e4430f8801fb49b40292ea84a4c0",
+  "numericMode": "f64-reference",
+  "seed": "dd000001",
+  "dt": 0.02,
+  "maxTicks": 2000,
+  "parameters": {
+    "pairTopology": "k7",
+    "K2": 0.1,
+    "tripleTopology": "fano",
+    "K3": 0.3,
+    "deltaMode": "uniform",
+    "delta": 0.7853981633974483,
+    "mirror": true
+  },
+  "inputDigest": "sha256:6b43a9613978790338f63f92859a1899f9df4f0b96c97c0b116612c65e614ca5",
+  "observationSchema": "scm/observation/0.1",
+  "rendererRevision": "scm-witness-svg/0.1.0",
+  "kernelRevision": "scm-js/0.1.0",
+  "featureSchema": "scm/features/e2/0.1",
+  "protocolDigest": "sha256:7914468813114d087c94901cb3ec9b026dc8e81f2255407ea37ff058bf586683"
+}

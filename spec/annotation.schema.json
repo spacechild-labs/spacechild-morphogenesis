@@ -1,0 +1,42 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "scm/annotation/0.1",
+  "title": "SCM annotation",
+  "description": "One line of annotations.jsonl: a ground-truth label of what was applied (an operation, an idle tick, a drive). Kept in its own file with its own sequence numbers and never exported into the symbol corpus. A label for the step from tick k to k+1 carries tick k+1.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "run",
+    "tick",
+    "seq",
+    "instance",
+    "label"
+  ],
+  "properties": {
+    "schema": {
+      "const": "scm/annotation/0.1"
+    },
+    "run": {
+      "type": "string",
+      "pattern": "^r-[0-9a-f]{16}$"
+    },
+    "tick": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 10001
+    },
+    "seq": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "instance": {
+      "const": "a"
+    },
+    "label": {
+      "type": "string",
+      "maxLength": 256,
+      "pattern": "^scm\\.label(\\.[a-z0-9-]+)+$"
+    }
+  }
+}

@@ -1,0 +1,21 @@
+{
+  "featureSchema": "scm/features/e0/0.1",
+  "inputDigest": "sha256:54b4f29fdfe32f3a9eead228525fb81715e63f4d68f86ac934886494e670210b",
+  "kernelRevision": "scm-js/0.1.0",
+  "lawId": "scm.e0.fano-fold",
+  "lawVersion": "0.1.0",
+  "maxTicks": 1,
+  "modelId": "fano-two-folds-one-tick",
+  "numericMode": "bit-exact",
+  "observationSchema": "scm/observation/0.1",
+  "parameters": {
+    "initBits": "1101000",
+    "pairTopology": "none",
+    "tripleTopology": "fano"
+  },
+  "protocolDigest": "sha256:7909abcf261f01f3fff239252604441f7da8cb83608c2f4f6b8f1ae7e4ff8bbf",
+  "rendererRevision": "scm-witness-svg/0.1.0",
+  "schema": "scm/model/0.1",
+  "seed": "00000000",
+  "topologyDigest": "sha256:cdc498b8760cf88a421d55243db12484329f8de0e0df8c48f4ac0d1ff744a077"
+}

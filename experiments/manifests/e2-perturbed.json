@@ -1,0 +1,23 @@
+{
+  "schema": "scm/model/0.1",
+  "modelId": "e2-perturbed",
+  "lawId": "scm.e2.phase",
+  "lawVersion": "0.1.0",
+  "topologyDigest": "sha256:b3f05e51b507eb020e618139d53125f8a781e4430f8801fb49b40292ea84a4c0",
+  "numericMode": "f64-reference",
+  "seed": "dd000001",
+  "dt": 0.02,
+  "maxTicks": 2000,
+  "parameters": {
+    "pairTopology": "k7",
+    "K2": 0.3,
+    "tripleTopology": "fano",
+    "K3": 0.1
+  },
+  "inputDigest": "sha256:3e97b76b0c80a2e0869cd2a7793685f26c39084b9c0d7e290c368bc7207b7723",
+  "observationSchema": "scm/observation/0.1",
+  "rendererRevision": "scm-witness-svg/0.1.0",
+  "kernelRevision": "scm-js/0.1.0",
+  "featureSchema": "scm/features/e2/0.1",
+  "protocolDigest": "sha256:7914468813114d087c94901cb3ec9b026dc8e81f2255407ea37ff058bf586683"
+}

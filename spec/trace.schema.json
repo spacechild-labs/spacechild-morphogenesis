@@ -1,0 +1,112 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "scm/trace/0.1",
+  "title": "SCM trace record",
+  "description": "One line of trace.jsonl: the full state at one tick, exactly as the law serializes it. The raw record; features and pictures are made from it and can be made again. state and stateDigest are null only in the single closing record of a rejected step (a value that was not finite).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "runId",
+    "tick",
+    "state",
+    "stateDigest",
+    "numericEvents",
+    "inputsApplied"
+  ],
+  "properties": {
+    "schema": {
+      "const": "scm/trace/0.1"
+    },
+    "runId": {
+      "type": "string",
+      "pattern": "^r-[0-9a-f]{16}$"
+    },
+    "tick": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 10001
+    },
+    "state": {
+      "type": [
+        "object",
+        "null"
+      ]
+    },
+    "stateDigest": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "pattern": "^sha256:[0-9a-f]{64}$"
+    },
+    "numericEvents": {
+      "type": "array",
+      "maxItems": 64,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "kind",
+          "site",
+          "value",
+          "detail"
+        ],
+        "properties": {
+          "kind": {
+            "enum": [
+              "overflow",
+              "non-finite",
+              "clip",
+              "rejected-input"
+            ]
+          },
+          "site": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 1,
+            "maximum": 256
+          },
+          "value": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "detail": {
+            "type": "string",
+            "maxLength": 256
+          }
+        }
+      }
+    },
+    "inputsApplied": {
+      "type": "array",
+      "maxItems": 20000,
+      "items": {
+        "type": "object",
+        "required": [
+          "tick",
+          "kind"
+        ],
+        "maxProperties": 16,
+        "properties": {
+          "tick": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 10000
+          },
+          "kind": {
+            "type": "string",
+            "maxLength": 64
+          }
+        },
+        "additionalProperties": {
+          "type": "number"
+        }
+      }
+    }
+  }
+}

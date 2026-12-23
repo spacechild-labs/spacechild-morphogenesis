@@ -1,0 +1,7 @@
+{
+  "schema": "scm/input/0.1",
+  "events": [
+    {"tick":0,"kind":"fold","a":1,"b":2,"c":3},
+    {"tick":0,"kind":"fold","a":3,"b":4,"c":7}
+  ]
+}

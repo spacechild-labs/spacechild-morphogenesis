@@ -1,0 +1,11 @@
+{
+  "schema": "scm/input/0.1",
+  "events": [
+    {
+      "tick": 1200,
+      "kind": "perturb",
+      "site": 3,
+      "delta": 1
+    }
+  ]
+}

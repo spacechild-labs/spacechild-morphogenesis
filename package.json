@@ -1,0 +1,17 @@
+{
+  "name": "spacechild-morphogenesis",
+  "version": "0.1.0",
+  "private": true,
+  "description": "SpaceChild Morphogenesis: an experiment in finding forms and motions that arise from information dynamics (the aim; nothing found yet). First vertical slice: an exact seven-point universe, two controlled laws, and a studio.",
+  "type": "module",
+  "scripts": {
+    "test": "node tests/run.mjs",
+    "oracle": "python tools/oracle/oracle.py --out experiments/fixtures",
+    "oracle:check": "python tools/oracle/oracle.py --check experiments/fixtures",
+    "oracle:test": "python tools/oracle/test_oracle.py",
+    "scm": "node scripts/scm.mjs",
+    "bundle": "node scripts/bundle.mjs",
+    "serve": "node scripts/serve.mjs",
+    "serve:dist": "node scripts/bundle.mjs && node scripts/serve.mjs --dist"
+  }
+}

@@ -1,0 +1,29 @@
+{
+  "schema": "scm/input/0.1",
+  "events": [
+    {"tick":0,"kind":"fold","a":2,"b":7,"c":5},
+    {"tick":1,"kind":"fold","a":6,"b":7,"c":1},
+    {"tick":2,"kind":"fold","a":3,"b":7,"c":4},
+    {"tick":3,"kind":"fold","a":3,"b":5,"c":6},
+    {"tick":4,"kind":"fold","a":1,"b":6,"c":7},
+    {"tick":5,"kind":"fold","a":1,"b":7,"c":6},
+    {"tick":6,"kind":"fold","a":1,"b":4,"c":5},
+    {"tick":7,"kind":"fold","a":4,"b":5,"c":1},
+    {"tick":8,"kind":"fold","a":4,"b":5,"c":1},
+    {"tick":9,"kind":"fold","a":5,"b":7,"c":2},
+    {"tick":10,"kind":"fold","a":2,"b":5,"c":7},
+    {"tick":11,"kind":"fold","a":2,"b":4,"c":6},
+    {"tick":12,"kind":"fold","a":5,"b":6,"c":3},
+    {"tick":13,"kind":"fold","a":2,"b":3,"c":1},
+    {"tick":14,"kind":"fold","a":1,"b":5,"c":4},
+    {"tick":15,"kind":"fold","a":5,"b":7,"c":2},
+    {"tick":16,"kind":"fold","a":2,"b":6,"c":4},
+    {"tick":17,"kind":"fold","a":2,"b":4,"c":6},
+    {"tick":18,"kind":"fold","a":4,"b":7,"c":3},
+    {"tick":19,"kind":"fold","a":1,"b":4,"c":5},
+    {"tick":20,"kind":"fold","a":1,"b":2,"c":3},
+    {"tick":21,"kind":"fold","a":1,"b":5,"c":4},
+    {"tick":22,"kind":"fold","a":1,"b":3,"c":2},
+    {"tick":23,"kind":"fold","a":1,"b":2,"c":3}
+  ]
+}

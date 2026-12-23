@@ -1,0 +1,70 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "scm/observation/0.1",
+  "title": "SCM observation",
+  "description": "One line of observations.jsonl: versioned descriptors computed from the state at one tick. Follows the Observation interface of the PRD (version 0.1, section 5.2). A descriptor that is not valid at this tick is null, never a made-up number. No operation label, parameter, seed or manifest field appears in the descriptors.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "runId",
+    "sequence",
+    "tick",
+    "modelDigest",
+    "instanceId",
+    "stateDigest",
+    "descriptors",
+    "quality"
+  ],
+  "properties": {
+    "schema": {
+      "const": "scm/observation/0.1"
+    },
+    "runId": {
+      "type": "string",
+      "pattern": "^r-[0-9a-f]{16}$"
+    },
+    "sequence": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 10000
+    },
+    "tick": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 10000
+    },
+    "modelDigest": {
+      "type": "string",
+      "pattern": "^sha256:[0-9a-f]{64}$"
+    },
+    "instanceId": {
+      "const": "a"
+    },
+    "stateDigest": {
+      "type": "string",
+      "pattern": "^sha256:[0-9a-f]{64}$"
+    },
+    "descriptors": {
+      "type": "object",
+      "maxProperties": 64,
+      "additionalProperties": {
+        "type": [
+          "number",
+          "string",
+          "boolean",
+          "null"
+        ],
+        "maxLength": 256
+      }
+    },
+    "quality": {
+      "enum": [
+        "valid",
+        "ambiguous",
+        "unstable",
+        "invalid"
+      ]
+    }
+  }
+}

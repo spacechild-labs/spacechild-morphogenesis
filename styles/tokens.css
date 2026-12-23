@@ -1,0 +1,68 @@
+/* Design tokens. The six colour fields and the ground are fixed by the brief. */
+:root {
+  color-scheme: dark;
+
+  /* ground and ink */
+  --ground: #0b1020;
+  --ground-raised: #111833;
+  --ground-sunk: #070b17;
+  --ground-rgb: 11, 16, 32;
+  --line: rgba(148, 163, 216, 0.2);
+  --line-strong: rgba(148, 163, 216, 0.42);
+  --ink: #e9ecff;
+  --ink-dim: #a3acd0;
+  --ink-faint: #7680a8;
+
+  /* colour fields */
+  --void: #6366F1;
+  --neon: #22D3EE;
+  --aurora: #34D399;
+  --ember: #F97316;
+  --bloom: #A855F7;
+  --plasma: #EC4899;
+
+  /* type: system faces only, nothing is loaded */
+  --font-display: "Avenir Next", "Segoe UI Variable Display", "Segoe UI", "Helvetica Neue", system-ui, sans-serif;
+  --font-text: "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, "Helvetica Neue", sans-serif;
+  --font-mono: ui-monospace, "Cascadia Mono", "SF Mono", Menlo, Consolas, monospace;
+
+  --step--2: 0.6875rem;
+  --step--1: 0.75rem;
+  --step-0: 0.875rem;
+  --step-1: 1.0625rem;
+  --step-2: 1.5rem;
+  --step-3: 2.25rem;
+  --step-4: clamp(2.5rem, 5vw, 4.5rem);
+
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-6: 1.5rem;
+  --space-8: 2.5rem;
+
+  --radius: 3px;
+  --focus: 2px solid var(--neon);
+  --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+  --halo: 0 0 12px rgba(var(--ground-rgb), 0.95), 0 0 2px rgba(var(--ground-rgb), 0.9);
+}
+
+/* The same six fields as red, green, blue numbers, for see-through washes. Same colours, no new ones. */
+:root {
+  --void-rgb: 99, 102, 241;
+  --neon-rgb: 34, 211, 238;
+  --aurora-rgb: 52, 211, 153;
+  --ember-rgb: 249, 115, 22;
+  --bloom-rgb: 168, 85, 247;
+  --plasma-rgb: 236, 72, 153;
+  --ink-rgb: 233, 236, 255;
+}
+
+@media (prefers-contrast: more) {
+  :root {
+    --line: rgba(148, 163, 216, 0.5);
+    --line-strong: rgba(200, 210, 255, 0.8);
+    --ink-dim: #d5dbf5;
+    --ink-faint: #b4bddf;
+  }
+}

@@ -1,0 +1,115 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "scm/model/0.1",
+  "title": "SCM model manifest",
+  "description": "What defines a run, as data only: a law from the fixed list, its parameters, seed, bounds and digests. Follows the ModelManifest interface of the PRD (version 0.1, section 5.2); kernelRevision, featureSchema and protocolDigest are declared extensions. Not expressible here and checked by the kernel (src/kernel/manifest.js): dt is required for scm.e1.dissipative and scm.e2.phase and refused for scm.e0.fano-fold; numericMode and featureSchema must be the law's; topologyDigest and inputDigest must equal the recomputed values; the canonical form must be at most 65,536 bytes; the law checks its own parameters.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "modelId",
+    "lawId",
+    "lawVersion",
+    "topologyDigest",
+    "numericMode",
+    "seed",
+    "maxTicks",
+    "parameters",
+    "inputDigest",
+    "observationSchema",
+    "rendererRevision",
+    "kernelRevision",
+    "featureSchema",
+    "protocolDigest"
+  ],
+  "properties": {
+    "schema": {
+      "const": "scm/model/0.1"
+    },
+    "modelId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256,
+      "pattern": "^[a-z0-9-]+$"
+    },
+    "lawId": {
+      "enum": [
+        "scm.e0.fano-fold",
+        "scm.e1.dissipative",
+        "scm.e2.phase"
+      ]
+    },
+    "lawVersion": {
+      "const": "0.1.0"
+    },
+    "topologyDigest": {
+      "type": "string",
+      "pattern": "^sha256:[0-9a-f]{64}$",
+      "description": "digest of {schema:\"scm/topology-set/0.1\", pair, triple} for the topology named by the parameters"
+    },
+    "numericMode": {
+      "enum": [
+        "bit-exact",
+        "f64-reference"
+      ]
+    },
+    "seed": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{8}$"
+    },
+    "dt": {
+      "type": "number",
+      "minimum": 0.0001,
+      "maximum": 0.1,
+      "description": "step of simulated time; continuous laws only"
+    },
+    "maxTicks": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 10000,
+      "description": "a run takes exactly this many steps"
+    },
+    "parameters": {
+      "type": "object",
+      "maxProperties": 64,
+      "description": "flat: no lists, no nested objects",
+      "additionalProperties": {
+        "type": [
+          "number",
+          "string",
+          "boolean"
+        ],
+        "maxLength": 256
+      }
+    },
+    "inputDigest": {
+      "type": "string",
+      "pattern": "^sha256:[0-9a-f]{64}$",
+      "description": "digest of {schema:\"scm/input/0.1\", events}"
+    },
+    "observationSchema": {
+      "const": "scm/observation/0.1"
+    },
+    "rendererRevision": {
+      "const": "scm-witness-svg/0.1.0"
+    },
+    "kernelRevision": {
+      "const": "scm-js/0.1.0"
+    },
+    "featureSchema": {
+      "enum": [
+        "scm/features/e0/0.1",
+        "scm/features/e1/0.1",
+        "scm/features/e2/0.1"
+      ]
+    },
+    "protocolDigest": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "pattern": "^sha256:[0-9a-f]{64}$",
+      "description": "digest of the frozen protocol file this run belongs to, or null when there is none"
+    }
+  }
+}

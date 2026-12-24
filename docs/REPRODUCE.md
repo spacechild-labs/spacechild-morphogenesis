@@ -133,7 +133,16 @@ node tools/kute/bench.mjs --work <scratch folder> --dev                         
 node tools/kute/bench.mjs --work <scratch folder> --dev --kute <the pinned executable>   every step, on a small corpus; about 30 seconds; not a result
 ```
 
-A second person who wants to check the pass itself checks out the commit of the held-out grant (`3f0d5ed776493aa4a2225882eccc10851e9495cd`), where the gate passes, and runs `node tools/kute/bench.mjs --work <scratch folder> --kute <the pinned executable>` there (about six minutes). That repeats the recorded pass and is not a second look: `exact.json` must come out with the digest `sha256:8573796ed8b07afe1889bc9c62e6edbc58bc0bdce1e13f0b26e2acffc055a756`.
+A second person who wants to check the pass itself goes back to the commit of the held-out grant, in a separate clone. The gate asks for a branch with an upstream, so a bare checkout of the commit is refused (`no-upstream`):
+
+```
+git checkout -b kute-pass 3f0d5ed776493aa4a2225882eccc10851e9495cd
+git branch -u origin/main
+node tools/protocol/verify.mjs kute-utility-v0.1
+node tools/kute/bench.mjs --work <scratch folder> --kute <the pinned executable>          about six minutes
+```
+
+That repeats the recorded pass and is not a second look: `exact.json` must come out with the digest `sha256:8573796ed8b07afe1889bc9c62e6edbc58bc0bdce1e13f0b26e2acffc055a756`.
 
 ## 7. The studio
 

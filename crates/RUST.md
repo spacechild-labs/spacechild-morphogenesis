@@ -62,6 +62,16 @@
    Rust core still refuses; the cargo tests that read the two files then fail on purpose, and the
    difference is to be written here. The Rust lists are never narrowed to let a seed through.
 
+   **The difference, since the training grant of `e1-e2-v0.3`.** `grants.js` holds one grant: the
+   training grant of `e1-e2-v0.3`, which names the commit of the freeze of that text. From the
+   commit that adds it, the JavaScript door lets the twenty training seeds `a5000001` to `a5000014`
+   through for E1 and for E2 (40 pairs of law and seed), for any caller. The Rust core and the
+   WebAssembly module still refuse all 40 with `E_SEED_NOT_RELEASED`, and always will. So the door
+   now refuses 1,052 of the 1,092 pairs this core refuses (E1: 444 of 464, E2: 364 of 384).
+   `scm-model/tests/model.rs` states exactly this difference and fails on any other grant;
+   `fixtures/reserved-seeds.json` was written again and says `grantsEmpty: false`. The held-out
+   seeds of that protocol are refused on both sides. No run of that protocol is made by this core.
+
    One difference in order: the JavaScript door refuses a seed of the later protocols before it
    looks at the shape of the manifest; this core refuses it after the shape, the law and the form
    of the seed are checked. A manifest with one fault gets the same code on both sides.
@@ -162,8 +172,8 @@ it is one file of about 257 KiB (263,715 bytes when last built) with **no import
 file, nothing from the page. Bytes go in and come out one at a time and no pointer crosses the
 boundary. It steps E1 and E2 only (E0 validates and is not stepped), keeps one run at a time, and
 refuses every reserved seed in `validate` and `init` as the native programs do: the Node test
-hands it every (law, reserved seed) pair the door refuses for E0, E1 and E2 (1,052 pairs since `e1-e2-v0.3` is listed: 204 for E0, 464 for E1,
-384 for E2; the figure that stood here before, 892, was from before `e4-v0.1` was listed) and checks the code and that nothing steps.
+hands it every (law, reserved seed) pair the door refuses for E0, E1 and E2 (1,012 pairs since the training grant of `e1-e2-v0.3`: 204 for E0, 444 for E1,
+364 for E2; before that grant 1,052, with 464 for E1 and 384 for E2. The 40 pairs the grant released at the door are refused by this module all the same, and `scm-wasm/tests/api.rs` holds that from the module's own lists; the figure that stood here before, 892, was from before `e4-v0.1` was listed) and checks the code and that nothing steps.
 
 **It is not wired into anything.** The studio does not load it, `dist/index.html` does not name it,
 `scripts/serve.mjs` does not serve it, and there is no `src/ui/engine.js`. The one-file studio keeps

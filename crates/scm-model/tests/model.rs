@@ -310,10 +310,21 @@ fn reserved_seeds_of_every_protocol_are_refused_as_the_door_refuses_them() {
     present.sort();
     assert_eq!(named, present, "the files of src/kernel/protocols are not the ones the fixture was written from");
 
-    // 2. No grant on either side of the reference; this core reads none.
-    assert_eq!(fixture.get("grantsEmpty").and_then(Value::as_bool), Some(true), "a grant exists in the reference: the two sides now differ on reserved seeds");
+    // 2. ONE grant exists in the reference: the training grant of e1-e2-v0.3. This core reads no grant and
+    //    has no switch, so from that grant on the two sides DIFFER, on purpose and in one direction only:
+    //    the JavaScript door lets the twenty training seeds of e1-e2-v0.3 through for E1 and for E2
+    //    (40 pairs), and this core still refuses them. No list here was narrowed (crates/RUST.md).
+    //    A second grant (the held-out grant of that protocol, or a grant of another) fails this test
+    //    until the difference it makes is written down here in the same way.
+    assert_eq!(fixture.get("grantsEmpty").and_then(Value::as_bool), Some(false), "the fixture was written before the training grant of e1-e2-v0.3: run node crates/tools/gen-laws-fixtures.mjs");
     let grants = std::fs::read_to_string(repo().join("src").join("kernel").join("protocols").join("grants.js")).expect("grants.js");
-    assert!(grants.contains("export const PROTOCOL_GRANTS = Object.freeze([]);"), "the grant list of the later protocols is no longer empty");
+    let grant_lines: Vec<&str> = grants.lines().filter(|l| !l.trim_start().starts_with("//") && l.contains("protocol:")).collect();
+    assert_eq!(grant_lines.len(), 1, "the grant list holds {} grants; this test knows the training grant of e1-e2-v0.3 and no other", grant_lines.len());
+    assert!(grant_lines[0].contains("protocol: 'e1-e2-v0.3'") && grant_lines[0].contains("split: 'train'"), "the one grant is not the training grant of e1-e2-v0.3: {}", grant_lines[0]);
+    let granted_protocol = list(&fixture, "protocols").into_iter().find(|p| p.get("id").and_then(Value::as_str) == Some("e1-e2-v0.3")).expect("e1-e2-v0.3 in the fixture");
+    let granted_seeds: Vec<String> = list(&granted_protocol, "unspentTrain").iter().map(text).collect();
+    let granted_laws: Vec<String> = list(&granted_protocol, "laws").iter().map(text).collect();
+    assert_eq!((granted_seeds.len(), granted_laws.len()), (20, 2));
 
     // 3. Seed for seed and law for law: the same code, or no refusal on both sides.
     let laws = list(&fixture, "lawsAsked");
@@ -341,14 +352,22 @@ fn reserved_seeds_of_every_protocol_are_refused_as_the_door_refuses_them() {
     let mut refused = 0;
     let mut ahead = 0;
     let mut free = 0;
+    let mut granted = 0;
     for law in &laws {
         let law = text(law);
         let by_seed = refusals.get(&law).unwrap_or_else(|| panic!("no answers for law {}", law));
         for seed in &seeds {
             let seed = text(seed);
             let door = by_seed.get(&seed).and_then(Value::as_str);
-            let want = door.or_else(|| pending_code(&law, &seed));
             let got = reserved_seed_refusal(&law, &seed).map(|r| r.0);
+            if granted_laws.contains(&law) && granted_seeds.contains(&seed) {
+                // released by the training grant at the door of the reference; never released here
+                assert_eq!(door, None, "law {} seed {}: the fixture was written without the training grant", law, seed);
+                assert_eq!(got, Some("E_SEED_NOT_RELEASED"), "law {} seed {}: this core must still refuse a granted training seed", law, seed);
+                granted += 1;
+                continue;
+            }
+            let want = door.or_else(|| pending_code(&law, &seed));
             assert_eq!(got, want, "law {} seed {}", law, seed);
             match (door, want) {
                 (Some(_), _) => refused += 1,
@@ -361,9 +380,11 @@ fn reserved_seeds_of_every_protocol_are_refused_as_the_door_refuses_them() {
     // of e1-e2-v0.3 (twenty training and twenty held-out seeds, for E1 and for E2). History of the comment:
     // 932 pairs with every protocol of that day registered and e4-v0.1 pending (80 more, all "ahead");
     // once index.js lists e4-v0.1 the door refuses those 80 too and "ahead" is 0.
-    assert_eq!(refused + ahead, 204 + 344 + 344 + 40 + 80 + 80, "the number of refused (law, seed) pairs changed: {} by the door, {} here ahead of the door", refused, ahead);
+    // Since the training grant of e1-e2-v0.3: 40 of the 1,092 are refused here and no longer by the door.
+    assert_eq!(granted, 40, "the training grant of e1-e2-v0.3 releases twenty seeds for two laws at the door");
+    assert_eq!(refused + ahead + granted, 204 + 344 + 344 + 40 + 80 + 80, "the number of refused (law, seed) pairs changed: {} by the door, {} here ahead of the door, {} here and released at the door by a grant", refused, ahead, granted);
     assert!(free > 0);
-    println!("reserved seeds: {} (law, seed) pairs refused as the door refuses them, {} refused here ahead of the door (pending protocols: {}), {} not refused on either side", refused, ahead, pending.len(), free);
+    println!("reserved seeds: {} (law, seed) pairs refused as the door refuses them, {} refused here ahead of the door (pending protocols: {}), {} refused here and released at the door by the training grant of e1-e2-v0.3, {} not refused on either side", refused, ahead, pending.len(), granted, free);
 
     // 4. This core refuses nothing the fixture did not ask about, and every list of the reference
     //    that is refused for some law has an entry here.

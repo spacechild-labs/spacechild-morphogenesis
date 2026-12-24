@@ -7959,7 +7959,8 @@ __defs["src/kernel/protocols/grants.js"] = function (__exports, __req) {
 // THIS FILE IS DATA ONLY: one frozen list. It imports nothing and holds no function. The rules that read it
 // are in ../manifest2.js (grantStatus), which does not change when a grant is added.
 //
-// With an empty list, as now: every held-out seed and every unused training seed that a registered protocol
+// The list holds one grant: the training grant of e1-e2-v0.3 (below). For every other protocol the list is
+// as good as empty. With no grant of a protocol: every held-out seed and every unused training seed that a registered protocol
 // lists (other than e1-e2) is refused at the one door (../manifest2.js), for every law the protocol covers.
 //
 // A grant is added by ONE commit, once, and is never edited or removed afterwards. Two grants per protocol:
@@ -7973,7 +7974,9 @@ __defs["src/kernel/protocols/grants.js"] = function (__exports, __req) {
 // e1-e2, an unknown protocol, another digest, a second grant of one split, a missing or extra field)
 // releases NOTHING, for any protocol.
 
-const PROTOCOL_GRANTS = Object.freeze([]);
+const PROTOCOL_GRANTS = Object.freeze([
+  Object.freeze({ protocol: 'e1-e2-v0.3', protocolDigest: 'sha256:f572883c850b71dcaa7745b1e160f18f26090224cf746207fde0f216961cd6e1', split: 'train', commit: '5163e8b6041bcad3298bd731f277bcda033df1ef' }),
+]);
 
 __exports.PROTOCOL_GRANTS = PROTOCOL_GRANTS;
 };

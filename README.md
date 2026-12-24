@@ -119,7 +119,7 @@ Three groups, kept apart:
 - E4: whether to keep a primary statistic that cannot be positive, the reading of the fifth baseline, and whether the one development run at 4,000 ticks (three seeds, made by a reviewer and made again in the repair) may stand as disclosed, all before the text is committed (`docs/CONTRACTS.md`, 12.23).
 - KUTE and the calibration: the freeze and the grants.
 - The registry: a curator and a trusted key, added together (`docs/REGISTRY.md`).
-- Stage 14: a growth law whose dynamics outlast its input. The measurement in `docs/MEMORY-HORIZON.md` found only an echo of the last feed under law 0.1.0, so E5 is not registered on it. Also owed: the pair viewer in a second browser engine.
+- Stage 14: a growth law whose dynamics outlast its input. The measurement in `docs/MEMORY-HORIZON.md` found only an echo of the last feed under law 0.1.0, so E5 is not registered on it. A second law, crowded growth (`docs/E31.md`), was written, built twice and measured once on fresh seeds by a rule fixed beforehand: it missed the rule too (81 percent of pairs still differ late, 90 asked; the late window reads 3.4 points over guessing, a lower end above 5 asked). Its trace is real, designed in, and fades, because everything grown dies back. E5 stays unregistered. Also owed: the pair viewer in a second browser engine.
 - Whether more than one frozen protocol may be open at a time (a freeze pins the shared lists), and whether the door should refuse play seeds for the shipped laws.
 - Not built at all: the measures of E1 and E2 in Rust, the studio slot for the WebAssembly module, a second machine, a second person.
 
@@ -173,6 +173,7 @@ The owner asked for this slice to be built for the Space Child builder, where an
 - `docs/E3.md`: the growth law, its limits, rule tables and controls; the pair fixture, the three equivalences, the continuation probes and the port-anchored layout of Stage 14
 - `docs/STAGE-14.md`: the audit sheet of Stage 14 (replay command, observation fields, split, baseline table, counterexample, version pins), corrected after two reviews
 - `docs/STAGE-14-DECISION.md`: the one-page decision of Stage 14: what was shown, what was not, and one next step
+- `docs/E31.md`: crowded growth, a second growth law (development work): its text, its measurement plan, and the result, which missed its own bar
 - `docs/E5-DRAFT.md`: a DRAFT of a later protocol on what the path of a growth tells an observer. Not registered, not frozen, no seed reserved, no run
 - `docs/CALIBRATION.md`: the calibration of the decision rule (protocol `experiments/protocols/calibration-v0.1.md`; not frozen, not run)
 - `docs/AGENT.md`: the verbs shared by the studio and the agent tool surface, their bounds and their nevers

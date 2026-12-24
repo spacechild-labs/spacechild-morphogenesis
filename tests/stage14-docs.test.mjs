@@ -122,12 +122,12 @@ test('stage 14 docs: the README leads from each claim to a commit that exists, a
     for (const m of line.matchAll(/\]\(([^)]+)\)/g)) assert.ok(existsSync(join(ROOT, m[1])), m[1] + ' exists');
     for (const m of line.matchAll(/`([0-9a-f]{40})`/g)) commits.push(m[1]);
   }
-  assert.equal(commits.length, 4);
+  assert.equal(commits.length, 5, 'four of round two and the KUTE pass');
   const round = read('docs/ROUND-TWO.md');
   for (const c of commits.slice(0, 3)) assert.ok(round.includes(c), 'docs/ROUND-TWO.md names ' + c);
   let git = true;
   try { execFileSync('git', ['rev-parse', '--git-dir'], { cwd: ROOT, windowsHide: true, stdio: 'pipe' }); } catch (err) { git = false; }
-  if (!git) { t.diagnostic('no git here: the four commit ids were not looked up'); } else {
+  if (!git) { t.diagnostic('no git here: the five commit ids were not looked up'); } else {
     for (const c of commits) {
       const kind = execFileSync('git', ['cat-file', '-t', c], { cwd: ROOT, windowsHide: true }).toString().trim();
       assert.equal(kind, 'commit', c);

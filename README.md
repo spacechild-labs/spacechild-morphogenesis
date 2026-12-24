@@ -1,6 +1,6 @@
 # SpaceChild Morphogenesis
 
-**An experiment in finding forms and motions that arise from information dynamics.** That is the aim. Nothing has been found yet.
+**An experiment in finding forms and motions that arise from information dynamics.** That is the aim. Nothing has been found. The first version is closed: every planned experiment was run once or closed with a reason, and the answers are nulls. **Start with [`docs/CLOSING.md`](docs/CLOSING.md).**
 
 This repository is the first vertical slice of the research track described in "SpaceChild Morphogenesis, Product Requirements Document and Architecture Decision Records", version 0.1 (called "the PRD" here). It builds a small computational universe that someone else can check, two controlled laws and a designed growth law on top of it, and a studio to look at them. It is not a product and it claims no discovery.
 
@@ -19,7 +19,7 @@ This repository is the first vertical slice of the research track described in "
 | Command line | `model validate`, `run`, `replay --verify`, `compare`, `export --format kute-jsonl`, `witness --format svg` | `scripts/scm.mjs`, `scripts/commands/` |
 | KUTE export and dry run | The observed symbol stream as JSON Lines, and a checked round trip through a pinned KUTE executable | `tools/kute/`, `docs/KUTE.md` |
 | Studio | One page: the plate drawn from actual state, fold by line and target, timeline, traces, comparator, evidence, export and replay, an artist-overlay pane, and a separate play mode | `index.html`, `src/ui/`, `styles/`, bundled to `dist/index.html` |
-| Protocol gate and lab library | Freeze record, provenance, one guard before a training or held-out run, a held-out ledger that is spent once; statistics, gates and report. **Shown on a toy protocol in a throwaway repository only**; no real protocol has been frozen. The lock is a record, not a barrier, against a person with the checkout | `tools/protocol/`, `tools/lab/`, `docs/CONTRACTS.md` 12.13 |
+| Protocol gate and lab library | Freeze record, provenance, one guard before a training or held-out run, a held-out ledger that is spent once; statistics, gates and report. One real protocol has gone through freeze, grants and pass (`kute-utility-v0.1`); the held-out ledger was shown on a toy protocol only. The lock is a record, not a barrier, against a person with the checkout | `tools/protocol/`, `tools/lab/`, `docs/CONTRACTS.md` 12.13 |
 | Composition | Typed expressions, ports and coupled systems; `scm system`. A calibration: designed, not discovered. The Python reference is by the same writer as the kernel code and covers E0 only | `src/kernel/compose/`, `docs/COMPOSE.md` |
 | Artist overlays | Typed overlay documents over a finished witness, three views; the witness never changes; identity-related overlays are refused by code; `scm overlay` | `src/overlay/`, `docs/OVERLAY.md` |
 | Play | Three small laws to look at with no question written down first (`node scripts/scm.mjs play list`). Seeds `ee......` only; everything it makes is marked "seen in play, not tested" and is never cited | `src/play/`, `docs/PLAY.md` |
@@ -33,7 +33,7 @@ This repository is the first vertical slice of the research track described in "
 | Calibration of the decision rule | A protocol that measures how often the round-two decision rule marks one control against the others. Built and tried on development seeds only; **closed without a run** | `tools/lab/protocols/calibration-v0.1/`, `docs/CALIBRATION.md` |
 | Candidate registry | Anyone may propose; only a curator changes a status; nothing seen in play is promoted. **No candidate exists and no curator is appointed** | `src/registry/`, `tools/registry/`, `docs/REGISTRY.md` |
 | Signing | Detached Ed25519 signatures of artifacts, tool side only. No key ships; an unsigned file is reported as "unsigned" | `tools/sign/`, `docs/SIGNING.md` |
-| KUTE utility benchmark | Protocol text, corpus recipe, baselines and tool. **Not measured**. The gate can now freeze a protocol with no law (shown on a toy protocol only); the freeze, the two grants and the run are the owner's | `tools/kute/`, `docs/KUTE.md` |
+| KUTE utility benchmark | Protocol text, corpus recipe, baselines and tool. Frozen and **run once: no group saves**, so KUTE is kept for interchange only | `tools/kute/`, `docs/KUTE.md` |
 | E4, distributed recoverability and erasure | A protocol text and tools on the unchanged E1 law: a 4-bit message, 7 stored bits, one decoder, five baselines at the same budget. **Closed without a run.** The text expects the failure F1: a Hamming(7,4) code recovers every message at two erased sites, so the candidate cannot beat the best baseline there. Tried on development seeds only, once at the full length of 4,000 ticks on three of them (48 units; not a result) | `experiments/protocols/e4-v0.1.md`, `tools/e4/` |
 | Agent and studio verbs | One table of 15 verbs for the studio's Compose and Candidates panes and for a local agent tool surface (JSON lines on standard input and output, no port). Read, bounded runs on development and play seeds, propose; never promote, grant, freeze, spend or sign. No outside agent has been connected | `docs/AGENT.md`, `src/surface/`, `tools/agent/`, `scm call` |
 | Rust core | The exact part (E0, digests, verify) and the states of E1 and E2, with the JavaScript kernel's recorded bits on every development-seed case tried by the builders (a reviewer found one case where they differed, the sign of a zero at tick 0; it is fixed and held by a test); a WebAssembly module that nothing loads yet. The measures of E1 and E2 are not built | `crates/` |
@@ -53,7 +53,7 @@ This repository is the first vertical slice of the research track described in "
 
 ## Where the project stands
 
-Nothing below is a finding. No protocol has been frozen by the gate. One grant exists, the training grant of `e1-e2-v0.3`; its 20 training seeds are the only reserved seeds of any protocol that have been run since the dry run of round one, and the result is null.
+Nothing below is a finding. Two protocols have been run since the dry run of round one, each once, and both gave a null: `e1-e2-v0.3` (its training grant, 20 seeds) and `kute-utility-v0.1` (frozen by the gate, a training and a held-out grant, 204 seeds). No other reserved seed has been run.
 
 ### Stage 14: two histories, one structure (development work)
 
@@ -87,19 +87,21 @@ The same pairs can be looked at in the studio (the pane "Two histories, one stru
 | The training pass: 20 seeds, 6961 data lines, null on both laws, no candidate | `e1-e2-v0.3` | train | `9f327a48c44778ba9d113bab421e3c34ad7f44ce` | [`experiments/reports/e1-e2-v0.3/train/report.md`](experiments/reports/e1-e2-v0.3/train/report.md), with `analysis.json` and the data lines beside it |
 | Round two is closed; no held-out pass is ever made | `e1-e2-v0.3` | held-out (never run) | `5d9c561256556bc455bb8d0662c05ad1be5ba471` | [`docs/ROUND-TWO.md`](docs/ROUND-TWO.md) |
 | Round one is a dry run, excluded from evidence | `e1-e2-v0.1` | train (dry run) | none: the sweep ran before the repository had a commit | [`experiments/reports/e1-e2-v0.1-train.md`](experiments/reports/e1-e2-v0.1-train.md) |
+| The KUTE pass: 204 runs, three groups, none saves | `kute-utility-v0.1` | train and held-out, one pass | `a3b86378aa526da00e573e4744b03a06ad4758b5` | [`experiments/reports/kute-utility-v0.1/pass/report.md`](experiments/reports/kute-utility-v0.1/pass/report.md) |
 | The Stage 14 counts above | none: no protocol, development work | development seeds | the commit that holds this sentence | `node scripts/scm.mjs pairs`, `src/observe/pairs.js`, `tests/e3-pairs.test.mjs` |
 
-Three groups, kept apart:
+Four groups, kept apart:
 
 - **Completed training.** `e1-e2-v0.3`, the one pass that counts: null on both laws, no candidate. Its 20 training seeds (`a5000001` to `a5000014`) are spent. The door refuses those 20 seeds as spent (`E_SEED_SPENT`) for E1 and E2, for every caller, since Stage 14: the training grant stays in the grant list as a record, and a list of sealed passes in the door closes what that record alone left open (`docs/ROUND-TWO.md`, `tests/door-spent.test.mjs`). The Rust core refuses the same seeds with its older word, `E_SEED_NOT_RELEASED` (`crates/RUST.md`).
-- **Unspent held-out data.** The 20 held-out seeds of `e1-e2-v0.3` (`b5000001` to `b5000014`) have never been run, stepped or prepared, and never are. The door refuses them, as it refuses every held-out seed of every version.
+- **Completed pass on both splits.** `kute-utility-v0.1`, a question about bytes and not about a law: no saving. Its 204 seeds (`c8......`) are spent, the 96 held-out ones among them, and refused as spent.
+- **Unspent held-out data.** The 20 held-out seeds of `e1-e2-v0.3` (`b5000001` to `b5000014`) have never been run, stepped or prepared, and never are. The door refuses them, as it refuses every held-out seed of every protocol, unrun or spent.
 - **Exploratory tooling.** E3 and E4: a text and tools each, and **no run on any protocol seed of either exists**. The pair fixture, the continuation probes, the observation stream and the pair viewer of Stage 14 are development work on development seeds; none of it is a protocol and none of it is evidence.
 
 **Built and checked on development seeds or exact fixtures**
 
 - E0 and its oracle; the kernel, manifests, runs and replay; the studio with its overlay, play, Compose and Candidates panes; composition; the candidate registry and signing tools (no candidate, no curator, no key).
 - The second implementation of E1 and E2 in Python (ten cases), and their states in Rust (development seeds, one machine).
-- The protocol gate and lab library, on toy protocols in throwaway repositories only.
+- The protocol gate and lab library, on toy protocols in throwaway repositories; the freeze and grants also on one real protocol.
 - The agent tool surface, tried by this repository's tests only.
 
 **Closed**
@@ -109,14 +111,10 @@ Three groups, kept apart:
 - E3 growth (`e3-growth-v0.1`): closed without a run. On development seeds the node and bond counts alone tell the stimulus class, so neither a pass nor a null would have answered its question (`docs/E3.md`).
 - E4 (`e4-v0.1`): closed without a run. Its primary statistic cannot be positive, by arithmetic. A smaller question that can go both ways is in `docs/E4-SIGN-CLASSES.md`.
 - E4, the count over the eight sign classes (development work, no protocol): **no** sign pattern of the seven lines reaches the Hamming code. Two classes recover 288 of 336 at two erased sites, and six store sixteen messages in eight words, so a bit is lost before anything is erased (`docs/E4-SIGN-CLASSES.md`).
-
-**Built but not run** (each waits for its text to be committed and pushed, then a freeze or grant made by a person)
-
-- The KUTE utility benchmark (`kute-utility-v0.1`): text, corpus recipe, baselines, tool; no freeze, nothing measured. The part that drives the executable has never been executed.
+- The KUTE utility benchmark (`kute-utility-v0.1`): frozen, granted, run once. **No group saves**; KUTE is kept for interchange only (`docs/KUTE.md`).
 
 **Waiting on the owner**
 
-- KUTE: the freeze and the grants.
 - The registry: a curator and a trusted key, added together (`docs/REGISTRY.md`).
 - Stage 14: a growth law whose dynamics outlast its input. The measurement in `docs/MEMORY-HORIZON.md` found only an echo of the last feed under law 0.1.0, so E5 is not registered on it. A second law, crowded growth (`docs/E31.md`), was written, built twice and measured once on fresh seeds by a rule fixed beforehand: it missed the rule too (81 percent of pairs still differ late, 90 asked; the late window reads 3.4 points over guessing, a lower end above 5 asked). Its trace is real, designed in, and fades, because everything grown dies back. E5 stays unregistered. Also owed: the pair viewer in a second browser engine.
 - Whether more than one frozen protocol may be open at a time (a freeze pins the shared lists), and whether the door should refuse play seeds for the shipped laws.
@@ -159,11 +157,12 @@ The owner asked for this slice to be built for the Space Child builder, where an
 
 ## Documents
 
+- `docs/CLOSING.md`: the closing statement: every question, its answer, and what is still missing
 - `docs/DESIGN.md`: what this slice is and the decisions that shape the code
 - `docs/CONTRACTS.md`: exact names, shapes and encodings; section 12 is the interface added around the frozen files
 - `docs/LAWS.md`: E1, E2, the generator and the sine, specified so that a second implementation can be written from the text
 - `docs/FOLD.md`: the fold (a Toffoli gate), its reversibility proof by exhaustion, and the exact specification of the shuffled control
-- `docs/KUTE.md`: the export, the dry run and its measured result, the utility benchmark (not measured yet), and the observation corpus of Stage 14 (development work)
+- `docs/KUTE.md`: the export, the dry run and its measured result, the utility benchmark (run once, no saving), and the observation corpus of Stage 14 (development work)
 - `docs/COMPOSE.md`: expressions, ports and coupled systems
 - `docs/OVERLAY.md`: what an artist overlay may hold and what it can never do
 - `docs/PLAY.md`: the play space and the one door from play to a claim

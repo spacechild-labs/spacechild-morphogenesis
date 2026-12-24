@@ -323,8 +323,8 @@ fn reserved_seeds_of_every_protocol_are_refused_as_the_door_refuses_them() {
     let grant_lines: Vec<&str> = grants.lines().filter(|l| !l.trim_start().starts_with("//") && l.contains("protocol:")).collect();
     // Since December 2026 the list may also hold the two grants of kute-utility-v0.1. That protocol covers no
     // law; it reserves the c8 seeds for its corpus. The JavaScript door lets a granted corpus seed through and
-    // this core, which reads no grant, still refuses it. The fixture was written before those grants, so the
-    // comparison below is with the door as it stood without them.
+    // this core, which reads no grant, still refuses it. Its one pass is sealed since, so the door refuses all
+    // 204 corpus seeds as spent for the three laws (612 pairs): again both sides refuse, with different words.
     let known = |l: &&str| l.contains("protocol: 'kute-utility-v0.1'") && (l.contains("split: 'train'") || l.contains("split: 'held-out'"));
     assert!(grant_lines.iter().skip(1).all(|l| known(&l)) && grant_lines.len() <= 3, "a grant this test does not know: {:?}", grant_lines);
     assert!(grant_lines[0].contains("protocol: 'e1-e2-v0.3'") && grant_lines[0].contains("split: 'train'"), "the one grant is not the training grant of e1-e2-v0.3: {}", grant_lines[0]);
@@ -332,6 +332,11 @@ fn reserved_seeds_of_every_protocol_are_refused_as_the_door_refuses_them() {
     let granted_seeds: Vec<String> = list(&granted_protocol, "unspentTrain").iter().map(text).collect();
     let granted_laws: Vec<String> = list(&granted_protocol, "laws").iter().map(text).collect();
     assert_eq!((granted_seeds.len(), granted_laws.len()), (20, 2));
+    let kute = list(&fixture, "protocols").into_iter().find(|p| p.get("id").and_then(Value::as_str) == Some("kute-utility-v0.1")).expect("kute-utility-v0.1 in the fixture");
+    let kute_train: Vec<String> = list(&kute, "unspentTrain").iter().map(text).collect();
+    let kute_held: Vec<String> = list(&kute, "heldOut").iter().map(text).collect();
+    assert_eq!(kute_train.len() + kute_held.len(), 204);
+    let kute_laws = ["scm.e0.fano-fold", "scm.e1.dissipative", "scm.e2.phase"];
 
     // 3. Seed for seed and law for law: the same code, or no refusal on both sides.
     let laws = list(&fixture, "lawsAsked");
@@ -360,6 +365,7 @@ fn reserved_seeds_of_every_protocol_are_refused_as_the_door_refuses_them() {
     let mut ahead = 0;
     let mut free = 0;
     let mut granted = 0;
+    let mut kute_spent = 0;
     for law in &laws {
         let law = text(law);
         let by_seed = refusals.get(&law).unwrap_or_else(|| panic!("no answers for law {}", law));
@@ -372,6 +378,14 @@ fn reserved_seeds_of_every_protocol_are_refused_as_the_door_refuses_them() {
                 assert_eq!(door, Some("E_SEED_SPENT"), "law {} seed {}: the fixture was written before the door refused the seeds of the sealed training pass: run node crates/tools/gen-laws-fixtures.mjs", law, seed);
                 assert_eq!(got, Some("E_SEED_NOT_RELEASED"), "law {} seed {}: this core must still refuse a granted training seed", law, seed);
                 granted += 1;
+                continue;
+            }
+            let kute_word = if kute_held.contains(&seed) { Some("E_HELD_OUT_SEED") } else if kute_train.contains(&seed) { Some("E_SEED_NOT_RELEASED") } else { None };
+            if kute_word.is_some() && kute_laws.contains(&law.as_str()) {
+                // spent in the sealed pass at the door; this core keeps the word it always had
+                assert_eq!(door, Some("E_SEED_SPENT"), "law {} seed {}: the fixture was written before the KUTE pass was sealed: run node crates/tools/gen-laws-fixtures.mjs", law, seed);
+                assert_eq!(got, kute_word, "law {} seed {}: this core must still refuse a KUTE corpus seed", law, seed);
+                kute_spent += 1;
                 continue;
             }
             let want = door.or_else(|| pending_code(&law, &seed));
@@ -391,7 +405,8 @@ fn reserved_seeds_of_every_protocol_are_refused_as_the_door_refuses_them() {
     // and not by the door. Since the seal all 1,092 are refused on both sides; for those 40 the door says
     // E_SEED_SPENT and this core says E_SEED_NOT_RELEASED.
     assert_eq!(granted, 40, "the sealed training pass of e1-e2-v0.3 spent twenty seeds for two laws");
-    assert_eq!(refused + ahead + granted, 204 + 344 + 344 + 40 + 80 + 80, "the number of refused (law, seed) pairs changed: {} by the door with the same code, {} here ahead of the door, {} on both sides with different codes (spent at the door, not released here)", refused, ahead, granted);
+    assert_eq!(kute_spent, 612, "the sealed KUTE pass spent 204 seeds for three laws");
+    assert_eq!(refused + ahead + granted + kute_spent, 204 + 344 + 344 + 40 + 80 + 80, "the number of refused (law, seed) pairs changed: {} by the door with the same code, {} here ahead of the door, {} on both sides with different codes (spent at the door, not released here)", refused, ahead, granted);
     assert!(free > 0);
     println!("reserved seeds: {} (law, seed) pairs refused as the door refuses them, {} refused here ahead of the door (pending protocols: {}), {} refused on both sides with different words (E_SEED_SPENT at the door since the training pass of e1-e2-v0.3 was sealed, E_SEED_NOT_RELEASED here), {} not refused on either side", refused, ahead, pending.len(), granted, free);
 

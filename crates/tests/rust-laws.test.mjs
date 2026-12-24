@@ -255,6 +255,7 @@ test('wasm: the states of E1 and E2 equal the kernel bit for bit, tick for tick'
  * `code` is the code the RUST side must give. It is the door's code, with one stated difference: a training
  * seed of a sealed training pass is refused by the door as spent (E_SEED_SPENT, SEALED_PASSES of manifest2.js),
  * and the Rust core, which reads no grant and no seal, refuses it as it always did, E_SEED_NOT_RELEASED.
+ * A held-out seed of a sealed held-out pass (kute-utility-v0.1) is E_SEED_SPENT at the door and E_HELD_OUT_SEED here.
  * Both sides refuse; the words differ (crates/RUST.md). `doorCode` keeps the door's own word.
  */
 async function reservedPairs() {
@@ -272,13 +273,14 @@ async function reservedPairs() {
     for (const lawId of Object.keys(base)) {
       for (const family of families) {
         const refused = family.map((seed) => ({ seed, r: seedRefusalOf(lawId, seed) })).filter((e) => e.r);
-        for (const e of refused) pairs.push({ protocol: p.id, lawId, seed: e.seed, doorCode: e.r.code, code: e.r.code === 'E_SEED_SPENT' ? 'E_SEED_NOT_RELEASED' : e.r.code, manifest: Object.assign({}, base[lawId], { seed: e.seed }) });
+        for (const e of refused) pairs.push({ protocol: p.id, lawId, seed: e.seed, doorCode: e.r.code, code: e.r.code !== 'E_SEED_SPENT' ? e.r.code : p.seeds.heldOut.includes(e.seed) ? 'E_HELD_OUT_SEED' : 'E_SEED_NOT_RELEASED', manifest: Object.assign({}, base[lawId], { seed: e.seed }) });
         if (refused.length) edges.push(pairs[pairs.length - refused.length], pairs[pairs.length - 1]);
       }
     }
   }
-  // Exactly the sealed training pass of e1-e2-v0.3: twenty seeds, two laws. A later seal is to be looked at by hand.
-  assert.equal(pairs.filter((p) => p.doorCode !== p.code).length, 40, 'the number of pairs refused with different words changed');
+  // Exactly the sealed training pass of e1-e2-v0.3 (twenty seeds, two laws) and the sealed KUTE pass (204 seeds,
+  // three laws). A later seal is to be looked at by hand.
+  assert.equal(pairs.filter((p) => p.doorCode !== p.code).length, 40 + 612, 'the number of pairs refused with different words changed');
   return { pairs, edges };
 }
 

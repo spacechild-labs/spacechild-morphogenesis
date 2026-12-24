@@ -82,6 +82,12 @@
    this, and `fixtures/reserved-seeds.json` was written again (the 40 pairs carry `E_SEED_SPENT`
    there). The grant itself is unchanged and still readable, as a record.
 
+   **Since the pass of `kute-utility-v0.1` was sealed** (December 2026) the door also refuses the
+   204 corpus seeds of that protocol as spent for the three laws it reserves: 612 pairs. This core
+   keeps its words for them, `E_SEED_NOT_RELEASED` for the fit and select seeds and
+   `E_HELD_OUT_SEED` for the evaluation seeds. So 652 of the 1,092 pairs are refused with
+   different words and 440 with the same word; none is let through on either side.
+
    One difference in order: the JavaScript door refuses a seed of the later protocols before it
    looks at the shape of the manifest; this core refuses it after the shape, the law and the form
    of the seed are checked. A manifest with one fault gets the same code on both sides.

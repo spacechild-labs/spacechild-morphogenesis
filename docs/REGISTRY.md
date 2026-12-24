@@ -72,4 +72,4 @@ So a designed calibration record stays `proposed` for good. That is intended: it
 - A candidate rests on at most 16 runs, each made again at every verify.
 - The reading of reserved names is a scan for known words and look-alikes, not a proof that a form resembles nothing.
 - The licence field is words; the curator checks it.
-- `validate` was shown with the toy protocol in a throwaway repository only. No real protocol has been frozen, so no real candidate can be validated yet.
+- `validate` was shown with the toy protocol in a throwaway repository only. The one protocol frozen since (`kute-utility-v0.1`) gave a null, so there is no real candidate to validate.

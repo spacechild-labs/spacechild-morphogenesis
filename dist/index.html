@@ -7954,6 +7954,8 @@ __defs["src/kernel/protocols/grants.js"] = function (__exports, __req) {
 
 const PROTOCOL_GRANTS = Object.freeze([
   Object.freeze({ protocol: 'e1-e2-v0.3', protocolDigest: 'sha256:f572883c850b71dcaa7745b1e160f18f26090224cf746207fde0f216961cd6e1', split: 'train', commit: '5163e8b6041bcad3298bd731f277bcda033df1ef' }),
+  Object.freeze({ protocol: 'kute-utility-v0.1', protocolDigest: 'sha256:ca998ce971acdf9272e1a5bc9a6d69d4c002ff0464eb92001fe5a95f38c91737', split: 'train', commit: '4598025ac60a6d06c63f744d4d5206dfe3ed91ac' }),
+  Object.freeze({ protocol: 'kute-utility-v0.1', protocolDigest: 'sha256:ca998ce971acdf9272e1a5bc9a6d69d4c002ff0464eb92001fe5a95f38c91737', split: 'held-out', commit: 'bc0e9c02856c7603f0a3ecb7c6e404765c7b3e3c' }),
 ]);
 
 __exports.PROTOCOL_GRANTS = PROTOCOL_GRANTS;
@@ -8025,6 +8027,17 @@ const SEALED_PASSES = Object.freeze([
     protocol: 'e1-e2-v0.3', split: 'train', folder: 'experiments/reports/e1-e2-v0.3/train',
     analysisSha256: 'ba589980ec8e3ef5acbfa7f5d745a1430fc5f3c1738d9f159dc06b3b8fd87985',
     commit: '9f327a48c44778ba9d113bab421e3c34ad7f44ce',
+  }),
+  // one pass over both splits, so one report and two lines
+  Object.freeze({
+    protocol: 'kute-utility-v0.1', split: 'train', folder: 'experiments/reports/kute-utility-v0.1/pass',
+    analysisSha256: 'f619876b3b3bf05ac71cd5f1293b1ab35b1756e20e5438862e6f53f87c97f8a8',
+    commit: 'a3b86378aa526da00e573e4744b03a06ad4758b5',
+  }),
+  Object.freeze({
+    protocol: 'kute-utility-v0.1', split: 'held-out', folder: 'experiments/reports/kute-utility-v0.1/pass',
+    analysisSha256: 'f619876b3b3bf05ac71cd5f1293b1ab35b1756e20e5438862e6f53f87c97f8a8',
+    commit: 'a3b86378aa526da00e573e4744b03a06ad4758b5',
   }),
 ]);
 
@@ -8105,6 +8118,9 @@ function build(laws, protocols, grants) {
       const r = status.released[p.id] || { train: false, heldOut: false };
       if (p.seeds.heldOut.indexOf(seed) >= 0 && !r.heldOut) {
         throw new ScmError(ERR.HELD_OUT_SEED, 'seed ' + seed + ' is a held-out seed of protocol ' + p.id + '; it is reserved and is not run');
+      }
+      if (p.seeds.heldOut.indexOf(seed) >= 0 && isSealed(p.id, 'held-out')) {
+        throw new ScmError(SEED_SPENT, 'seed ' + seed + ' is a held-out seed of protocol ' + p.id + ' whose held-out pass is sealed; it is spent and is not run again, by any caller');
       }
       if (p.seeds.train.indexOf(seed) >= 0 && isSealed(p.id, 'train')) {
         throw new ScmError(SEED_SPENT, 'seed ' + seed + ' is a training seed of protocol ' + p.id + ' whose training pass is sealed; it is spent and is not run again, by any caller');

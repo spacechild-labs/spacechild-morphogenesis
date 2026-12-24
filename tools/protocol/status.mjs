@@ -7,6 +7,7 @@
 
 import { PROTOCOLS } from '../../src/kernel/protocols/index.js';
 import { grantFor } from '../../src/kernel/experiment.js';
+import { SEALED_PASSES } from '../../src/kernel/manifest2.js';
 import { OWN_RULES, Refusal, refuse, verify, readRepo, freezePath, ledgerPath, runMain, isMain } from './verify.mjs';
 import { parseLedger } from './ledger.mjs';
 
@@ -50,6 +51,12 @@ const LEDGER_WORDS = Object.freeze({
   close: 'held-out spent and closed', edited: 'LEDGER EDITED: its chain is broken',
 });
 
+/** The sealed passes of a protocol in words, or null. Their seeds are spent; a freeze record refused after the seal is as it should be. */
+function sealWords(id) {
+  const s = SEALED_PASSES.filter((l) => l.protocol === id);
+  return s.length === 0 ? null : s.map((l) => l.split).join(' and ') + ' pass run once and sealed, seeds spent: ' + s[0].folder;
+}
+
 /** The lines `scm protocol status` prints. */
 export function statusText(rows) {
   const out = [];
@@ -57,7 +64,10 @@ export function statusText(rows) {
     out.push(r.protocol + '  (' + r.standing + ')');
     out.push('  gate     ' + GATE_WORDS[r.gate] + (r.refusal ? ' (' + r.message + ')' : '') + (r.freezeCommit ? ', freeze commit ' + r.freezeCommit.slice(0, 12) : ''));
     out.push('  grants   training ' + (r.grants.train ? 'held' : 'none') + ', held-out ' + (r.grants.heldOut ? 'held' : 'none'));
-    if (r.gate !== 'own-rules') out.push('  ledger   ' + LEDGER_WORDS[r.ledger]);
+    const seal = sealWords(r.protocol);
+    if (seal !== null) out.push('  sealed   ' + seal);
+    // a protocol with one pass over both splits spends its held-out seeds without the ledger
+    if (r.gate !== 'own-rules' && !(r.ledger === 'none' && SEALED_PASSES.some((l) => l.protocol === r.protocol && l.split === 'held-out'))) out.push('  ledger   ' + LEDGER_WORDS[r.ledger]);
   }
   return out;
 }

@@ -120,10 +120,12 @@ test('e4 locks: no unit of the train or held-out split is built without its gran
 });
 
 test('e4 tools: a freeze can pin the plan (no node: module, no import.meta, no computed import, nothing of play)', () => {
-  const files = readdirSync(join(ROOT, 'tools/e4')).filter((f) => f.endsWith('.mjs')).map((f) => 'tools/e4/' + f).concat(['src/kernel/protocols/e4-v0.1.js']);
+  // sign-classes.mjs is a development count on dd seeds (docs/E4-SIGN-CLASSES.md): not part of the plan, and the plan does not reach it.
+  const files = readdirSync(join(ROOT, 'tools/e4')).filter((f) => f.endsWith('.mjs') && f !== 'sign-classes.mjs').map((f) => 'tools/e4/' + f).concat(['src/kernel/protocols/e4-v0.1.js']);
   assert.deepEqual(files.map((f) => f.split('/').pop()).sort(), ['analyze.mjs', 'baselines.mjs', 'budget.mjs', 'decoders.mjs', 'e4-v0.1.js', 'encoders.mjs', 'erasure.mjs', 'experiment.mjs', 'inputs.mjs']);
   for (const f of files) assert.doesNotMatch(read(f), /from\s+['"]node:|import\s*\.\s*meta|\bimport\s*\(|\brequire\s*\(|src\/play\//, f);
   const closure = closureOf(new Map([['tools/e4/experiment.mjs', 'plan']]));
   for (const f of files) assert.ok(closure.has(f), f + ' is reached from the plan');
+  assert.ok(!closure.has('tools/e4/sign-classes.mjs'));
   assert.ok(![...closure.keys()].some((f) => f.startsWith('src/play/') || f.startsWith('src/ui/')));
 });

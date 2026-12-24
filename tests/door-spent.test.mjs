@@ -18,15 +18,16 @@ import { SEED_SPENT, SEALED_PASSES, seedRefusalOf, protocolGrant, grantStatus, d
 import { PROTOCOLS } from '../src/kernel/protocols/index.js';
 import { PROTOCOL_GRANTS } from '../src/kernel/protocols/grants.js';
 import { E1_E2_V03 } from '../src/kernel/protocols/e1-e2-v0.3.js';
+import { KUTE_UTILITY_V01 } from '../src/kernel/protocols/kute-utility-v0.1.js';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const E1 = 'scm.e1.dissipative';
 const E2 = 'scm.e2.phase';
 
-test('door, spent seeds: the record of the sealed pass is one line, and the file it names is there with that digest', () => {
+test('door, spent seeds: the record of the sealed passes is three lines, and each file they name is there with that digest', () => {
   assert.equal(SEED_SPENT, 'E_SEED_SPENT');
-  assert.equal(SEALED_PASSES.length, 1);
-  assert.ok(Object.isFrozen(SEALED_PASSES) && Object.isFrozen(SEALED_PASSES[0]));
+  assert.deepEqual(SEALED_PASSES.map((l) => l.protocol + ' ' + l.split), ['e1-e2-v0.3 train', 'kute-utility-v0.1 train', 'kute-utility-v0.1 held-out']);
+  assert.ok(Object.isFrozen(SEALED_PASSES) && SEALED_PASSES.every((l) => Object.isFrozen(l)));
   const s = SEALED_PASSES[0];
   assert.deepEqual(Object.keys(s).sort(), ['analysisSha256', 'commit', 'folder', 'protocol', 'split']);
   assert.deepEqual([s.protocol, s.split, s.folder], ['e1-e2-v0.3', 'train', 'experiments/reports/e1-e2-v0.3/train']);
@@ -80,7 +81,24 @@ test('door, spent seeds: the training grant is still a readable record, and what
   assert.equal(protocolGrant('e1-e2-v0.3', 'held-out'), null);
   const st = grantStatus(PROTOCOL_GRANTS, PROTOCOLS);
   assert.equal(st.problem, null);
-  assert.deepEqual(JSON.parse(JSON.stringify(st.released)), { 'e1-e2-v0.3': { train: true, heldOut: false } }, 'the seal changes no grant: the tools of the protocol still read theirs');
+  assert.deepEqual(JSON.parse(JSON.stringify(st.released)), { 'e1-e2-v0.3': { train: true, heldOut: false }, 'kute-utility-v0.1': { train: true, heldOut: true } }, 'the seal changes no grant: the tools of the protocol still read theirs');
+});
+
+test('door, spent seeds: every seed of the KUTE corpus, training and held-out, is refused as spent for the three laws (612 decisions, nothing built)', () => {
+  const p = KUTE_UTILITY_V01;
+  assert.equal(p.seeds.train.length + p.seeds.heldOut.length, 204);
+  let decisions = 0;
+  for (const law of p.reserves) {
+    for (const [seeds, word] of [[p.seeds.train, 'training'], [p.seeds.heldOut, 'held-out']]) {
+      for (const seed of seeds) {
+        const r = seedRefusalOf(law.id, seed);
+        assert.equal(r === null ? null : r.code, 'E_SEED_SPENT', law.id + ' ' + seed);
+        assert.match(r.message, new RegExp('is a ' + word + ' seed of protocol kute-utility-v0\\.1 whose ' + word + ' pass is sealed'));
+        decisions += 1;
+      }
+    }
+  }
+  assert.equal(decisions, 612);
 });
 
 test('door, spent seeds: the seal names a shipped protocol only. A made-up protocol with its made-up training grant is still released', () => {
@@ -107,8 +125,8 @@ test('door, spent seeds: the seal names a shipped protocol only. A made-up proto
 
 test('door, spent seeds: no file under src/, scripts/ or tools/ gained a way round. The refusal is in the one function every path of the door calls', () => {
   const src = readFileSync(join(ROOT, 'src', 'kernel', 'manifest2.js'), 'utf8');
-  // one definition of the refusal, inside refuseReserved, before the not-released rule
-  assert.equal(src.split('new ScmError(SEED_SPENT').length - 1, 1);
+  // one definition of the refusal for each split, inside refuseReserved, before the not-released rule
+  assert.equal(src.split('new ScmError(SEED_SPENT').length - 1, 2, 'one for a held-out seed, one for a training seed');
   const body = src.slice(src.indexOf('function refuseReserved('), src.indexOf('function validateAdded('));
   assert.ok(body.indexOf('ERR.HELD_OUT_SEED') < body.indexOf('SEED_SPENT') && body.indexOf('SEED_SPENT') < body.indexOf('ERR.SEED_NOT_RELEASED'), 'held-out, then spent, then not released');
   assert.doesNotMatch(body.slice(body.lastIndexOf('if (', body.indexOf('isSealed')), body.indexOf('by any caller')), /r\.train|status\./, 'the seal does not ask the grant list');

@@ -51,7 +51,7 @@ tools/oracle/                    Python: the E0 oracle, the E0 oracle on the con
 tools/sweep/                     the round-one sweep runner and report generator (round one is a dry run)
 tools/protocol/, tools/lab/      the protocol gate (freeze, verify, guard, held-out spend, ledger) and the lab library
 tools/round2/                    the plan, runner and analysis of round two (docs/ROUND-TWO.md); nothing has been run
-tools/kute/                      the KUTE dry run, the corpus and baselines of protocol kute-utility-v0.1, and its benchmark (docs/KUTE.md); not measured yet
+tools/kute/                      the KUTE dry run, the corpus and baselines of protocol kute-utility-v0.1, and its benchmark (docs/KUTE.md); run once, no saving
 tools/lab/protocols/calibration-v0.1/   the plan, analysis and power tool of the calibration of the decision rule (docs/CALIBRATION.md); nothing has been run
 tools/registry/, tools/sign/     the candidate registry tools (propose, verify, review by a curator) and signing (docs/SIGNING.md)
 tools/lab/protocols/e3-growth-v0.1/     the plan, analysis and development dry run of E3 (docs/E3.md); nothing has been run
@@ -115,19 +115,19 @@ Decisions that came with them: a command added after the first six gives `scm` n
 
 ## Added in pass three
 
-Each is outside the wall and has its own document. None of them is evidence about any law, and no protocol named here has been frozen, granted or run.
+Each is outside the wall and has its own document. None of them is evidence about any law, and no protocol named here had been frozen, granted or run when this was written (`docs/CLOSING.md` has the end state).
 
 - **Round two hardened** (`tools/round2/`, `docs/ROUND-TWO.md`, `docs/ROUND-TWO-DECISIONS.md`). The round-two tools got their own lookup of E1 and E2 from the wall files, so their pinned list is 28 files (the 22 kernel files and their own six) and a new law or protocol no longer moves it. A recomputation mode that writes nothing, a push check that reads the clone and does not contact the remote, and a recommended ruling for each of the 21 open readings. The rulings are the owner's and none is made.
 - **Calibration of the decision rule** (`calibration-v0.1`, `docs/CALIBRATION.md`). Measures the round-two rule on the eight control topologies only. Text, plan, analysis and power tool; tried on development seeds.
 - **Candidate registry and signing** (`src/registry/`, `tools/registry/`, `tools/sign/`; `docs/REGISTRY.md`, `docs/SIGNING.md`). A hash-chained log, three standings, a curator who alone changes a status, detached signatures. Shown with the E0 calibration and a toy protocol in throwaway folders. The log is a record, not a barrier; the shipped curator list is empty, and until a trusted key exists a curator's line is "unsigned, not final".
-- **KUTE utility benchmark** (`kute-utility-v0.1`, `docs/KUTE.md`). Text, corpus recipe, nine baselines and the tool. The gate cannot freeze a protocol with no law yet, so its first real run is blocked.
+- **KUTE utility benchmark** (`kute-utility-v0.1`, `docs/KUTE.md`). Text, corpus recipe, nine baselines and the tool. The gate cannot freeze a protocol with no law yet, so its first real run is blocked. (Later: frozen, run once in December 2026, no saving.)
 - **E3, bounded growth** (`src/kernel/e3/`, `docs/E3.md`), and a studio that reads any law's layout. The one law added to the shipped catalog so far by the recipe of `docs/CONTRACTS.md` 12.7; what that trial showed is written there. Everything in E3 is designed.
 
 Decisions that came with them: the registry and signing codes live with their code (`REGISTRY_CODE`, `SIGN_CODE`), nothing was added to `src/kernel/codes.js`; signing and curation are tools run by a person and no verb of `scm` reads a private key or changes a status; the calibration seeds are the family `ca`, because `ee` belongs to play; a calibration with a plan gets its own short sentence ("calibration of a decision rule: no claim about any law").
 
 ## Added in pass four
 
-Each is outside the wall. None of them is evidence about any law, and no protocol named here has been frozen, granted or run.
+Each is outside the wall. None of them is evidence about any law, and no protocol named here had been frozen, granted or run when this was written (`docs/CLOSING.md` has the end state).
 
 - **E4, distributed recoverability and erasure** (`e4-v0.1`; `docs/CONTRACTS.md`, 12.23). E4 is specified by `experiments/protocols/e4-v0.1.md` (it supersedes the stub `e4-stub-v0.1.md`, which stays unchanged); its tools are in `tools/e4/`. It is an experiment on the unchanged E1 law, not a law. The expected outcome is the failure F1, because the Hamming(7,4) arm recovers every message at two erased sites.
 - **Agent and studio verbs** (`docs/AGENT.md`; `src/surface/`, `tools/agent/`, `scm call`; `docs/CONTRACTS.md`, 12.24). Read, bounded runs on development and play seeds, propose; never promote, grant, freeze, spend or sign. The agent surface is a local process on standard input and output and listens on no port. The studio's Compose and Candidates panes call the same table of verbs.

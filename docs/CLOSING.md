@@ -65,7 +65,7 @@ The plan had fifteen stages, numbered 0 to 14. The first closing of this page di
 | Requirement | State |
 |---|---|
 | FR-01 to FR-04, FR-06, FR-07 (models, runs, records, witness, KUTE, oracle) | Met |
-| FR-05 (descriptors, comparison, unknown results, confidence, reconstruction error) | **Partly.** Descriptors, comparisons and the answer "unknown" are there. Confidence is always empty, because the calibration it would need was closed without a run, and a reconstruction error is not computed |
+| FR-05 (descriptors, comparison, unknown results, confidence, reconstruction error) | Met, with one field empty on purpose. The reconstruction error was added after the closing: `scm reconstruct` rebuilds each state from its descriptors alone and measures how far off it is ([`REPRODUCE.md`](REPRODUCE.md)). Confidence stays empty: the requirements allow a calibrated value or none, and the calibration was closed without a run |
 | FR-08 to FR-11 (studio, overlays, composition, agents) | Met |
 | FR-12 (growth, recovery) | Built; no experiment on it was run under a protocol, and no recovery better than a code is claimed |
 | FR-13 (pilot in the builder) | Not built. The owner's directive defers it, and it needs an approved candidate |

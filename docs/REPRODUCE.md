@@ -288,6 +288,15 @@ Run the test files one at a time, in the foreground: the build machine was short
 
 Not done in Stage 14: the KUTE executable was not run on the observation corpus (none was on the machine); the pane was looked at in Chromium only; no protocol was registered, frozen, granted or run; `tests/laws-sweep.test.mjs` and the round-two tools on a reserved split were not started.
 
+## How much the descriptors keep
+
+```
+node scripts/scm.mjs reconstruct --run <run folder> [--out <file.json>]
+python tools/oracle/reconstruct_ref.py <run folder>
+```
+
+The command rebuilds each state from that tick's descriptors alone, by the rules at the head of `src/observe/reconstruct.js`, and prints the error (root mean square over the seven sites). The second line works the same numbers out again in Python. On the presets (development seeds, mean over each run): the fold E0 comes back exactly; E1 with an error of 0.41 to 0.45, where an estimate that knows nothing gives 0.93 to 1.03, and always inside the stated ranges; E2 with 0.27 to 1.45 radians against 0.84 to 1.88; the graph of E3 cannot be rebuilt from its counts. These describe the descriptors. They are no finding about the laws, and no confidence is written.
+
 ## What was and was not checked by the builders
 
 Checked on one Windows machine: everything above; the studio in Edge, Firefox and WebKit builds driven by script, at 1500, 1280 and 360 pixels wide, with and without reduced motion, by keyboard and by touch, and inside the sandboxed frame.

@@ -1,0 +1,65 @@
+e0-walk short: 16 runs, 448 symbols; bytes {"symbol-text":12254,"minified-json":13151,"dict-stream":1612,"run-length":1574,"compact-binary":1614,"gzip-symbol-text":485,"gzip-dict-stream":410,"brotli-symbol-text":432,"brotli-dict-stream":355}; order-1 estimate 85 (an estimate, not a file)
+e0-walk long: 16 runs, 64064 symbols; bytes {"symbol-text":1825898,"minified-json":1954027,"dict-stream":65336,"run-length":38196,"compact-binary":65339,"gzip-symbol-text":24848,"gzip-dict-stream":12847,"brotli-symbol-text":22045,"brotli-dict-stream":11169}; order-1 estimate 10162 (an estimate, not a file)
+e1-kick short: 16 runs, 220 symbols; bytes {"symbol-text":6410,"minified-json":6851,"dict-stream":1580,"run-length":1792,"compact-binary":1582,"gzip-symbol-text":418,"gzip-dict-stream":406,"brotli-symbol-text":371,"brotli-dict-stream":348}; order-1 estimate 52 (an estimate, not a file)
+e1-kick long: 16 runs, 3121 symbols; bytes {"symbol-text":99076,"minified-json":105319,"dict-stream":4447,"run-length":7514,"compact-binary":4449,"gzip-symbol-text":1730,"gzip-dict-stream":1139,"brotli-symbol-text":1801,"brotli-dict-stream":1053}; order-1 estimate 636 (an estimate, not a file)
+e2-kick short: 16 runs, 605 symbols; bytes {"symbol-text":19169,"minified-json":20380,"dict-stream":1656,"run-length":2261,"compact-binary":1658,"gzip-symbol-text":928,"gzip-dict-stream":579,"brotli-symbol-text":809,"brotli-dict-stream":526}; order-1 estimate 227 (an estimate, not a file)
+e2-kick long: 16 runs, 4191 symbols; bytes {"symbol-text":135528,"minified-json":143911,"dict-stream":5242,"run-length":9433,"compact-binary":5244,"gzip-symbol-text":5012,"gzip-dict-stream":2616,"brotli-symbol-text":4386,"brotli-dict-stream":2540}; order-1 estimate 1991 (an estimate, not a file)
+exact part: sha256:8573796ed8b07afe1889bc9c62e6edbc58bc0bdce1e13f0b26e2acffc055a756
+pass  e0-walk: vocabulary of size 64 validates and can be read for the audit
+pass  e0-walk: vocabulary of size 128 validates and can be read for the audit
+pass  e0-walk: vocabulary of size 256 validates and can be read for the audit
+pass  e0-walk: vocabulary of size 512 validates and can be read for the audit
+pass  e0-walk: no learned composite spans two runs, in any vocabulary   0 found
+pass  e0-walk: short unit encodes with --unknown escape
+pass  e0-walk: short unit decodes to its symbols exactly   448 symbols
+pass  e0-walk: short unit encoded a second time gives the same bytes
+pass  e0-walk: short unit: a container with one changed bit is refused by decode
+pass  e0-walk: short unit: each run alone decodes exactly   16 of 16
+pass  e0-walk: long unit encodes with --unknown escape
+pass  e0-walk: long unit decodes to its symbols exactly   64064 symbols
+pass  e0-walk: long unit encoded a second time gives the same bytes
+pass  e0-walk: long unit: a container with one changed bit is refused by decode
+pass  e0-walk: long unit: each run alone decodes exactly   16 of 16
+pass  e0-walk: strict refuses every evaluation run that holds a symbol absent from the fit runs   31 of 31 refused
+e0-walk short: KUTE size 64 {"containerBytes":1059,"vocabularyBytes":10668,"otherFileBytes":0,"signature":"unsigned: the executable wrote no file beside the container and the vocabulary","wireBytes":11727,"referenceBytes":1612,"bestCompressed":{"id":"brotli-dict-stream","bytes":355},"saving":-6.274813895781637,"belowBestCompressed":false}
+e0-walk long: KUTE size 64 {"containerBytes":20290,"vocabularyBytes":10668,"otherFileBytes":0,"signature":"unsigned: the executable wrote no file beside the container and the vocabulary","wireBytes":30958,"referenceBytes":65336,"bestCompressed":{"id":"brotli-dict-stream","bytes":11169},"saving":0.5261724011264846,"belowBestCompressed":false}
+e0-walk: outcome saving-only-on-long-runs
+pass  e1-kick: vocabulary of size 64 validates and can be read for the audit
+pass  e1-kick: vocabulary of size 128 validates and can be read for the audit
+pass  e1-kick: vocabulary of size 256 validates and can be read for the audit
+pass  e1-kick: vocabulary of size 512 validates and can be read for the audit
+pass  e1-kick: no learned composite spans two runs, in any vocabulary   0 found
+pass  e1-kick: short unit encodes with --unknown escape
+pass  e1-kick: short unit decodes to its symbols exactly   220 symbols
+pass  e1-kick: short unit encoded a second time gives the same bytes
+pass  e1-kick: short unit: a container with one changed bit is refused by decode
+pass  e1-kick: short unit: each run alone decodes exactly   16 of 16
+pass  e1-kick: long unit encodes with --unknown escape
+pass  e1-kick: long unit decodes to its symbols exactly   3121 symbols
+pass  e1-kick: long unit encoded a second time gives the same bytes
+pass  e1-kick: long unit: a container with one changed bit is refused by decode
+pass  e1-kick: long unit: each run alone decodes exactly   16 of 16
+pass  e1-kick: strict refuses every evaluation run that holds a symbol absent from the fit runs   32 of 32 refused
+e1-kick short: KUTE size 64 {"containerBytes":1293,"vocabularyBytes":7163,"otherFileBytes":0,"signature":"unsigned: the executable wrote no file beside the container and the vocabulary","wireBytes":8456,"referenceBytes":1580,"bestCompressed":{"id":"brotli-dict-stream","bytes":348},"saving":-4.351898734177215,"belowBestCompressed":false}
+e1-kick long: KUTE size 64 {"containerBytes":2512,"vocabularyBytes":7163,"otherFileBytes":0,"signature":"unsigned: the executable wrote no file beside the container and the vocabulary","wireBytes":9675,"referenceBytes":4447,"bestCompressed":{"id":"brotli-dict-stream","bytes":1053},"saving":-1.1756240161906906,"belowBestCompressed":false}
+e1-kick: outcome no-saving
+pass  e2-kick: vocabulary of size 64 validates and can be read for the audit
+pass  e2-kick: vocabulary of size 128 validates and can be read for the audit
+pass  e2-kick: vocabulary of size 256 validates and can be read for the audit
+pass  e2-kick: vocabulary of size 512 validates and can be read for the audit
+pass  e2-kick: no learned composite spans two runs, in any vocabulary   0 found
+pass  e2-kick: short unit encodes with --unknown escape
+pass  e2-kick: short unit decodes to its symbols exactly   605 symbols
+pass  e2-kick: short unit encoded a second time gives the same bytes
+pass  e2-kick: short unit: a container with one changed bit is refused by decode
+pass  e2-kick: short unit: each run alone decodes exactly   16 of 16
+pass  e2-kick: long unit encodes with --unknown escape
+pass  e2-kick: long unit decodes to its symbols exactly   4191 symbols
+pass  e2-kick: long unit encoded a second time gives the same bytes
+pass  e2-kick: long unit: a container with one changed bit is refused by decode
+pass  e2-kick: long unit: each run alone decodes exactly   16 of 16
+pass  e2-kick: strict refuses every evaluation run that holds a symbol absent from the fit runs   no evaluation run held such a symbol: NOT exercised
+e2-kick short: KUTE size 64 {"containerBytes":753,"vocabularyBytes":8710,"otherFileBytes":0,"signature":"unsigned: the executable wrote no file beside the container and the vocabulary","wireBytes":9463,"referenceBytes":1656,"bestCompressed":{"id":"brotli-dict-stream","bytes":526},"saving":-4.7143719806763285,"belowBestCompressed":false}
+e2-kick long: KUTE size 64 {"containerBytes":3637,"vocabularyBytes":8710,"otherFileBytes":0,"signature":"unsigned: the executable wrote no file beside the container and the vocabulary","wireBytes":12347,"referenceBytes":5242,"bestCompressed":{"id":"brotli-dict-stream","bytes":2540},"saving":-1.3553987027851964,"belowBestCompressed":false}
+e2-kick: outcome no-saving
+No group has the outcome "saving": KUTE is kept for interchange only, and this null is the result.

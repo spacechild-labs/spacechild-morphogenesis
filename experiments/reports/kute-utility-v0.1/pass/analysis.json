@@ -1,0 +1,639 @@
+{
+  "schema": "scm/kute-bench-measured/0.1",
+  "note": "Measurements: compressed sizes can change with the library versions below. Not digested. The estimate counts no table and is not a file.",
+  "kind": "protocol",
+  "freezeCommit": "4598025ac60a6d06c63f744d4d5206dfe3ed91ac",
+  "versions": {
+    "node": "24.13.0",
+    "zlib": "1.3.1-470d3a2",
+    "brotli": "1.1.0"
+  },
+  "units": [
+    {
+      "group": "e0-walk",
+      "length": "short",
+      "bytes": {
+        "gzip-symbol-text": 485,
+        "gzip-dict-stream": 410,
+        "brotli-symbol-text": 432,
+        "brotli-dict-stream": 355
+      },
+      "bestCompressed": {
+        "id": "brotli-dict-stream",
+        "bytes": 355
+      },
+      "markov1": {
+        "estimate": true,
+        "bits": 672.5003587330211,
+        "bytes": 85
+      }
+    },
+    {
+      "group": "e0-walk",
+      "length": "long",
+      "bytes": {
+        "gzip-symbol-text": 24848,
+        "gzip-dict-stream": 12847,
+        "brotli-symbol-text": 22045,
+        "brotli-dict-stream": 11169
+      },
+      "bestCompressed": {
+        "id": "brotli-dict-stream",
+        "bytes": 11169
+      },
+      "markov1": {
+        "estimate": true,
+        "bits": 81288.28285465355,
+        "bytes": 10162
+      }
+    },
+    {
+      "group": "e1-kick",
+      "length": "short",
+      "bytes": {
+        "gzip-symbol-text": 418,
+        "gzip-dict-stream": 406,
+        "brotli-symbol-text": 371,
+        "brotli-dict-stream": 348
+      },
+      "bestCompressed": {
+        "id": "brotli-dict-stream",
+        "bytes": 348
+      },
+      "markov1": {
+        "estimate": true,
+        "bits": 410.9703794668599,
+        "bytes": 52
+      }
+    },
+    {
+      "group": "e1-kick",
+      "length": "long",
+      "bytes": {
+        "gzip-symbol-text": 1730,
+        "gzip-dict-stream": 1139,
+        "brotli-symbol-text": 1801,
+        "brotli-dict-stream": 1053
+      },
+      "bestCompressed": {
+        "id": "brotli-dict-stream",
+        "bytes": 1053
+      },
+      "markov1": {
+        "estimate": true,
+        "bits": 5084.857764314915,
+        "bytes": 636
+      }
+    },
+    {
+      "group": "e2-kick",
+      "length": "short",
+      "bytes": {
+        "gzip-symbol-text": 928,
+        "gzip-dict-stream": 579,
+        "brotli-symbol-text": 809,
+        "brotli-dict-stream": 526
+      },
+      "bestCompressed": {
+        "id": "brotli-dict-stream",
+        "bytes": 526
+      },
+      "markov1": {
+        "estimate": true,
+        "bits": 1813.1496773089627,
+        "bytes": 227
+      }
+    },
+    {
+      "group": "e2-kick",
+      "length": "long",
+      "bytes": {
+        "gzip-symbol-text": 5012,
+        "gzip-dict-stream": 2616,
+        "brotli-symbol-text": 4386,
+        "brotli-dict-stream": 2540
+      },
+      "bestCompressed": {
+        "id": "brotli-dict-stream",
+        "bytes": 2540
+      },
+      "markov1": {
+        "estimate": true,
+        "bits": 15925.798344310006,
+        "bytes": 1991
+      }
+    }
+  ],
+  "exactDigest": "sha256:8573796ed8b07afe1889bc9c62e6edbc58bc0bdce1e13f0b26e2acffc055a756",
+  "kute": {
+    "measured": true,
+    "sha256": "2768d52b692e0e17fe58b5d9766f60f43cf5a700d061553ac76fc0ff6eaa2853",
+    "versionLine": "kute 0.10.0",
+    "groups": [
+      {
+        "group": "e0-walk",
+        "vocabularyId": "spacechild:scm:kute-utility:e0-walk:v0.1",
+        "sizes": [
+          {
+            "size": 64,
+            "trained": true,
+            "vocabularyBytes": 10668,
+            "composites": 13,
+            "spanningTwoRuns": 0,
+            "selectBytes": 14219
+          },
+          {
+            "size": 128,
+            "trained": true,
+            "vocabularyBytes": 29234,
+            "composites": 77,
+            "spanningTwoRuns": 0,
+            "selectBytes": 31980
+          },
+          {
+            "size": 256,
+            "trained": true,
+            "vocabularyBytes": 80754,
+            "composites": 205,
+            "spanningTwoRuns": 0,
+            "selectBytes": 83500
+          },
+          {
+            "size": 512,
+            "trained": true,
+            "vocabularyBytes": 158305,
+            "composites": 461,
+            "spanningTwoRuns": 0,
+            "selectBytes": 161046
+          }
+        ],
+        "chosen": 64,
+        "units": {
+          "short": {
+            "containerBytes": 1059,
+            "vocabularyBytes": 10668,
+            "otherFileBytes": 0,
+            "signature": "unsigned: the executable wrote no file beside the container and the vocabulary",
+            "wireBytes": 11727,
+            "referenceBytes": 1612,
+            "bestCompressed": {
+              "id": "brotli-dict-stream",
+              "bytes": 355
+            },
+            "saving": -6.274813895781637,
+            "belowBestCompressed": false
+          },
+          "long": {
+            "containerBytes": 20290,
+            "vocabularyBytes": 10668,
+            "otherFileBytes": 0,
+            "signature": "unsigned: the executable wrote no file beside the container and the vocabulary",
+            "wireBytes": 30958,
+            "referenceBytes": 65336,
+            "bestCompressed": {
+              "id": "brotli-dict-stream",
+              "bytes": 11169
+            },
+            "saving": 0.5261724011264846,
+            "belowBestCompressed": false
+          }
+        },
+        "dictionaryOnly": {
+          "measured": true,
+          "vocabularyBytes": 4738,
+          "short": {
+            "containerBytes": 1297,
+            "wireBytes": 6035
+          },
+          "long": {
+            "containerBytes": 65002,
+            "wireBytes": 69740
+          }
+        },
+        "strict": {
+          "runsWithUnknown": 31,
+          "refused": 31
+        },
+        "checks": [
+          {
+            "name": "vocabulary of size 64 validates and can be read for the audit",
+            "pass": true,
+            "detail": ""
+          },
+          {
+            "name": "vocabulary of size 128 validates and can be read for the audit",
+            "pass": true,
+            "detail": ""
+          },
+          {
+            "name": "vocabulary of size 256 validates and can be read for the audit",
+            "pass": true,
+            "detail": ""
+          },
+          {
+            "name": "vocabulary of size 512 validates and can be read for the audit",
+            "pass": true,
+            "detail": ""
+          },
+          {
+            "name": "no learned composite spans two runs, in any vocabulary",
+            "pass": true,
+            "detail": "0 found"
+          },
+          {
+            "name": "short unit encodes with --unknown escape",
+            "pass": true,
+            "detail": ""
+          },
+          {
+            "name": "short unit decodes to its symbols exactly",
+            "pass": true,
+            "detail": "448 symbols"
+          },
+          {
+            "name": "short unit encoded a second time gives the same bytes",
+            "pass": true,
+            "detail": ""
+          },
+          {
+            "name": "short unit: a container with one changed bit is refused by decode",
+            "pass": true,
+            "detail": ""
+          },
+          {
+            "name": "short unit: each run alone decodes exactly",
+            "pass": true,
+            "detail": "16 of 16"
+          },
+          {
+            "name": "long unit encodes with --unknown escape",
+            "pass": true,
+            "detail": ""
+          },
+          {
+            "name": "long unit decodes to its symbols exactly",
+            "pass": true,
+            "detail": "64064 symbols"
+          },
+          {
+            "name": "long unit encoded a second time gives the same bytes",
+            "pass": true,
+            "detail": ""
+          },
+          {
+            "name": "long unit: a container with one changed bit is refused by decode",
+            "pass": true,
+            "detail": ""
+          },
+          {
+            "name": "long unit: each run alone decodes exactly",
+            "pass": true,
+            "detail": "16 of 16"
+          },
+          {
+            "name": "strict refuses every evaluation run that holds a symbol absent from the fit runs",
+            "pass": true,
+            "detail": "31 of 31 refused"
+          }
+        ],
+        "outcome": "saving-only-on-long-runs"
+      },
+      {
+        "group": "e1-kick",
+        "vocabularyId": "spacechild:scm:kute-utility:e1-kick:v0.1",
+        "sizes": [
+          {
+            "size": 64,
+            "trained": true,
+            "vocabularyBytes": 7163,
+            "composites": 11,
+            "spanningTwoRuns": 0,
+            "selectBytes": 8450
+          },
+          {
+            "size": 128,
+            "trained": true,
+            "vocabularyBytes": 23740,
+            "composites": 75,
+            "spanningTwoRuns": 0,
+            "selectBytes": 24889
+          },
+          {
+            "size": 256,
+            "trained": true,
+            "vocabularyBytes": 53438,
+            "composites": 203,
+            "spanningTwoRuns": 0,
+            "selectBytes": 54586
+          },
+          {
+            "size": 512,
+            "trained": true,
+            "vocabularyBytes": 172942,
+            "composites": 459,
+            "spanningTwoRuns": 0,
+            "selectBytes": 174088
+          }
+        ],
+        "chosen": 64,
+        "units": {
+          "short": {
+            "containerBytes": 1293,
+            "vocabularyBytes": 7163,
+            "otherFileBytes": 0,
+            "signature": "unsigned: the executable wrote no file beside the container and the vocabulary",
+            "wireBytes": 8456,
+            "referenceBytes": 1580,
+            "bestCompressed": {
+              "id": "brotli-dict-stream",
+              "bytes": 348
+            },
+            "saving": -4.351898734177215,
+            "belowBestCompressed": false
+          },
+          "long": {
+            "containerBytes": 2512,
+            "vocabularyBytes": 7163,
+            "otherFileBytes": 0,
+            "signature": "unsigned: the executable wrote no file beside the container and the vocabulary",
+            "wireBytes": 9675,
+            "referenceBytes": 4447,
+            "bestCompressed": {
+              "id": "brotli-dict-stream",
+              "bytes": 1053
+            },
+            "saving": -1.1756240161906906,
+            "belowBestCompressed": false
+          }
+        },
+        "dictionaryOnly": {
+          "measured": true,
+          "vocabularyBytes": 5099,
+          "short": {
+            "containerBytes": 1329,
+            "wireBytes": 6428
+          },
+          "long": {
+            "containerBytes": 4161,
+            "wireBytes": 9260
+          }
+        },
+        "strict": {
+          "runsWithUnknown": 32,
+          "refused": 32
+        },
+        "checks": [
+          {
+            "name": "vocabulary of size 64 validates and can be read for the audit",
+            "pass": true,
+            "detail": ""
+          },
+          {
+            "name": "vocabulary of size 128 validates and can be read for the audit",
+            "pass": true,
+            "detail": ""
+          },
+          {
+            "name": "vocabulary of size 256 validates and can be read for the audit",
+            "pass": true,
+            "detail": ""
+          },
+          {
+            "name": "vocabulary of size 512 validates and can be read for the audit",
+            "pass": true,
+            "detail": ""
+          },
+          {
+            "name": "no learned composite spans two runs, in any vocabulary",
+            "pass": true,
+            "detail": "0 found"
+          },
+          {
+            "name": "short unit encodes with --unknown escape",
+            "pass": true,
+            "detail": ""
+          },
+          {
+            "name": "short unit decodes to its symbols exactly",
+            "pass": true,
+            "detail": "220 symbols"
+          },
+          {
+            "name": "short unit encoded a second time gives the same bytes",
+            "pass": true,
+            "detail": ""
+          },
+          {
+            "name": "short unit: a container with one changed bit is refused by decode",
+            "pass": true,
+            "detail": ""
+          },
+          {
+            "name": "short unit: each run alone decodes exactly",
+            "pass": true,
+            "detail": "16 of 16"
+          },
+          {
+            "name": "long unit encodes with --unknown escape",
+            "pass": true,
+            "detail": ""
+          },
+          {
+            "name": "long unit decodes to its symbols exactly",
+            "pass": true,
+            "detail": "3121 symbols"
+          },
+          {
+            "name": "long unit encoded a second time gives the same bytes",
+            "pass": true,
+            "detail": ""
+          },
+          {
+            "name": "long unit: a container with one changed bit is refused by decode",
+            "pass": true,
+            "detail": ""
+          },
+          {
+            "name": "long unit: each run alone decodes exactly",
+            "pass": true,
+            "detail": "16 of 16"
+          },
+          {
+            "name": "strict refuses every evaluation run that holds a symbol absent from the fit runs",
+            "pass": true,
+            "detail": "32 of 32 refused"
+          }
+        ],
+        "outcome": "no-saving"
+      },
+      {
+        "group": "e2-kick",
+        "vocabularyId": "spacechild:scm:kute-utility:e2-kick:v0.1",
+        "sizes": [
+          {
+            "size": 64,
+            "trained": true,
+            "vocabularyBytes": 8710,
+            "composites": 31,
+            "spanningTwoRuns": 0,
+            "selectBytes": 10112
+          },
+          {
+            "size": 128,
+            "trained": true,
+            "vocabularyBytes": 19329,
+            "composites": 95,
+            "spanningTwoRuns": 0,
+            "selectBytes": 20611
+          },
+          {
+            "size": 256,
+            "trained": true,
+            "vocabularyBytes": 42035,
+            "composites": 223,
+            "spanningTwoRuns": 0,
+            "selectBytes": 43316
+          },
+          {
+            "size": 512,
+            "trained": true,
+            "vocabularyBytes": 92668,
+            "composites": 479,
+            "spanningTwoRuns": 0,
+            "selectBytes": 93947
+          }
+        ],
+        "chosen": 64,
+        "units": {
+          "short": {
+            "containerBytes": 753,
+            "vocabularyBytes": 8710,
+            "otherFileBytes": 0,
+            "signature": "unsigned: the executable wrote no file beside the container and the vocabulary",
+            "wireBytes": 9463,
+            "referenceBytes": 1656,
+            "bestCompressed": {
+              "id": "brotli-dict-stream",
+              "bytes": 526
+            },
+            "saving": -4.7143719806763285,
+            "belowBestCompressed": false
+          },
+          "long": {
+            "containerBytes": 3637,
+            "vocabularyBytes": 8710,
+            "otherFileBytes": 0,
+            "signature": "unsigned: the executable wrote no file beside the container and the vocabulary",
+            "wireBytes": 12347,
+            "referenceBytes": 5242,
+            "bestCompressed": {
+              "id": "brotli-dict-stream",
+              "bytes": 2540
+            },
+            "saving": -1.3553987027851964,
+            "belowBestCompressed": false
+          }
+        },
+        "dictionaryOnly": {
+          "measured": true,
+          "vocabularyBytes": 3642,
+          "short": {
+            "containerBytes": 862,
+            "wireBytes": 4504
+          },
+          "long": {
+            "containerBytes": 4449,
+            "wireBytes": 8091
+          }
+        },
+        "strict": {
+          "runsWithUnknown": 0,
+          "refused": 0
+        },
+        "checks": [
+          {
+            "name": "vocabulary of size 64 validates and can be read for the audit",
+            "pass": true,
+            "detail": ""
+          },
+          {
+            "name": "vocabulary of size 128 validates and can be read for the audit",
+            "pass": true,
+            "detail": ""
+          },
+          {
+            "name": "vocabulary of size 256 validates and can be read for the audit",
+            "pass": true,
+            "detail": ""
+          },
+          {
+            "name": "vocabulary of size 512 validates and can be read for the audit",
+            "pass": true,
+            "detail": ""
+          },
+          {
+            "name": "no learned composite spans two runs, in any vocabulary",
+            "pass": true,
+            "detail": "0 found"
+          },
+          {
+            "name": "short unit encodes with --unknown escape",
+            "pass": true,
+            "detail": ""
+          },
+          {
+            "name": "short unit decodes to its symbols exactly",
+            "pass": true,
+            "detail": "605 symbols"
+          },
+          {
+            "name": "short unit encoded a second time gives the same bytes",
+            "pass": true,
+            "detail": ""
+          },
+          {
+            "name": "short unit: a container with one changed bit is refused by decode",
+            "pass": true,
+            "detail": ""
+          },
+          {
+            "name": "short unit: each run alone decodes exactly",
+            "pass": true,
+            "detail": "16 of 16"
+          },
+          {
+            "name": "long unit encodes with --unknown escape",
+            "pass": true,
+            "detail": ""
+          },
+          {
+            "name": "long unit decodes to its symbols exactly",
+            "pass": true,
+            "detail": "4191 symbols"
+          },
+          {
+            "name": "long unit encoded a second time gives the same bytes",
+            "pass": true,
+            "detail": ""
+          },
+          {
+            "name": "long unit: a container with one changed bit is refused by decode",
+            "pass": true,
+            "detail": ""
+          },
+          {
+            "name": "long unit: each run alone decodes exactly",
+            "pass": true,
+            "detail": "16 of 16"
+          },
+          {
+            "name": "strict refuses every evaluation run that holds a symbol absent from the fit runs",
+            "pass": true,
+            "detail": "no evaluation run held such a symbol: NOT exercised"
+          }
+        ],
+        "outcome": "no-saving"
+      }
+    ]
+  }
+}

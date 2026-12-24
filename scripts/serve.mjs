@@ -24,6 +24,7 @@ const TYPES = {
   '.md': 'text/plain; charset=utf-8',
   '.svg': 'image/svg+xml',
   '.png': 'image/png',
+  '.wasm': 'application/wasm',
 };
 
 const server = createServer(async (req, res) => {

@@ -57,6 +57,7 @@ const SCAN_DIRS = ['src', 'scripts', 'tools'];
  * "wall" lines are files that keep their bytes for as long as law version 0.1.0 is registered as it stands (tests/frozen-wall.test.mjs), so their counts cannot move.
  */
 const ALLOWED = Object.freeze([
+  { file: 'src/engine/compare.js', door: 'step', calls: 1, why: 'engine.html: steps a Sim that createSim made (so it was validated) one tick at a time, to time each step and compare it with the Rust core' },
   { file: 'src/kernel/manifest.js', door: 'prepare', calls: 1, why: 'wall. validateManifest builds the model after every check has passed' },
   { file: 'src/kernel/run.js', door: 'prepare', calls: 1, why: 'wall. replay re-observes a stored run under a manifest that was validated first' },
   { file: 'src/kernel/laws/convergence.js', door: 'prepare', calls: 1, why: 'wall. convergenceCheck itself; the prepare of each law refuses reserved seeds' },

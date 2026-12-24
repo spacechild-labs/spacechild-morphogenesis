@@ -278,9 +278,10 @@ to the manifest.
 - Number text is proven on the vector file, not for every number. For the continuous laws it is
   also exercised by every state digest and trace digest that came out equal (about 48,700 states
   of seven fractions each); that is evidence on those numbers, not a proof.
-- The WebAssembly module was run under Node only. No browser loaded it.
-- States were compared on one machine (x86-64, Windows) and in WebAssembly under Node. Another
-  processor was not tried.
+- The WebAssembly module was run under Node and, through `engine.html`, in Chromium, Firefox and WebKit on one
+  machine: 13 presets, 26,013 states, none different.
+- The native program ran on one machine (x86-64, Windows). The WebAssembly module also ran under Node on
+  a second one (x86-64, Linux). Another processor was not tried.
 - Compare, export, witness, the studio, and making a manifest from a recipe exist only in
   JavaScript.
 

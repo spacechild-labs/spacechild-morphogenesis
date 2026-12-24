@@ -36,7 +36,45 @@ None of this is planned here. Each would be a new protocol version with new seed
 - A growth law whose form or motion outlasts its input. Until there is one, the question of [`E5-DRAFT.md`](E5-DRAFT.md) has nothing to stand on.
 - A wider test of recovery: more than seven sites, real-valued storage, another decoder.
 - A stronger test for the dissipative law, with new controls.
-- **Independent work: a second person and a second machine.** All checks so far come from one build effort on one machine.
+- **Independent work by a second person.** The project now passes on a second machine (below), but every check comes from one build effort.
+
+## The plan, stage by stage
+
+The plan had fifteen stages, numbered 0 to 14. The first closing of this page did not go through them. This list does.
+
+| Stage | State |
+|---|---|
+| 0 Interface around the frozen files | Done |
+| 1 Independent reference for E1 and E2, control topologies | Done, with the 40-digit second method and the census. The census settles one question: no control of the same shape has the rank of the seven lines (4), so every comparison with shuffled lines also compares ranks |
+| 2 Protocol gate | Done; it has carried one real experiment. The held-out ledger ran on a toy protocol only |
+| 3 Calibration of the decision rule | Built, then closed without a run |
+| 4 Candidate registry | Done; empty, because there is no candidate |
+| 5 Signing | Done; no trusted key until the owner makes one |
+| 6 Composition and ports | Done |
+| 7 Artist overlays | Done |
+| 8 KUTE benchmarks | Done and run: no saving |
+| 9 E3 bounded growth | Law, controls and second implementation done; the experiment closed without a run |
+| 10 E4 recovery under erasure | Tools done; the experiment closed without a run |
+| 11 Agent interface and panes | Done; no outside agent client has been tried on it |
+| 12 Rust, exact part | Done |
+| 13 Rust, continuous part, and WebAssembly | Done with one change: the second engine has its own page, `engine.html`, and not a line in the studio's evidence pane. The studio file stays free of Workers and requests |
+| 14 Collapse of the adapter | **Not done, by decision.** It would rename the symbols and replace the first laws with version 0.2.0. No experiment waits for that, and version 0.1.0 and the frozen tools must stay as they are for the sealed results to be remade, so the old code could not go anyway. With it fall the control made of relabeled seven lines and the neutral symbol names. A new protocol on E1 or E2 should start with them. The owner's later directive took the number 14 for the pair viewer and the equivalence checks, and that is done |
+
+## The requirements
+
+| Requirement | State |
+|---|---|
+| FR-01 to FR-04, FR-06, FR-07 (models, runs, records, witness, KUTE, oracle) | Met |
+| FR-05 (descriptors, comparison, unknown results, confidence, reconstruction error) | **Partly.** Descriptors, comparisons and the answer "unknown" are there. Confidence is always empty, because the calibration it would need was closed without a run, and a reconstruction error is not computed |
+| FR-08 to FR-11 (studio, overlays, composition, agents) | Met |
+| FR-12 (growth, recovery) | Built; no experiment on it was run under a protocol, and no recovery better than a code is claimed |
+| FR-13 (pilot in the builder) | Not built. The owner's directive defers it, and it needs an approved candidate |
+| FR-14 (memory adapter) | Not built. The directive defers it. Synthetic data only |
+| Speed: 95 of 100 seven-site steps under 2 ms | Met on a 1.3 GHz laptop: 0.27 ms or less for E0, E1 and E2, measures included (`node tools/lab/speed.mjs`). E3, whose graphs are larger, takes 2.1 ms there; the budget does not speak of it |
+| Platforms | Windows and Linux. macOS was not tried |
+| Browsers | Chromium, Firefox and WebKit, by script: 29 of 29 presets drawn, the pair viewer revealed, no error. No real phone and no screen reader |
+| Continuous integration | Not set up. The tests are run by hand |
+| Acceptance of the decision records, the licence, a review by a second person | The owner's |
 
 ## Decisions taken at the close
 

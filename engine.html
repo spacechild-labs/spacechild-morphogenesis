@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>Two engines, one run</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="styles/tokens.css">
+<link rel="stylesheet" href="styles/main.css">
+</head>
+<body>
+<header class="masthead">
+  <div class="masthead-name">
+    <h1 class="wordmark">Two engines, one run</h1>
+    <p class="strap">The same run is stepped by the JavaScript kernel and by the Rust core, and the state of every tick is compared. This checks the programs. It says nothing about the laws.</p>
+  </div>
+</header>
+<main id="engine">
+  <p><label for="preset">Run</label> <select id="preset"></select> <button id="run" class="btn btn-go" type="button" disabled>Run in both engines</button></p>
+  <p id="answer" role="status">Starting the second engine.</p>
+  <p class="help">Browsers round their clocks, some to a whole millisecond. For a finer time use <code>node tools/lab/speed.mjs</code>.</p>
+  <p><a href="index.html">Back to the studio</a></p>
+</main>
+<script type="module" src="src/engine/page.js"></script>
+</body>
+</html>

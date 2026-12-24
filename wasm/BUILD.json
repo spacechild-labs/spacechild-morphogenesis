@@ -1,0 +1,8 @@
+{
+  "file": "wasm/scm_wasm.wasm",
+  "sha256": "bbcbb15f9bc7333fcc1de3e54141f0fc837ea7ab951b3f4c50dbe3056b037547",
+  "bytes": 263635,
+  "rustc": "rustc 1.96.0 (ac68faa20 2026-05-25)",
+  "command": "cargo build --offline --release --target wasm32-unknown-unknown -p scm-wasm (from crates/, with --remap-path-prefix so that no local path is kept)",
+  "note": "Built from crates/ as committed. Another compiler can give other bytes; the check that counts is tests/engine.test.mjs, which compares every state with the JavaScript kernel."
+}

@@ -229,7 +229,7 @@ cd ..
 SCM_RS_BIN_DIR=crates/target/release SCM_WASM_FILE=crates/target/wasm32-unknown-unknown/release/scm_wasm.wasm node --test crates/tests/rust-laws.test.mjs
 ```
 
-Expected from the last line: 5 pass; 24 units and 28,074 states compared twice (the native program and the WebAssembly module under Node), 0 with a difference. Without the two variables the 5 tests are skipped as "not run". Nothing loads the WebAssembly module; it was not run in a browser.
+Expected from the last line: 5 pass; 24 units and 28,074 states compared twice (the native program and the WebAssembly module under Node), 0 with a difference. Without the two variables the 5 tests are skipped as "not run". To see the module run in a browser: `node scripts/serve.mjs`, then open `engine.html` (the file `wasm/scm_wasm.wasm` is in the repository, with its record in `wasm/BUILD.json`).
 
 ## 14. Pass three: E3, the calibration, the candidate registry, signing
 

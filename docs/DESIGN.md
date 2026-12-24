@@ -63,7 +63,7 @@ experiments/fixtures|manifests|protocols|reports
 scripts/scm.mjs, scripts/commands/           CLI: a dispatcher and one file per command
 scripts/bundle.mjs, serve.mjs                one-file bundle to dist/index.html; local server
 tests/golden/                    digests of every checked-in manifest's run and of every frozen file
-crates/                          a Rust core: the exact part, the states of E1 and E2, and a WebAssembly module that nothing loads yet (its own README; built by a separate job)
+crates/                          a Rust core: the exact part, the states of E1 and E2, and a WebAssembly module, which engine.html loads and the studio does not (its own README; built by a separate job)
 ```
 
 ## The wall, and the interface built around it
@@ -131,7 +131,7 @@ Each is outside the wall. None of them is evidence about any law, and no protoco
 
 - **E4, distributed recoverability and erasure** (`e4-v0.1`; `docs/CONTRACTS.md`, 12.23). E4 is specified by `experiments/protocols/e4-v0.1.md` (it supersedes the stub `e4-stub-v0.1.md`, which stays unchanged); its tools are in `tools/e4/`. It is an experiment on the unchanged E1 law, not a law. The expected outcome is the failure F1, because the Hamming(7,4) arm recovers every message at two erased sites.
 - **Agent and studio verbs** (`docs/AGENT.md`; `src/surface/`, `tools/agent/`, `scm call`; `docs/CONTRACTS.md`, 12.24). Read, bounded runs on development and play seeds, propose; never promote, grant, freeze, spend or sign. The agent surface is a local process on standard input and output and listens on no port. The studio's Compose and Candidates panes call the same table of verbs.
-- **The Rust core, continuous part** (`crates/`; `docs/CONTRACTS.md`, 12.25). The states of E1 and E2 from `docs/LAWS.md`, with the kernel's recorded bits on every development-seed case tried (one difference in the sign of a printed zero was found by a reviewer and repaired), and a WebAssembly module that nothing loads yet. The measures are not built.
+- **The Rust core, continuous part** (`crates/`; `docs/CONTRACTS.md`, 12.25). The states of E1 and E2 from `docs/LAWS.md`, with the kernel's recorded bits on every development-seed case tried (one difference in the sign of a printed zero was found by a reviewer and repaired), and a WebAssembly module. `engine.html` steps it in a Worker beside the JavaScript kernel and compares every state. The plan asked for this inside the studio's evidence pane; it is a page of its own so that the one-file studio holds no Worker and no request, which a test forbids. The measures are not built.
 - **E3 plan and analysis** (`tools/lab/protocols/e3-growth-v0.1/`, `docs/E3.md`). Built and tried on development seeds. Its pattern-seed guard is in the plan, not at the door. Three options about its primary statistic wait for the owner.
 - **The gate freezes a protocol that covers no law** (`docs/CONTRACTS.md`, 12.13, "A tools freeze"), which is what `kute-utility-v0.1` needed. Shown with a toy protocol in a throwaway repository.
 - **Round-two tools** (`tools/round2/`). Five points where the frozen text states the rule were built (`docs/CONTRACTS.md`, 12.17). The pinned list is still the 22 kernel files and the six tool files.

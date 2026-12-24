@@ -48,7 +48,14 @@ test('bundle: the bundled modules load and agree with the sources', async () => 
 });
 
 test('source: nothing reaches for the network, a worker, or a file download', () => {
-  const files = [...walk(join(ROOT, 'src')), ...walk(join(ROOT, 'styles')), join(ROOT, 'index.html')];
+  // src/engine/page.js belongs to engine.html, a page of served mode that the studio does not load: it may fetch one
+  // file of this folder and start one Worker, and nothing else of the list. The bundle holds none of it (below).
+  const engine = join(ROOT, 'src', 'engine', 'page.js');
+  const page = readFileSync(engine, 'utf8');
+  assert.deepEqual(page.match(/\bfetch\s*\([^)]*\)/g), ["fetch('wasm/scm_wasm.wasm')"]);
+  assert.deepEqual(page.match(/\bnew\s+(Shared)?Worker\b[^,]*/g), ["new Worker(new URL('./worker.js'"]);
+  assert.doesNotMatch(bundle({ write: false }).html, /scm_wasm|\bnew\s+Worker\b|\bfetch\s*\(/);
+  const files = [...walk(join(ROOT, 'src')), ...walk(join(ROOT, 'styles')), join(ROOT, 'index.html'), join(ROOT, 'engine.html')];
   const banned = [
     [/\bfetch\s*\(/, 'fetch()'],
     [/\bXMLHttpRequest\b/, 'XMLHttpRequest'],
@@ -64,6 +71,7 @@ test('source: nothing reaches for the network, a worker, or a file download', ()
   for (const file of files) {
     const text = readFileSync(file, 'utf8');
     for (const [re, what] of banned) {
+      if (file === engine && (what === 'fetch()' || what === 'Worker')) continue;
       assert.doesNotMatch(text, re, file.slice(ROOT.length + 1) + ' uses ' + what);
     }
   }

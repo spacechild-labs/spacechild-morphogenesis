@@ -1,0 +1,363 @@
+{
+  "schema": "scm/protocol-freeze/0.1",
+  "protocol": "kute-utility-v0.1",
+  "protocolDigest": "sha256:ca998ce971acdf9272e1a5bc9a6d69d4c002ff0464eb92001fe5a95f38c91737",
+  "standing": "pre-registered",
+  "pins": [
+    {
+      "file": "experiments/fixtures/kute-corpus-digests.json",
+      "role": "pin",
+      "digest": "sha256:b7c1de4c96a6941c5587e649eba606d27d0f582038c9c7af2c4d2336fccdf111"
+    },
+    {
+      "file": "experiments/protocols/calibration-v0.1.md",
+      "role": "pin",
+      "digest": "sha256:54956247b4d89ffe657d1beedd5b3238189a6bbe8f7ead06ef507feda5d6f8d7"
+    },
+    {
+      "file": "experiments/protocols/compose-v0.1.md",
+      "role": "pin",
+      "digest": "sha256:30b75298eae700115466c77cafa7ce61cd81e012f1c11b87b5884b793f3e9d4a"
+    },
+    {
+      "file": "experiments/protocols/e0-v0.1.md",
+      "role": "pin",
+      "digest": "sha256:7909abcf261f01f3fff239252604441f7da8cb83608c2f4f6b8f1ae7e4ff8bbf"
+    },
+    {
+      "file": "experiments/protocols/e1-e2-v0.1.md",
+      "role": "pin",
+      "digest": "sha256:7914468813114d087c94901cb3ec9b026dc8e81f2255407ea37ff058bf586683"
+    },
+    {
+      "file": "experiments/protocols/e1-e2-v0.2.md",
+      "role": "pin",
+      "digest": "sha256:4338290dc16722497317b9519b0b67d0c97c6f996d5ca48ce1adb087e2edfa25"
+    },
+    {
+      "file": "experiments/protocols/e1-e2-v0.3.md",
+      "role": "pin",
+      "digest": "sha256:f572883c850b71dcaa7745b1e160f18f26090224cf746207fde0f216961cd6e1"
+    },
+    {
+      "file": "experiments/protocols/e3-growth-v0.1.md",
+      "role": "pin",
+      "digest": "sha256:316d9c8ada0b398d4c878f7e52a299b5507cd53a79e85f3f3a0cc4e55f7d7640"
+    },
+    {
+      "file": "experiments/protocols/e4-v0.1.md",
+      "role": "pin",
+      "digest": "sha256:ec531352dd764411bdfcadc047dbd372d574cc54c8c8aedd4973166f091d8871"
+    },
+    {
+      "file": "experiments/protocols/kute-utility-v0.1.md",
+      "role": "protocol",
+      "digest": "sha256:ca998ce971acdf9272e1a5bc9a6d69d4c002ff0464eb92001fe5a95f38c91737"
+    },
+    {
+      "file": "scripts/commands/_shared.mjs",
+      "role": "tool",
+      "digest": "sha256:afd76c1fb500ba291c905dd5639898a4187e3562c0b816be44ef3055bd096a4a"
+    },
+    {
+      "file": "scripts/commands/export.mjs",
+      "role": "tool",
+      "digest": "sha256:45b1ed101bca24706b97e4e6a9aaa2c3777b72b5f97af330a5b3fd53db5691e4"
+    },
+    {
+      "file": "scripts/commands/replay.mjs",
+      "role": "tool",
+      "digest": "sha256:415ce3d954dc42205cf88ac0083cd8ea9f799a078337c663dda125f76c878794"
+    },
+    {
+      "file": "scripts/commands/run.mjs",
+      "role": "tool",
+      "digest": "sha256:d5653a072a170476a7c0a959a887f26bd7336ed9b2d74877d60c84cc0f4bce4f"
+    },
+    {
+      "file": "scripts/scm.mjs",
+      "role": "tool",
+      "digest": "sha256:6c02d8aecca2007890341176e018e7d4b559cb2847dd16d407e2573b6996df55"
+    },
+    {
+      "file": "src/detmath.js",
+      "role": "import",
+      "digest": "sha256:c4cb870852ab992a570186898626571afcc01150aabf9dbcd85e20962e2a90f2"
+    },
+    {
+      "file": "src/kernel/codes.js",
+      "role": "import",
+      "digest": "sha256:6fb52ca476ae312e4ba25803caa9116f0c9b64569045fd8ebb9a406c1da5c1a0"
+    },
+    {
+      "file": "src/kernel/contracts.js",
+      "role": "import",
+      "digest": "sha256:81b26db7f59f8337698873b5f7dd2e44992348f73d83d9610416bf7c5e06be66"
+    },
+    {
+      "file": "src/kernel/digest.js",
+      "role": "import",
+      "digest": "sha256:782eb1095235351557d4103ea0ae2e9eebbddf7e7b354e9787dcbfdbf0d93a5a"
+    },
+    {
+      "file": "src/kernel/e0/fold.js",
+      "role": "import",
+      "digest": "sha256:018fbbc627908a38d2a2a158731f1d31afbcb9d78a2755e68ae7172494f002b2"
+    },
+    {
+      "file": "src/kernel/e0/law.js",
+      "role": "import",
+      "digest": "sha256:cbc97fa3e25a6d57bf7e3f314dc3f9dfd94c62a86fa29551d244ea70e837040d"
+    },
+    {
+      "file": "src/kernel/e0/ops.js",
+      "role": "import",
+      "digest": "sha256:42c619e1b43e32bcf2bfef2c45c551d324d800a9a03ca99cc89b4d4eff44b58f"
+    },
+    {
+      "file": "src/kernel/e0/protocol.js",
+      "role": "import",
+      "digest": "sha256:83558052d2dfbd40b9bb52dc75088128269f6b81ec2605bb816ce01009709539"
+    },
+    {
+      "file": "src/kernel/e3/graph.js",
+      "role": "import",
+      "digest": "sha256:7dff0daec0de2e5948039bb7f1f1a2f7d8d7e4c23b535c498aec185a80c73ba2"
+    },
+    {
+      "file": "src/kernel/e3/law.js",
+      "role": "import",
+      "digest": "sha256:d655d06b370c5d87b4e8350f8f1a3ebadc06626310a10ac3fe01b1dabd6eebb6"
+    },
+    {
+      "file": "src/kernel/e3/rules.js",
+      "role": "import",
+      "digest": "sha256:1a51259a0ab71f49f7749f3297882b00d3d36257ded30cee64bfe76855d41b5b"
+    },
+    {
+      "file": "src/kernel/errors.js",
+      "role": "import",
+      "digest": "sha256:03d2e5f4c49ada0a0b2ed829f3cf7637e83df7d8a6119d2efe018b3227106108"
+    },
+    {
+      "file": "src/kernel/experiment.js",
+      "role": "import",
+      "digest": "sha256:b9ec5bbd962d2f7e302a39630a434cfff2ae557b291af0e16354c17aaa3571f8"
+    },
+    {
+      "file": "src/kernel/lawkit/catalog.js",
+      "role": "import",
+      "digest": "sha256:8866e33ac870988980b75a759ee8aedd6a992f1c129ec02ed8062ccbfab5750d"
+    },
+    {
+      "file": "src/kernel/lawkit/params.js",
+      "role": "import",
+      "digest": "sha256:34f2c24dd36ab90931690a0cb8441e1c5dffd623101be44336a0ed527f9207e7"
+    },
+    {
+      "file": "src/kernel/lawkit/shape.js",
+      "role": "import",
+      "digest": "sha256:b8972c48298eb6489c26504fd621ae428dcbe5881cfbb3d632979c193c1a9260"
+    },
+    {
+      "file": "src/kernel/laws/common.js",
+      "role": "import",
+      "digest": "sha256:ae79e3af7dcf3bd8dd7d3b3bc0013983178aa64b8bc9f797c3c21dd1e416636f"
+    },
+    {
+      "file": "src/kernel/laws/e1.js",
+      "role": "import",
+      "digest": "sha256:cf90dafeeb6a6d58e8c5c731f0e075cf3a35ab0c9256349988792bc8ffd558ce"
+    },
+    {
+      "file": "src/kernel/laws/e2.js",
+      "role": "import",
+      "digest": "sha256:f0953e73f77aceb154b75c7dc6f1dccbc293568d575a5a1855582e0cbce6e693"
+    },
+    {
+      "file": "src/kernel/laws/protocol.js",
+      "role": "import",
+      "digest": "sha256:ac84586f0e4205e49fd88abb0b17ec54a57de20291785cc5a068ced7125171fb"
+    },
+    {
+      "file": "src/kernel/laws/rk4.js",
+      "role": "import",
+      "digest": "sha256:e7ae9c5d7f98e9643c1cc2099d7c9906211fda2adf595c8e28592adad1b119ec"
+    },
+    {
+      "file": "src/kernel/manifest.js",
+      "role": "import",
+      "digest": "sha256:cddd948f74f970bca1084bc6342dca72748f296cb777427fce2df22760ca4623"
+    },
+    {
+      "file": "src/kernel/manifest2.js",
+      "role": "import",
+      "digest": "sha256:5205551b305e5621398ed8122f89a63d6d27c81a58032a0c0f48a23020267521"
+    },
+    {
+      "file": "src/kernel/protocols/blocks.js",
+      "role": "import",
+      "digest": "sha256:6951543413053d56cedb1ec571ba358100d1f91f3547278cec49aa8b46863575"
+    },
+    {
+      "file": "src/kernel/protocols/calibration-v0.1.js",
+      "role": "import",
+      "digest": "sha256:aa8d8d89864e9ecf09e16c641d9db740568b31a1287289cd0a459d66735aa0a5"
+    },
+    {
+      "file": "src/kernel/protocols/compose-v0.1.js",
+      "role": "import",
+      "digest": "sha256:f645ce25c1097e3c5952fb1291416287867e8831493582c899bffa03532971ce"
+    },
+    {
+      "file": "src/kernel/protocols/e0-v0.1.js",
+      "role": "import",
+      "digest": "sha256:6d20612e3422d0b6cd4187e579b5d3494fb73892dda064e339f2ade21adea6b3"
+    },
+    {
+      "file": "src/kernel/protocols/e1-e2-v0.3.js",
+      "role": "import",
+      "digest": "sha256:7191904e15e7147f98ec36d9d6711f99ab9f1ac468c19bd210759413ea3389d6"
+    },
+    {
+      "file": "src/kernel/protocols/e1-e2.js",
+      "role": "import",
+      "digest": "sha256:28e3105a9192fdf4fe71cd63a59e42647a3a5eaf9091ae1f20a583dbfd2f8553"
+    },
+    {
+      "file": "src/kernel/protocols/e3-growth-v0.1.js",
+      "role": "import",
+      "digest": "sha256:f27c9c4d84a5b12ec0ddffd0a8672096d56453209d6ce8d5aed29e8371566092"
+    },
+    {
+      "file": "src/kernel/protocols/e4-v0.1.js",
+      "role": "import",
+      "digest": "sha256:6c652a5d3a8c53127607e837f30b04278ea9c20ba296cecf20339f9bf4f66156"
+    },
+    {
+      "file": "src/kernel/protocols/index.js",
+      "role": "import",
+      "digest": "sha256:54a147439a903ad0d57fa49c95f762682bcdc82589001000d286c4e77421eb9c"
+    },
+    {
+      "file": "src/kernel/protocols/kute-utility-v0.1.js",
+      "role": "import",
+      "digest": "sha256:442ed0a683dd03ea303651a988757cf644a62d976fe60ca97ee50dc7c6eccaab"
+    },
+    {
+      "file": "src/kernel/registry.js",
+      "role": "import",
+      "digest": "sha256:3191e43eaeb1020f50d7cefa00d9004674938716bba3f2ef5466119bdec13731"
+    },
+    {
+      "file": "src/kernel/run.js",
+      "role": "import",
+      "digest": "sha256:e32cd68b249ac7ae2b62fc515af8e17a753936945fdf20d8eb8569a5040146c1"
+    },
+    {
+      "file": "src/kernel/runbundle.js",
+      "role": "import",
+      "digest": "sha256:1dc011a0fd40ecc5e98c088945a6acbefcb522b10ed6e83ab0f5d3e81e4ccc59"
+    },
+    {
+      "file": "src/kernel/topology.js",
+      "role": "import",
+      "digest": "sha256:d528d92a9f5850a44d8911645287684aadd81bd34766d7fd14d517f3eac82d44"
+    },
+    {
+      "file": "src/observe/angles.js",
+      "role": "import",
+      "digest": "sha256:123f415ab4e1f18cf75d1cb9df809304f8dca95ede6b896cb8a12ebe847bf237"
+    },
+    {
+      "file": "src/observe/features-e1.js",
+      "role": "import",
+      "digest": "sha256:784a26fcb5e66e992d0fba3c3a1fe72e773738edfa01fafe4f659a01d15a48d8"
+    },
+    {
+      "file": "src/observe/features-e2.js",
+      "role": "import",
+      "digest": "sha256:a0e528163d7bceb1184bfb49e08ebbbc40b61c72bd92c86dc4ba48bfc73ff554"
+    },
+    {
+      "file": "src/observe/features-e3.js",
+      "role": "import",
+      "digest": "sha256:ac14fdc91a099c50681f1ed99b05a7afb46c35870ebfd8ee9cadf35804bebe9f"
+    },
+    {
+      "file": "src/observe/glyphs.js",
+      "role": "import",
+      "digest": "sha256:904d44e980184609abb6e90f3a1e1529c96f9f0bea7e2aa5c911b8165e2649fd"
+    },
+    {
+      "file": "src/observe/layout-graph.js",
+      "role": "import",
+      "digest": "sha256:4f9e59fe3cb7949404de16d66d29d6f5ffcccdb4c341e4911681b5083cc3744f"
+    },
+    {
+      "file": "src/prng.js",
+      "role": "import",
+      "digest": "sha256:d59e5f18fff9d52e644f5704de56a9c4a9a5578fab4d000dc9acb7120ab02324"
+    },
+    {
+      "file": "src/projection.js",
+      "role": "import",
+      "digest": "sha256:e63c4bbb00e4289edadb9e51d648d82ea24994d2db682a88be3ffde13a4fe594"
+    },
+    {
+      "file": "tools/kute/baselines.mjs",
+      "role": "tool",
+      "digest": "sha256:7b5e4d1752a382216118476c5ff49f18e3004d7764abab4a861f7cb8a40928f5"
+    },
+    {
+      "file": "tools/kute/bench.mjs",
+      "role": "tool",
+      "digest": "sha256:45a06403d026ecf98d45606dc7909a002ab932146b6a77155b554b15727d80ad"
+    },
+    {
+      "file": "tools/kute/corpus.mjs",
+      "role": "tool",
+      "digest": "sha256:c5beb968cbca29f5fab79aed941b7bb4250f356c0c7bfd45f83e3aea37a8ed0c"
+    },
+    {
+      "file": "tools/kute/dry-run.mjs",
+      "role": "tool",
+      "digest": "sha256:13e66af3925f3e629ec697f4d32d3c33351db1cb65b8e4a661d717f20e269225"
+    },
+    {
+      "file": "tools/lab/report.mjs",
+      "role": "import",
+      "digest": "sha256:0e118f473a42c3577f1c4a71640ec81920f26a143818015ecd8863c60445da25"
+    },
+    {
+      "file": "tools/lab/runner.mjs",
+      "role": "import",
+      "digest": "sha256:8b1652dafd516240a52f0f25d4858b9a84452f03d9b87a30a957f464858e2fea"
+    },
+    {
+      "file": "tools/protocol/guard.mjs",
+      "role": "gate",
+      "digest": "sha256:4bdda6c67192bb4851415a7d56d56a72c87581a0c05f1012a1c908e3a5c0b7d5"
+    },
+    {
+      "file": "tools/protocol/ledger.mjs",
+      "role": "gate",
+      "digest": "sha256:c4e96109707cddcb911ddaa13bfd1490edcdc22a24f896897b5d2c1edb1b20c0"
+    },
+    {
+      "file": "tools/protocol/spend.mjs",
+      "role": "gate",
+      "digest": "sha256:0d761539e42f82638f7a85441a80cc85b77e8dbb0b3500f08321dbae2dc6d98d"
+    },
+    {
+      "file": "tools/protocol/verify.mjs",
+      "role": "gate",
+      "digest": "sha256:250caf0a35017ec562b89d135df65a1cda810ba76dce1a8b6a618cdccdd5ce82"
+    }
+  ],
+  "unpinned": [
+    "src/kernel/protocols/grants.js",
+    "src/kernel/protocols/release.js"
+  ],
+  "statistics": []
+}

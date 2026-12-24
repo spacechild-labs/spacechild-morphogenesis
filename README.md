@@ -119,7 +119,7 @@ Three groups, kept apart:
 - E4: whether to keep a primary statistic that cannot be positive, the reading of the fifth baseline, and whether the one development run at 4,000 ticks (three seeds, made by a reviewer and made again in the repair) may stand as disclosed, all before the text is committed (`docs/CONTRACTS.md`, 12.23).
 - KUTE and the calibration: the freeze and the grants.
 - The registry: a curator and a trusted key, added together (`docs/REGISTRY.md`).
-- Stage 14: whether to take the next step of the decision page (`docs/STAGE-14-DECISION.md`): one development measurement of how long anything moves after the last feed, before any blank of the E5 draft is filled. Also owed: the pair viewer in a second browser engine.
+- Stage 14: a growth law whose dynamics outlast its input. The measurement in `docs/MEMORY-HORIZON.md` found only an echo of the last feed under law 0.1.0, so E5 is not registered on it. Also owed: the pair viewer in a second browser engine.
 - Whether more than one frozen protocol may be open at a time (a freeze pins the shared lists), and whether the door should refuse play seeds for the shipped laws.
 - Not built at all: the measures of E1 and E2 in Rust, the studio slot for the WebAssembly module, a second machine, a second person.
 

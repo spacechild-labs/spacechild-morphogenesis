@@ -71,7 +71,7 @@ The plan had fifteen stages, numbered 0 to 14. The first closing of this page di
 | FR-13 (pilot in the builder) | Not built. The owner's directive defers it, and it needs an approved candidate |
 | FR-14 (memory adapter) | Not built. The directive defers it. Synthetic data only |
 | Speed: 95 of 100 seven-site steps under 2 ms | Met on a 1.3 GHz laptop: 0.27 ms or less for E0, E1 and E2, measures included (`node tools/lab/speed.mjs`). E3, whose graphs are larger, takes 2.1 ms there; the budget does not speak of it |
-| Platforms | Windows and Linux. macOS was not tried |
+| Platforms | Windows and Linux. At commit dc06193 the suite (all files except the long law sweep) gave 971 tests on Linux: 961 pass, 0 fail, 10 skipped. On Windows 89 of the 91 files were run, all passing; the run was stopped before the last two (`protocol-tools-freeze`, `round2-tools`), which pass on Linux. macOS was not tried |
 | Browsers | Chromium, Firefox and WebKit, by script: 29 of 29 presets drawn, the pair viewer revealed, no error. No real phone and no screen reader |
 | Continuous integration | Not set up. The tests are run by hand |
 | Acceptance of the decision records, the licence, a review by a second person | The owner's |

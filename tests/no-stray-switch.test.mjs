@@ -1,7 +1,7 @@
 // No stray switch: only src/kernel/lawkit/shape.js may decide anything by a law's stateKind or numericMode.
 //
 // A source scan over src/, scripts/ and tools/ (.js, .mjs, .cjs). Left out: the wall files listed in
-// tests/golden/wall-digests.json (they keep their bytes until round two is closed), src/kernel/lawkit/shape.js
+// tests/golden/wall-digests.json (they keep their bytes for as long as law version 0.1.0 is registered as it stands (tests/frozen-wall.test.mjs)), src/kernel/lawkit/shape.js
 // (the one place that may read the two fields), tests/, dist/ (a bundle of the same source) and crates/.
 //
 // A line of code (comments taken out) is a stray switch when

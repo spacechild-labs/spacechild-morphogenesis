@@ -68,7 +68,7 @@ crates/                          a Rust core: the exact part, the states of E1 a
 
 ## The wall, and the interface built around it
 
-Protocol `e1-e2-v0.2` is frozen, and its rule P-e pins 22 kernel files by digest: every round-two data line records them. Those files, the protocol texts, the round-one tools, reports, fixtures and manifests keep their bytes until round two is closed ("the wall"; the list is in `docs/CONTRACTS.md`, section 12.1, and `tests/frozen-wall.test.mjs` enforces it).
+Protocol `e1-e2-v0.2` is frozen, and its rule P-e pins 22 kernel files by digest: every round-two data line records them. Those files, the protocol texts, the round-one tools, reports, fixtures and manifests keep their bytes ("the wall"; the list is in `docs/CONTRACTS.md`, section 12.1, and `tests/frozen-wall.test.mjs` enforces it). The wall was written to last until round two was closed. Round two is closed now (`docs/ROUND-TWO.md`), and the wall stays: the records keep their bytes for ever, and the 22 kernel files are the files of law version 0.1.0 and keep their bytes for as long as 0.1.0 is registered as it stands.
 
 So the second structure of the code was built around the old one, not through it:
 
@@ -78,7 +78,7 @@ So the second structure of the code was built around the old one, not through it
 - **One run-folder shape, one preset list, one command per file.**
 - **Tests that hold the line:** golden digests of every checked-in manifest's run, digests of every wall file, no comparison of a state kind outside `shape.js`, no call of a law's `prepare` outside a written list, no home path or address in a tracked file.
 
-What this costs, for now: some code exists twice (the wall's copy and the kit's copy of the parameter reader, the two step-size checks, the two law lists), and there are two validators: the wall's, which knows the three first laws, and the door around it (`src/kernel/manifest2.js`), which hands those three to the wall unchanged and validates a law added to the catalog itself (`docs/CONTRACTS.md`, 12.6 and 12.7). The duplicates are removed in one stage after round two is closed, and not before.
+What this costs: some code exists twice (the two step-size checks, the two law lists), and there are two validators: the wall's, which knows the three first laws, and the door around it (`src/kernel/manifest2.js`), which hands those three to the wall unchanged and validates a law added to the catalog itself (`docs/CONTRACTS.md`, 12.6 and 12.7). The stage after the close of round two removed one duplicate: the parameter reader has one copy now (the kit, `lawkit/params.js`, hands on the reader of `laws/common.js`). The two step-size checks, the two law lists and the two validators stay, for three reasons: law version 0.1.0 stays registered with its files byte for byte; the round-two tools name 55 files that must keep existing, and the sealed analysis of round two is made again with them; and the round-one tools import the old names. They go only if a later stage replaces 0.1.0. No law version 0.2.0 was made.
 
 ## Decisions that shape the code
 
@@ -109,7 +109,7 @@ Five things were built on the door, each outside the wall, each with its own doc
 - **Composition** (`src/kernel/compose/`, `docs/COMPOSE.md`). Typed expressions, ports and coupled systems, each instance being the kernel's own run. A calibration: designed, not discovered. Its Python reference is by the same writer and covers E0 only.
 - **Artist overlays** (`src/overlay/`, `docs/OVERLAY.md`). Typed documents drawn over a finished witness. The witness never changes; an overlay is authored and can raise no derivation class; an identity-related overlay is refused by code.
 - **Play** (`src/play/`, `docs/PLAY.md`). Three small laws to look at with no question written first, on seeds no protocol lists. Everything it makes says "seen in play, not tested" and is never cited.
-- **The round-two tools** (`tools/round2/`, `docs/ROUND-TWO.md`). Built and tried on development seeds. Nothing has been run on a round-two seed, and eleven readings of the protocol text, with ten further points found in review, wait for the owner (`docs/ROUND-TWO.md`; the open readings with a recommended ruling each are in `docs/ROUND-TWO-DECISIONS.md`).
+- **The round-two tools** (`tools/round2/`, `docs/ROUND-TWO.md`). Built and tried on development seeds, then used once: the training pass of protocol `e1-e2-v0.3` was run from the commit of its training grant. The result is null on both laws, no candidate exists, and round two is closed with no held-out pass, now or later (`docs/ROUND-TWO.md`; the readings of the protocol text that were ruled on before the freeze are in `docs/ROUND-TWO-DECISIONS.md` and `docs/V0.3-RULINGS.md`).
 
 Decisions that came with them: a command added after the first six gives `scm` no usage line (the usage text is held byte for byte) and prints its own; play is the one caller of the test door `doorWith`, with laws only; overlay and composition codes live with their code (`src/overlay/schema.js`, `src/kernel/compose/expr.js`), the composition ones also in `src/kernel/codes.js`.
 

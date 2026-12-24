@@ -4301,23 +4301,18 @@ __exports.REFERENCE_LAYOUT = REFERENCE_LAYOUT;
 // ---- src/kernel/lawkit/params.js ----
 __defs["src/kernel/lawkit/params.js"] = function (__exports, __req) {
 // Small helpers for code outside the wall: one copy each, so new laws, the step check and the
-// experiment runner do not each write their own. The files behind the wall (src/kernel/laws/common.js,
-// manifest.js, run.js) keep their private copies until round two is closed; tests/lawkit-kit.test.mjs
-// checks that readParams here and the one in laws/common.js give the same answer and the same refusal.
+// experiment runner do not each write their own. readParams and deepFreeze have their one copy in
+// src/kernel/laws/common.js, which is one of the files of law version 0.1.0 and keeps its bytes; this
+// file hands them on, so code outside the wall keeps importing them from here. The other helpers
+// (plain, isWhole, isPlainObject, checkEvent, isShortText) live here. tests/lawkit-kit.test.mjs checks
+// that the two names here are the same functions as the ones in laws/common.js.
 // Runs unchanged in node and in a browser. Contract: docs/CONTRACTS.md, section 12.
 
 const { ERR, LIMITS } = __req("src/kernel/contracts.js");
 const { ScmError } = __req("src/kernel/errors.js");
 const { canonicalJson } = __req("src/kernel/digest.js");
 
-/** Deep-freeze plain data (lists and objects), in place. Returns the value. */
-function deepFreeze(value) {
-  if (value && typeof value === 'object' && !Object.isFrozen(value)) {
-    Object.freeze(value);
-    for (const k of Object.keys(value)) deepFreeze(value[k]);
-  }
-  return value;
-}
+{ const __m = __req("src/kernel/laws/common.js"); __exports.readParams = __m.readParams; __exports.deepFreeze = __m.deepFreeze; }
 
 /** A fresh plain copy through the canonical form. Throws E_CANON for a value the canonical form cannot hold. */
 function plain(value) {
@@ -4334,51 +4329,6 @@ function isPlainObject(v) {
   if (v === null || typeof v !== 'object' || Array.isArray(v) || ArrayBuffer.isView(v)) return false;
   const proto = Object.getPrototypeOf(v);
   return proto === Object.prototype || proto === null;
-}
-
-/**
- * Read law parameters against a paramSpec (docs/CONTRACTS.md, section 6.1). Unknown keys, wrong types and
- * values out of range are refused (E_PARAM); a number that is not finite is refused with E_NON_FINITE.
- * A missing key takes the default. A spec entry with default null is optional and stays absent.
- * @param {Object|null|undefined} parameters
- * @param {{key: string, type: string, min?: number, max?: number, options?: string[], default: *}[]} spec
- * @returns {Object} plain values by key, in the order of the spec
- */
-function readParams(parameters, spec) {
-  const p = parameters === undefined || parameters === null ? {} : parameters;
-  if (typeof p !== 'object' || Array.isArray(p)) throw new ScmError(ERR.PARAM, 'parameters must be an object');
-  const byKey = {};
-  for (const s of spec) byKey[s.key] = s;
-  for (const key of Object.keys(p)) {
-    if (!Object.prototype.hasOwnProperty.call(byKey, key)) throw new ScmError(ERR.PARAM, 'unknown parameter "' + key + '"', { key });
-  }
-  const out = {};
-  for (const s of spec) {
-    let v = p[s.key];
-    if (v === undefined) {
-      if (s.default === null) continue;
-      v = s.default;
-    }
-    if (s.type === 'number') {
-      if (typeof v !== 'number') throw new ScmError(ERR.PARAM, s.key + ' must be a number', { key: s.key });
-      if (!Number.isFinite(v)) throw new ScmError(ERR.NON_FINITE, s.key + ' is not finite', { key: s.key });
-      if ((s.min !== undefined && v < s.min) || (s.max !== undefined && v > s.max)) {
-        throw new ScmError(ERR.PARAM, s.key + ' must be ' + s.min + ' to ' + s.max, { key: s.key, value: v });
-      }
-    } else if (s.type === 'select') {
-      if (typeof v !== 'string' || s.options.indexOf(v) < 0) {
-        throw new ScmError(ERR.PARAM, s.key + ' must be one of ' + s.options.join(', '), { key: s.key });
-      }
-    } else if (s.type === 'boolean') {
-      if (typeof v !== 'boolean') throw new ScmError(ERR.PARAM, s.key + ' must be true or false', { key: s.key });
-    } else if (s.type === 'bits') {
-      if (typeof v !== 'string' || !/^[01]{7}$/.test(v)) throw new ScmError(ERR.PARAM, s.key + ' must be 7 characters of 0 and 1, site 1 first', { key: s.key });
-    } else if (s.type === 'seed') {
-      if (typeof v !== 'string' || !/^[0-9a-f]{1,8}$/.test(v)) throw new ScmError(ERR.PARAM, s.key + ' must be 1 to 8 lower-case hex digits', { key: s.key });
-    }
-    out[s.key] = v;
-  }
-  return out;
 }
 
 /**
@@ -4427,11 +4377,9 @@ function isShortText(v) {
   return typeof v === 'string' && v.length > 0 && v.length <= LIMITS.MAX_STRING;
 }
 
-__exports.deepFreeze = deepFreeze;
 __exports.plain = plain;
 __exports.isWhole = isWhole;
 __exports.isPlainObject = isPlainObject;
-__exports.readParams = readParams;
 __exports.checkEvent = checkEvent;
 __exports.isShortText = isShortText;
 };

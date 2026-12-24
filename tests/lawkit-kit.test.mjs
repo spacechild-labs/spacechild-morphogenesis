@@ -1,6 +1,7 @@
 // The rest of the kit for code outside the wall: new codes (src/kernel/codes.js), shared helpers
 // (src/kernel/lawkit/params.js), the generic step-size check (src/kernel/lawkit/stepcheck.js) and the
 // one list of presets (src/kernel/presets.js).
+// readParams and deepFreeze have one copy, in src/kernel/laws/common.js; lawkit/params.js hands them on.
 // Development seeds only. Where a reserved seed appears, the test checks that it is REFUSED, with
 // maxTicks 0 so that nothing could step even if the refusal were missing.
 import test from 'node:test';
@@ -14,7 +15,7 @@ import { LAWS } from '../src/kernel/registry.js';
 import { E0_LAW } from '../src/kernel/e0/law.js';
 import { E1_LAW } from '../src/kernel/laws/e1.js';
 import { E2_LAW } from '../src/kernel/laws/e2.js';
-import { readParams as wallReadParams, buildManifest } from '../src/kernel/laws/common.js';
+import { readParams as wallReadParams, deepFreeze as wallDeepFreeze, buildManifest } from '../src/kernel/laws/common.js';
 import { convergenceCheck, CONVERGENCE_TOLERANCE } from '../src/kernel/laws/convergence.js';
 import { E0_PRESETS, E0_COMPARISONS } from '../src/kernel/e0/presets.js';
 import { E1_PRESETS, E2_PRESETS, LAW_COMPARISONS } from '../src/kernel/laws/presets.js';
@@ -81,7 +82,9 @@ test('params: deepFreeze, plain, isWhole, isPlainObject', () => {
   assert.ok(!isPlainObject([]) && !isPlainObject(null) && !isPlainObject(new Date(0)) && !isPlainObject(new Float64Array(1)) && !isPlainObject('x'));
 });
 
-test('params: readParams gives the same answer and the same refusal as the copy behind the wall', () => {
+test('params: readParams and deepFreeze are the one function each behind the wall, with the same answer and the same refusal', () => {
+  assert.ok(readParams === wallReadParams, 'readParams is one function');
+  assert.ok(deepFreeze === wallDeepFreeze, 'deepFreeze is one function');
   const cases = [
     undefined, null, {}, [], 'x',
     { alpha: 1 }, { alpha: 0 }, { alpha: 99 }, { alpha: '1' }, { alpha: NaN }, { alpha: Infinity },

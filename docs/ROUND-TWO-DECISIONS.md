@@ -1,5 +1,7 @@
 # Round two: the open readings, for the owner to rule on
 
+Later state: the training pass of version 0.3 has been run and round two is closed; see `docs/ROUND-TWO.md`. Everything below is the record as it stood before that.
+
 > **Head note, added when the readings were ruled on.** All 21 readings below, the section-14 point and the question of the secondary levels have been ruled on. The rulings are in `docs/V0.3-RULINGS.md`, one entry for each reading with its reason and the alternative not taken, and they are written in as rules in a new protocol text, `experiments/protocols/e1-e2-v0.3.md` (its section 15 lists the changes reading by reading).
 >
 > - **Who ruled.** The project lead, who by the task that ordered the new text holds the owner's delegation for research design. This file cannot check that statement. The owner can overturn a ruling until the new text is frozen.

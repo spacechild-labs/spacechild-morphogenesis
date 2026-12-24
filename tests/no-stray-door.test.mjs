@@ -49,7 +49,7 @@ const SCAN_DIRS = ['src', 'scripts', 'tools'];
 
 /**
  * The written list of call sites: file -> door -> number of calls. A file or door not listed may hold none.
- * "wall" lines are files that keep their bytes until round two is closed, so their counts cannot move.
+ * "wall" lines are files that keep their bytes for as long as law version 0.1.0 is registered as it stands (tests/frozen-wall.test.mjs), so their counts cannot move.
  */
 const ALLOWED = Object.freeze([
   { file: 'src/kernel/manifest.js', door: 'prepare', calls: 1, why: 'wall. validateManifest builds the model after every check has passed' },

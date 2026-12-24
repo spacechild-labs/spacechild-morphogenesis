@@ -1,0 +1,7121 @@
+{
+ "limit": "Every difference in this report is a difference against these eight controls, not proof the seven lines are special: the controls break pair coverage and have a higher GF(2) rank, and they are eight triple systems out of many.",
+ "schema": "scm/e1-e2-v0.3/analysis",
+ "protocol": "e1-e2-v0.3",
+ "protocolDigest": "sha256:f572883c850b71dcaa7745b1e160f18f26090224cf746207fde0f216961cd6e1",
+ "split": "train",
+ "reduced": false,
+ "seeds": 20,
+ "candidates": [],
+ "nominal": "The levels of the intervals in this report are nominal. The secondary intervals split 0.05 over six statistics for E1 and over three for E2, and that does not make their family-wise error rate 5 percent. In a reviewer's trial on made-up rows that hold no difference, recorded in docs/CALIBRATION.md, four E1 secondaries were marked at rates of 0.019 to 0.025 where the nominal rate is 0.0083, and two E2 secondaries at 0.029 and 0.032 where it is 0.0167; a 95 percent interval of this kind marked a true null at rates of 0.056 to 0.081. In the trial on made-up rows one of 16 measured rates of a primary was 0.115. The two primaries are each read at a nominal 95 percent, with no correction for there being two laws. Those numbers are a reviewer's report on made-up numbers. No family-wise rate, and no rate on runs of the two laws, has been measured.",
+ "laws": [
+  "scm.e1.dissipative",
+  "scm.e2.phase"
+ ],
+ "bootstrapSeed": "c5000001",
+ "decidedStep": "dt",
+ "record": {
+  "lines": 6961,
+  "dataDigest": "sha256:8c0c51bd7e229fd633cb8ebc9b807aef59e0aa04f07bc414541b953072929ea7",
+  "commit": "97af8995b15ef6c6403a9bd71180ee52f2d40e6d",
+  "grants": [
+   {
+    "commit": "5163e8b6041bcad3298bd731f277bcda033df1ef",
+    "protocol": "e1-e2-v0.3",
+    "protocolDigest": "sha256:f572883c850b71dcaa7745b1e160f18f26090224cf746207fde0f216961cd6e1",
+    "split": "train"
+   }
+  ],
+  "grantsFile": {
+   "digest": "sha256:92af353e15f0dc859df952902ec110c26d6c765655ed120cabc72e3eeb84fea1",
+   "file": "src/kernel/protocols/grants.js"
+  },
+  "pinnedFiles": 55,
+  "pinnedNotThere": [],
+  "resumes": null,
+  "script": "tools/round2/analyze.mjs"
+ },
+ "lists": {
+  "designed": [
+   "The two wells of E1, the form of both equations, the offset delta, the thresholds, the loop directions, the picture, and settling itself (a gradient flow of a potential bounded below must come to rest) are built in by hand. They are not findings."
+  ],
+  "encoded": [
+   "E1: retention of a bit pattern written into the start signs is encoded (gamma 0.3: seven lines 0.7133, mean of the controls 0.7234; gamma 0.6: seven lines 0.7946, mean of the controls 0.7869). No decision rests on part B."
+  ],
+  "emerged": [],
+  "shown": [],
+  "failed": [
+   "E1: H1. The interval of the primary `unsatisfiedTriples` contains 0: nothing specific to the seven lines is shown in E1 on floor-matched units (mean 0.0912, interval -0.1057 to 0.2862, n = 20). Labels: none.",
+   "E1: `allUnsatisfied`: no difference (mean 0.0246, interval -0.1484 to 0.2159, n = 20).",
+   "E1: `finalTripleActivation`: no difference (mean -0.0801, interval -0.3415 to 0.2200, n = 20).",
+   "E1: `finalEnergy`: no difference (mean 0.0716, interval -0.3559 to 0.4079, n = 20).",
+   "E1: `settlingTick`: no difference (mean -20.6680, interval -78.4387 to 35.1588, n = 20).",
+   "E1: `oneSignRun`: no difference (mean 0.0021, interval -0.0465 to 0.0569, n = 20).",
+   "E1: `notSettledRun`: no difference (mean -0.0083, interval -0.0222 to 0.0090, n = 20).",
+   "E1: H5. Not settled at the last tick: 21 readable part A unit(s) at dt, and 233 part B group(s) with a run that is not settled. They are not cycles.",
+   "E2: H2. The interval of the primary `meanOrderR` contains 0: nothing specific to the seven lines is shown in E2 (mean -0.0044, interval -0.0171 to 0.0079, n = 20). Labels: none.",
+   "E2: `lockedRun`: no difference (mean 0.0042, interval -0.0231 to 0.0304, n = 20).",
+   "E2: `cycleRun`: no difference (mean -0.0078, interval -0.0186 to 0.0039, n = 20).",
+   "E2: `finalFrequencySpread`: no difference (mean 0.0139, interval -0.0310 to 0.0648, n = 20).",
+   "E2: H4. The interval of `C` contains 0: the offset does not set a handedness at these strengths (mean 0.0000, interval 0.0000 to 0.0000, n = 20).",
+   "E2: `Z`: no difference at all three steps (mean 0.0000, interval 0.0000 to 0.0000, n = 20). The symmetric variant shows no handedness; this is the outcome the design expects."
+  ],
+  "nowhere": []
+ },
+ "e1": {
+  "units": 1680,
+  "groups": 361,
+  "cells": [
+   "b0-g0.1",
+   "b0-g0.3",
+   "b0-g0.6",
+   "b0.1-g0.1",
+   "b0.1-g0.3",
+   "b0.1-g0.6",
+   "b0.3-g0.1",
+   "b0.3-g0.3",
+   "b0.3-g0.6"
+  ],
+  "matched": {
+   "pairs": 78,
+   "of": 160,
+   "seedsWithNone": [],
+   "bySeed": [
+    {
+     "seed": "a5000001",
+     "controls": [
+      "shuffled-cc00000c",
+      "shuffled-cc000010"
+     ]
+    },
+    {
+     "seed": "a5000002",
+     "controls": [
+      "shuffled-cc000009",
+      "shuffled-cc00000a",
+      "shuffled-cc00000f",
+      "shuffled-cc000010"
+     ]
+    },
+    {
+     "seed": "a5000003",
+     "controls": [
+      "shuffled-cc000009",
+      "shuffled-cc00000b",
+      "shuffled-cc00000c",
+      "shuffled-cc00000d",
+      "shuffled-cc00000e",
+      "shuffled-cc000010"
+     ]
+    },
+    {
+     "seed": "a5000004",
+     "controls": [
+      "shuffled-cc000009",
+      "shuffled-cc00000c",
+      "shuffled-cc00000f"
+     ]
+    },
+    {
+     "seed": "a5000005",
+     "controls": [
+      "shuffled-cc000009",
+      "shuffled-cc00000a",
+      "shuffled-cc00000f",
+      "shuffled-cc000010"
+     ]
+    },
+    {
+     "seed": "a5000006",
+     "controls": [
+      "shuffled-cc000009",
+      "shuffled-cc00000d",
+      "shuffled-cc00000f",
+      "shuffled-cc000010"
+     ]
+    },
+    {
+     "seed": "a5000007",
+     "controls": [
+      "shuffled-cc00000c",
+      "shuffled-cc00000d",
+      "shuffled-cc00000f",
+      "shuffled-cc000010"
+     ]
+    },
+    {
+     "seed": "a5000008",
+     "controls": [
+      "shuffled-cc000009",
+      "shuffled-cc00000f",
+      "shuffled-cc000010"
+     ]
+    },
+    {
+     "seed": "a5000009",
+     "controls": [
+      "shuffled-cc00000a",
+      "shuffled-cc00000c",
+      "shuffled-cc00000d",
+      "shuffled-cc00000f",
+      "shuffled-cc000010"
+     ]
+    },
+    {
+     "seed": "a500000a",
+     "controls": [
+      "shuffled-cc000009",
+      "shuffled-cc00000c",
+      "shuffled-cc00000f"
+     ]
+    },
+    {
+     "seed": "a500000b",
+     "controls": [
+      "shuffled-cc000009",
+      "shuffled-cc00000a",
+      "shuffled-cc00000d",
+      "shuffled-cc000010"
+     ]
+    },
+    {
+     "seed": "a500000c",
+     "controls": [
+      "shuffled-cc000009",
+      "shuffled-cc00000c",
+      "shuffled-cc00000f"
+     ]
+    },
+    {
+     "seed": "a500000d",
+     "controls": [
+      "shuffled-cc00000a",
+      "shuffled-cc00000d",
+      "shuffled-cc00000f"
+     ]
+    },
+    {
+     "seed": "a500000e",
+     "controls": [
+      "shuffled-cc000009",
+      "shuffled-cc00000d",
+      "shuffled-cc00000f",
+      "shuffled-cc000010"
+     ]
+    },
+    {
+     "seed": "a500000f",
+     "controls": [
+      "shuffled-cc000009",
+      "shuffled-cc00000c",
+      "shuffled-cc00000f"
+     ]
+    },
+    {
+     "seed": "a5000010",
+     "controls": [
+      "shuffled-cc000009",
+      "shuffled-cc00000a",
+      "shuffled-cc00000d",
+      "shuffled-cc000010"
+     ]
+    },
+    {
+     "seed": "a5000011",
+     "controls": [
+      "shuffled-cc000009",
+      "shuffled-cc00000a",
+      "shuffled-cc00000b",
+      "shuffled-cc00000c",
+      "shuffled-cc00000d",
+      "shuffled-cc00000e",
+      "shuffled-cc00000f",
+      "shuffled-cc000010"
+     ]
+    },
+    {
+     "seed": "a5000012",
+     "controls": [
+      "shuffled-cc00000a",
+      "shuffled-cc00000c",
+      "shuffled-cc00000d",
+      "shuffled-cc00000f",
+      "shuffled-cc000010"
+     ]
+    },
+    {
+     "seed": "a5000013",
+     "controls": [
+      "shuffled-cc000009",
+      "shuffled-cc00000c",
+      "shuffled-cc00000f"
+     ]
+    },
+    {
+     "seed": "a5000014",
+     "controls": [
+      "shuffled-cc000009",
+      "shuffled-cc00000f",
+      "shuffled-cc000010"
+     ]
+    }
+   ]
+  },
+  "numerics": {
+   "N1": {
+    "partA": {
+     "count": 0,
+     "total": 1680,
+     "failed": false
+    },
+    "partBInvalid": {
+     "count": 0,
+     "total": 46208,
+     "failed": false
+    },
+    "partBChecks": {
+     "count": 0,
+     "total": 5776,
+     "failed": false
+    },
+    "failed": false
+   },
+   "N2": {
+    "runs": 0,
+    "largest": {
+     "dt": 2.842170943040401e-14,
+     "dt/2": 2.842170943040401e-14,
+     "dt/4": 3.197442310920451e-14,
+     "partB": 3.197442310920451e-14
+    },
+    "partBRuns": 0,
+    "failed": false
+   },
+   "N3": {
+    "units": 20,
+    "sites": 0,
+    "runs": 0,
+    "failed": false
+   },
+   "N4": {
+    "judged": true,
+    "passed": true,
+    "reason": "the three decisions are the same and the means at dt/2 and dt/4 agree",
+    "meanGap": 0,
+    "limit": 0.09838541666666667
+   }
+  },
+  "primary": {
+   "name": "unsatisfiedTriples",
+   "level": "95 percent",
+   "cellsTotal": 9,
+   "steps": {
+    "dt": {
+     "verdict": "no difference",
+     "side": null,
+     "n": 20,
+     "mean": 0.09121527777777777,
+     "lo": -0.10565972222222222,
+     "hi": 0.28624999999999995,
+     "stream": "bootstrap:unsatisfiedTriples@dt",
+     "cellsEvaluable": 4,
+     "cells": [
+      {
+       "cell": "b0-g0.1",
+       "usable": 20,
+       "evaluable": true,
+       "fano": 3,
+       "control": 2.6616666666666666,
+       "d": 0.33833333333333326
+      },
+      {
+       "cell": "b0-g0.3",
+       "usable": 15,
+       "evaluable": true,
+       "fano": 1.4666666666666666,
+       "control": 1.3822222222222222,
+       "d": 0.08444444444444445
+      },
+      {
+       "cell": "b0-g0.6",
+       "usable": 20,
+       "evaluable": true,
+       "fano": 0.9,
+       "control": 1.0208333333333333,
+       "d": -0.12083333333333335
+      },
+      {
+       "cell": "b0.1-g0.1",
+       "usable": 0,
+       "evaluable": false,
+       "fano": null,
+       "control": null,
+       "d": null
+      },
+      {
+       "cell": "b0.1-g0.3",
+       "usable": 13,
+       "evaluable": false,
+       "fano": null,
+       "control": null,
+       "d": null
+      },
+      {
+       "cell": "b0.1-g0.6",
+       "usable": 19,
+       "evaluable": true,
+       "fano": 1,
+       "control": 1.006578947368421,
+       "d": -0.006578947368421052
+      },
+      {
+       "cell": "b0.3-g0.1",
+       "usable": 0,
+       "evaluable": false,
+       "fano": null,
+       "control": null,
+       "d": null
+      },
+      {
+       "cell": "b0.3-g0.3",
+       "usable": 0,
+       "evaluable": false,
+       "fano": null,
+       "control": null,
+       "d": null
+      },
+      {
+       "cell": "b0.3-g0.6",
+       "usable": 9,
+       "evaluable": false,
+       "fano": null,
+       "control": null,
+       "d": null
+      }
+     ]
+    },
+    "dt/2": {
+     "verdict": "no difference",
+     "side": null,
+     "n": 20,
+     "mean": 0.09121527777777777,
+     "lo": -0.10909722222222222,
+     "hi": 0.29444444444444445,
+     "stream": "bootstrap:unsatisfiedTriples@dt/2",
+     "cellsEvaluable": 4,
+     "cells": [
+      {
+       "cell": "b0-g0.1",
+       "usable": 20,
+       "evaluable": true,
+       "fano": 3,
+       "control": 2.6616666666666666,
+       "d": 0.33833333333333326
+      },
+      {
+       "cell": "b0-g0.3",
+       "usable": 15,
+       "evaluable": true,
+       "fano": 1.4666666666666666,
+       "control": 1.3822222222222222,
+       "d": 0.08444444444444445
+      },
+      {
+       "cell": "b0-g0.6",
+       "usable": 20,
+       "evaluable": true,
+       "fano": 0.9,
+       "control": 1.0208333333333333,
+       "d": -0.12083333333333335
+      },
+      {
+       "cell": "b0.1-g0.1",
+       "usable": 0,
+       "evaluable": false,
+       "fano": null,
+       "control": null,
+       "d": null
+      },
+      {
+       "cell": "b0.1-g0.3",
+       "usable": 13,
+       "evaluable": false,
+       "fano": null,
+       "control": null,
+       "d": null
+      },
+      {
+       "cell": "b0.1-g0.6",
+       "usable": 19,
+       "evaluable": true,
+       "fano": 1,
+       "control": 1.006578947368421,
+       "d": -0.006578947368421052
+      },
+      {
+       "cell": "b0.3-g0.1",
+       "usable": 0,
+       "evaluable": false,
+       "fano": null,
+       "control": null,
+       "d": null
+      },
+      {
+       "cell": "b0.3-g0.3",
+       "usable": 0,
+       "evaluable": false,
+       "fano": null,
+       "control": null,
+       "d": null
+      },
+      {
+       "cell": "b0.3-g0.6",
+       "usable": 9,
+       "evaluable": false,
+       "fano": null,
+       "control": null,
+       "d": null
+      }
+     ]
+    },
+    "dt/4": {
+     "verdict": "no difference",
+     "side": null,
+     "n": 20,
+     "mean": 0.09121527777777777,
+     "lo": -0.10510416666666667,
+     "hi": 0.2884375,
+     "stream": "bootstrap:unsatisfiedTriples@dt/4",
+     "cellsEvaluable": 4,
+     "cells": [
+      {
+       "cell": "b0-g0.1",
+       "usable": 20,
+       "evaluable": true,
+       "fano": 3,
+       "control": 2.6616666666666666,
+       "d": 0.33833333333333326
+      },
+      {
+       "cell": "b0-g0.3",
+       "usable": 15,
+       "evaluable": true,
+       "fano": 1.4666666666666666,
+       "control": 1.3822222222222222,
+       "d": 0.08444444444444445
+      },
+      {
+       "cell": "b0-g0.6",
+       "usable": 20,
+       "evaluable": true,
+       "fano": 0.9,
+       "control": 1.0208333333333333,
+       "d": -0.12083333333333335
+      },
+      {
+       "cell": "b0.1-g0.1",
+       "usable": 0,
+       "evaluable": false,
+       "fano": null,
+       "control": null,
+       "d": null
+      },
+      {
+       "cell": "b0.1-g0.3",
+       "usable": 13,
+       "evaluable": false,
+       "fano": null,
+       "control": null,
+       "d": null
+      },
+      {
+       "cell": "b0.1-g0.6",
+       "usable": 19,
+       "evaluable": true,
+       "fano": 1,
+       "control": 1.006578947368421,
+       "d": -0.006578947368421052
+      },
+      {
+       "cell": "b0.3-g0.1",
+       "usable": 0,
+       "evaluable": false,
+       "fano": null,
+       "control": null,
+       "d": null
+      },
+      {
+       "cell": "b0.3-g0.3",
+       "usable": 0,
+       "evaluable": false,
+       "fano": null,
+       "control": null,
+       "d": null
+      },
+      {
+       "cell": "b0.3-g0.6",
+       "usable": 9,
+       "evaluable": false,
+       "fano": null,
+       "control": null,
+       "d": null
+      }
+     ]
+    }
+   },
+   "stable": true
+  },
+  "classes": {
+   "dt": [
+    {
+     "cell": "b0-g0.1",
+     "noMatchedControl": 0,
+     "notReadable": 0,
+     "unsettled": 0,
+     "blind": 0,
+     "usable": 20
+    },
+    {
+     "cell": "b0-g0.3",
+     "noMatchedControl": 0,
+     "notReadable": 0,
+     "unsettled": 5,
+     "blind": 0,
+     "usable": 15
+    },
+    {
+     "cell": "b0-g0.6",
+     "noMatchedControl": 0,
+     "notReadable": 0,
+     "unsettled": 0,
+     "blind": 0,
+     "usable": 20
+    },
+    {
+     "cell": "b0.1-g0.1",
+     "noMatchedControl": 0,
+     "notReadable": 0,
+     "unsettled": 0,
+     "blind": 20,
+     "usable": 0
+    },
+    {
+     "cell": "b0.1-g0.3",
+     "noMatchedControl": 0,
+     "notReadable": 0,
+     "unsettled": 2,
+     "blind": 5,
+     "usable": 13
+    },
+    {
+     "cell": "b0.1-g0.6",
+     "noMatchedControl": 0,
+     "notReadable": 0,
+     "unsettled": 0,
+     "blind": 1,
+     "usable": 19
+    },
+    {
+     "cell": "b0.3-g0.1",
+     "noMatchedControl": 0,
+     "notReadable": 0,
+     "unsettled": 0,
+     "blind": 20,
+     "usable": 0
+    },
+    {
+     "cell": "b0.3-g0.3",
+     "noMatchedControl": 0,
+     "notReadable": 0,
+     "unsettled": 0,
+     "blind": 20,
+     "usable": 0
+    },
+    {
+     "cell": "b0.3-g0.6",
+     "noMatchedControl": 0,
+     "notReadable": 0,
+     "unsettled": 4,
+     "blind": 7,
+     "usable": 9
+    }
+   ],
+   "dt/2": [
+    {
+     "cell": "b0-g0.1",
+     "noMatchedControl": 0,
+     "notReadable": 0,
+     "unsettled": 0,
+     "blind": 0,
+     "usable": 20
+    },
+    {
+     "cell": "b0-g0.3",
+     "noMatchedControl": 0,
+     "notReadable": 0,
+     "unsettled": 5,
+     "blind": 0,
+     "usable": 15
+    },
+    {
+     "cell": "b0-g0.6",
+     "noMatchedControl": 0,
+     "notReadable": 0,
+     "unsettled": 0,
+     "blind": 0,
+     "usable": 20
+    },
+    {
+     "cell": "b0.1-g0.1",
+     "noMatchedControl": 0,
+     "notReadable": 0,
+     "unsettled": 0,
+     "blind": 20,
+     "usable": 0
+    },
+    {
+     "cell": "b0.1-g0.3",
+     "noMatchedControl": 0,
+     "notReadable": 0,
+     "unsettled": 2,
+     "blind": 5,
+     "usable": 13
+    },
+    {
+     "cell": "b0.1-g0.6",
+     "noMatchedControl": 0,
+     "notReadable": 0,
+     "unsettled": 0,
+     "blind": 1,
+     "usable": 19
+    },
+    {
+     "cell": "b0.3-g0.1",
+     "noMatchedControl": 0,
+     "notReadable": 0,
+     "unsettled": 0,
+     "blind": 20,
+     "usable": 0
+    },
+    {
+     "cell": "b0.3-g0.3",
+     "noMatchedControl": 0,
+     "notReadable": 0,
+     "unsettled": 0,
+     "blind": 20,
+     "usable": 0
+    },
+    {
+     "cell": "b0.3-g0.6",
+     "noMatchedControl": 0,
+     "notReadable": 0,
+     "unsettled": 4,
+     "blind": 7,
+     "usable": 9
+    }
+   ],
+   "dt/4": [
+    {
+     "cell": "b0-g0.1",
+     "noMatchedControl": 0,
+     "notReadable": 0,
+     "unsettled": 0,
+     "blind": 0,
+     "usable": 20
+    },
+    {
+     "cell": "b0-g0.3",
+     "noMatchedControl": 0,
+     "notReadable": 0,
+     "unsettled": 5,
+     "blind": 0,
+     "usable": 15
+    },
+    {
+     "cell": "b0-g0.6",
+     "noMatchedControl": 0,
+     "notReadable": 0,
+     "unsettled": 0,
+     "blind": 0,
+     "usable": 20
+    },
+    {
+     "cell": "b0.1-g0.1",
+     "noMatchedControl": 0,
+     "notReadable": 0,
+     "unsettled": 0,
+     "blind": 20,
+     "usable": 0
+    },
+    {
+     "cell": "b0.1-g0.3",
+     "noMatchedControl": 0,
+     "notReadable": 0,
+     "unsettled": 2,
+     "blind": 5,
+     "usable": 13
+    },
+    {
+     "cell": "b0.1-g0.6",
+     "noMatchedControl": 0,
+     "notReadable": 0,
+     "unsettled": 0,
+     "blind": 1,
+     "usable": 19
+    },
+    {
+     "cell": "b0.3-g0.1",
+     "noMatchedControl": 0,
+     "notReadable": 0,
+     "unsettled": 0,
+     "blind": 20,
+     "usable": 0
+    },
+    {
+     "cell": "b0.3-g0.3",
+     "noMatchedControl": 0,
+     "notReadable": 0,
+     "unsettled": 0,
+     "blind": 20,
+     "usable": 0
+    },
+    {
+     "cell": "b0.3-g0.6",
+     "noMatchedControl": 0,
+     "notReadable": 0,
+     "unsettled": 4,
+     "blind": 7,
+     "usable": 9
+    }
+   ]
+  },
+  "ends": [
+   {
+    "cell": "b0-g0",
+    "condition": "uncoupled",
+    "units": 20,
+    "readable": 20,
+    "notSettled": 0,
+    "ppppppp": 0,
+    "mmmmmmm": 0
+   },
+   {
+    "cell": "b0-g0.1",
+    "condition": "fano",
+    "units": 20,
+    "readable": 20,
+    "notSettled": 0,
+    "ppppppp": 0,
+    "mmmmmmm": 0
+   },
+   {
+    "cell": "b0-g0.1",
+    "condition": "shuffled-cc000009",
+    "units": 20,
+    "readable": 20,
+    "notSettled": 0,
+    "ppppppp": 0,
+    "mmmmmmm": 0
+   },
+   {
+    "cell": "b0-g0.1",
+    "condition": "shuffled-cc00000a",
+    "units": 20,
+    "readable": 20,
+    "notSettled": 0,
+    "ppppppp": 0,
+    "mmmmmmm": 0
+   },
+   {
+    "cell": "b0-g0.1",
+    "condition": "shuffled-cc00000b",
+    "units": 20,
+    "readable": 20,
+    "notSettled": 0,
+    "ppppppp": 0,
+    "mmmmmmm": 0
+   },
+   {
+    "cell": "b0-g0.1",
+    "condition": "shuffled-cc00000c",
+    "units": 20,
+    "readable": 20,
+    "notSettled": 0,
+    "ppppppp": 0,
+    "mmmmmmm": 0
+   },
+   {
+    "cell": "b0-g0.1",
+    "condition": "shuffled-cc00000d",
+    "units": 20,
+    "readable": 20,
+    "notSettled": 0,
+    "ppppppp": 0,
+    "mmmmmmm": 0
+   },
+   {
+    "cell": "b0-g0.1",
+    "condition": "shuffled-cc00000e",
+    "units": 20,
+    "readable": 20,
+    "notSettled": 0,
+    "ppppppp": 0,
+    "mmmmmmm": 0
+   },
+   {
+    "cell": "b0-g0.1",
+    "condition": "shuffled-cc00000f",
+    "units": 20,
+    "readable": 20,
+    "notSettled": 0,
+    "ppppppp": 0,
+    "mmmmmmm": 0
+   },
+   {
+    "cell": "b0-g0.1",
+    "condition": "shuffled-cc000010",
+    "units": 20,
+    "readable": 20,
+    "notSettled": 0,
+    "ppppppp": 0,
+    "mmmmmmm": 0
+   },
+   {
+    "cell": "b0-g0.3",
+    "condition": "fano",
+    "units": 20,
+    "readable": 20,
+    "notSettled": 0,
+    "ppppppp": 0,
+    "mmmmmmm": 0
+   },
+   {
+    "cell": "b0-g0.3",
+    "condition": "shuffled-cc000009",
+    "units": 20,
+    "readable": 20,
+    "notSettled": 2,
+    "ppppppp": 0,
+    "mmmmmmm": 0
+   },
+   {
+    "cell": "b0-g0.3",
+    "condition": "shuffled-cc00000a",
+    "units": 20,
+    "readable": 20,
+    "notSettled": 2,
+    "ppppppp": 0,
+    "mmmmmmm": 0
+   },
+   {
+    "cell": "b0-g0.3",
+    "condition": "shuffled-cc00000b",
+    "units": 20,
+    "readable": 20,
+    "notSettled": 0,
+    "ppppppp": 0,
+    "mmmmmmm": 0
+   },
+   {
+    "cell": "b0-g0.3",
+    "condition": "shuffled-cc00000c",
+    "units": 20,
+    "readable": 20,
+    "notSettled": 2,
+    "ppppppp": 0,
+    "mmmmmmm": 0
+   },
+   {
+    "cell": "b0-g0.3",
+    "condition": "shuffled-cc00000d",
+    "units": 20,
+    "readable": 20,
+    "notSettled": 0,
+    "ppppppp": 0,
+    "mmmmmmm": 0
+   },
+   {
+    "cell": "b0-g0.3",
+    "condition": "shuffled-cc00000e",
+    "units": 20,
+    "readable": 20,
+    "notSettled": 0,
+    "ppppppp": 0,
+    "mmmmmmm": 0
+   },
+   {
+    "cell": "b0-g0.3",
+    "condition": "shuffled-cc00000f",
+    "units": 20,
+    "readable": 20,
+    "notSettled": 2,
+    "ppppppp": 0,
+    "mmmmmmm": 0
+   },
+   {
+    "cell": "b0-g0.3",
+    "condition": "shuffled-cc000010",
+    "units": 20,
+    "readable": 20,
+    "notSettled": 0,
+    "ppppppp": 0,
+    "mmmmmmm": 0
+   },
+   {
+    "cell": "b0-g0.6",
+    "condition": "fano",
+    "units": 20,
+    "readable": 20,
+    "notSettled": 0,
+    "ppppppp": 0,
+    "mmmmmmm": 0
+   },
+   {
+    "cell": "b0-g0.6",
+    "condition": "shuffled-cc000009",
+    "units": 20,
+    "readable": 20,
+    "notSettled": 0,
+    "ppppppp": 0,
+    "mmmmmmm": 0
+   },
+   {
+    "cell": "b0-g0.6",
+    "condition": "shuffled-cc00000a",
+    "units": 20,
+    "readable": 20,
+    "notSettled": 0,
+    "ppppppp": 0,
+    "mmmmmmm": 0
+   },
+   {
+    "cell": "b0-g0.6",
+    "condition": "shuffled-cc00000b",
+    "units": 20,
+    "readable": 20,
+    "notSettled": 0,
+    "ppppppp": 0,
+    "mmmmmmm": 0
+   },
+   {
+    "cell": "b0-g0.6",
+    "condition": "shuffled-cc00000c",
+    "units": 20,
+    "readable": 20,
+    "notSettled": 0,
+    "ppppppp": 0,
+    "mmmmmmm": 0
+   },
+   {
+    "cell": "b0-g0.6",
+    "condition": "shuffled-cc00000d",
+    "units": 20,
+    "readable": 20,
+    "notSettled": 0,
+    "ppppppp": 0,
+    "mmmmmmm": 0
+   },
+   {
+    "cell": "b0-g0.6",
+    "condition": "shuffled-cc00000e",
+    "units": 20,
+    "readable": 20,
+    "notSettled": 0,
+    "ppppppp": 0,
+    "mmmmmmm": 0
+   },
+   {
+    "cell": "b0-g0.6",
+    "condition": "shuffled-cc00000f",
+    "units": 20,
+    "readable": 20,
+    "notSettled": 0,
+    "ppppppp": 0,
+    "mmmmmmm": 0
+   },
+   {
+    "cell": "b0-g0.6",
+    "condition": "shuffled-cc000010",
+    "units": 20,
+    "readable": 20,
+    "notSettled": 0,
+    "ppppppp": 0,
+    "mmmmmmm": 0
+   },
+   {
+    "cell": "b0.1-g0",
+    "condition": "pairwise-only",
+    "units": 20,
+    "readable": 20,
+    "notSettled": 0,
+    "ppppppp": 12,
+    "mmmmmmm": 8
+   },
+   {
+    "cell": "b0.1-g0.1",
+    "condition": "fano",
+    "units": 20,
+    "readable": 20,
+    "notSettled": 0,
+    "ppppppp": 13,
+    "mmmmmmm": 7
+   },
+   {
+    "cell": "b0.1-g0.1",
+    "condition": "shuffled-cc000009",
+    "units": 20,
+    "readable": 20,
+    "notSettled": 0,
+    "ppppppp": 12,
+    "mmmmmmm": 8
+   },
+   {
+    "cell": "b0.1-g0.1",
+    "condition": "shuffled-cc00000a",
+    "units": 20,
+    "readable": 20,
+    "notSettled": 0,
+    "ppppppp": 12,
+    "mmmmmmm": 8
+   },
+   {
+    "cell": "b0.1-g0.1",
+    "condition": "shuffled-cc00000b",
+    "units": 20,
+    "readable": 20,
+    "notSettled": 0,
+    "ppppppp": 13,
+    "mmmmmmm": 7
+   },
+   {
+    "cell": "b0.1-g0.1",
+    "condition": "shuffled-cc00000c",
+    "units": 20,
+    "readable": 20,
+    "notSettled": 0,
+    "ppppppp": 13,
+    "mmmmmmm": 7
+   },
+   {
+    "cell": "b0.1-g0.1",
+    "condition": "shuffled-cc00000d",
+    "units": 20,
+    "readable": 20,
+    "notSettled": 0,
+    "ppppppp": 12,
+    "mmmmmmm": 8
+   },
+   {
+    "cell": "b0.1-g0.1",
+    "condition": "shuffled-cc00000e",
+    "units": 20,
+    "readable": 20,
+    "notSettled": 0,
+    "ppppppp": 12,
+    "mmmmmmm": 8
+   },
+   {
+    "cell": "b0.1-g0.1",
+    "condition": "shuffled-cc00000f",
+    "units": 20,
+    "readable": 20,
+    "notSettled": 0,
+    "ppppppp": 13,
+    "mmmmmmm": 7
+   },
+   {
+    "cell": "b0.1-g0.1",
+    "condition": "shuffled-cc000010",
+    "units": 20,
+    "readable": 20,
+    "notSettled": 0,
+    "ppppppp": 12,
+    "mmmmmmm": 8
+   },
+   {
+    "cell": "b0.1-g0.3",
+    "condition": "fano",
+    "units": 20,
+    "readable": 20,
+    "notSettled": 1,
+    "ppppppp": 3,
+    "mmmmmmm": 5
+   },
+   {
+    "cell": "b0.1-g0.3",
+    "condition": "shuffled-cc000009",
+    "units": 20,
+    "readable": 20,
+    "notSettled": 0,
+    "ppppppp": 5,
+    "mmmmmmm": 4
+   },
+   {
+    "cell": "b0.1-g0.3",
+    "condition": "shuffled-cc00000a",
+    "units": 20,
+    "readable": 20,
+    "notSettled": 0,
+    "ppppppp": 4,
+    "mmmmmmm": 4
+   },
+   {
+    "cell": "b0.1-g0.3",
+    "condition": "shuffled-cc00000b",
+    "units": 20,
+    "readable": 20,
+    "notSettled": 1,
+    "ppppppp": 5,
+    "mmmmmmm": 3
+   },
+   {
+    "cell": "b0.1-g0.3",
+    "condition": "shuffled-cc00000c",
+    "units": 20,
+    "readable": 20,
+    "notSettled": 0,
+    "ppppppp": 3,
+    "mmmmmmm": 4
+   },
+   {
+    "cell": "b0.1-g0.3",
+    "condition": "shuffled-cc00000d",
+    "units": 20,
+    "readable": 20,
+    "notSettled": 1,
+    "ppppppp": 3,
+    "mmmmmmm": 5
+   },
+   {
+    "cell": "b0.1-g0.3",
+    "condition": "shuffled-cc00000e",
+    "units": 20,
+    "readable": 20,
+    "notSettled": 0,
+    "ppppppp": 7,
+    "mmmmmmm": 3
+   },
+   {
+    "cell": "b0.1-g0.3",
+    "condition": "shuffled-cc00000f",
+    "units": 20,
+    "readable": 20,
+    "notSettled": 1,
+    "ppppppp": 2,
+    "mmmmmmm": 4
+   },
+   {
+    "cell": "b0.1-g0.3",
+    "condition": "shuffled-cc000010",
+    "units": 20,
+    "readable": 20,
+    "notSettled": 0,
+    "ppppppp": 2,
+    "mmmmmmm": 6
+   },
+   {
+    "cell": "b0.1-g0.6",
+    "condition": "fano",
+    "units": 20,
+    "readable": 20,
+    "notSettled": 0,
+    "ppppppp": 1,
+    "mmmmmmm": 1
+   },
+   {
+    "cell": "b0.1-g0.6",
+    "condition": "shuffled-cc000009",
+    "units": 20,
+    "readable": 20,
+    "notSettled": 0,
+    "ppppppp": 0,
+    "mmmmmmm": 1
+   },
+   {
+    "cell": "b0.1-g0.6",
+    "condition": "shuffled-cc00000a",
+    "units": 20,
+    "readable": 20,
+    "notSettled": 0,
+    "ppppppp": 0,
+    "mmmmmmm": 1
+   },
+   {
+    "cell": "b0.1-g0.6",
+    "condition": "shuffled-cc00000b",
+    "units": 20,
+    "readable": 20,
+    "notSettled": 0,
+    "ppppppp": 1,
+    "mmmmmmm": 0
+   },
+   {
+    "cell": "b0.1-g0.6",
+    "condition": "shuffled-cc00000c",
+    "units": 20,
+    "readable": 20,
+    "notSettled": 0,
+    "ppppppp": 0,
+    "mmmmmmm": 0
+   },
+   {
+    "cell": "b0.1-g0.6",
+    "condition": "shuffled-cc00000d",
+    "units": 20,
+    "readable": 20,
+    "notSettled": 0,
+    "ppppppp": 0,
+    "mmmmmmm": 0
+   },
+   {
+    "cell": "b0.1-g0.6",
+    "condition": "shuffled-cc00000e",
+    "units": 20,
+    "readable": 20,
+    "notSettled": 0,
+    "ppppppp": 1,
+    "mmmmmmm": 0
+   },
+   {
+    "cell": "b0.1-g0.6",
+    "condition": "shuffled-cc00000f",
+    "units": 20,
+    "readable": 20,
+    "notSettled": 0,
+    "ppppppp": 0,
+    "mmmmmmm": 1
+   },
+   {
+    "cell": "b0.1-g0.6",
+    "condition": "shuffled-cc000010",
+    "units": 20,
+    "readable": 20,
+    "notSettled": 0,
+    "ppppppp": 0,
+    "mmmmmmm": 1
+   },
+   {
+    "cell": "b0.3-g0",
+    "condition": "pairwise-only",
+    "units": 20,
+    "readable": 20,
+    "notSettled": 0,
+    "ppppppp": 13,
+    "mmmmmmm": 7
+   },
+   {
+    "cell": "b0.3-g0.1",
+    "condition": "fano",
+    "units": 20,
+    "readable": 20,
+    "notSettled": 0,
+    "ppppppp": 13,
+    "mmmmmmm": 7
+   },
+   {
+    "cell": "b0.3-g0.1",
+    "condition": "shuffled-cc000009",
+    "units": 20,
+    "readable": 20,
+    "notSettled": 0,
+    "ppppppp": 13,
+    "mmmmmmm": 7
+   },
+   {
+    "cell": "b0.3-g0.1",
+    "condition": "shuffled-cc00000a",
+    "units": 20,
+    "readable": 20,
+    "notSettled": 0,
+    "ppppppp": 13,
+    "mmmmmmm": 7
+   },
+   {
+    "cell": "b0.3-g0.1",
+    "condition": "shuffled-cc00000b",
+    "units": 20,
+    "readable": 20,
+    "notSettled": 0,
+    "ppppppp": 13,
+    "mmmmmmm": 7
+   },
+   {
+    "cell": "b0.3-g0.1",
+    "condition": "shuffled-cc00000c",
+    "units": 20,
+    "readable": 20,
+    "notSettled": 0,
+    "ppppppp": 13,
+    "mmmmmmm": 7
+   },
+   {
+    "cell": "b0.3-g0.1",
+    "condition": "shuffled-cc00000d",
+    "units": 20,
+    "readable": 20,
+    "notSettled": 0,
+    "ppppppp": 13,
+    "mmmmmmm": 7
+   },
+   {
+    "cell": "b0.3-g0.1",
+    "condition": "shuffled-cc00000e",
+    "units": 20,
+    "readable": 20,
+    "notSettled": 0,
+    "ppppppp": 13,
+    "mmmmmmm": 7
+   },
+   {
+    "cell": "b0.3-g0.1",
+    "condition": "shuffled-cc00000f",
+    "units": 20,
+    "readable": 20,
+    "notSettled": 0,
+    "ppppppp": 13,
+    "mmmmmmm": 7
+   },
+   {
+    "cell": "b0.3-g0.1",
+    "condition": "shuffled-cc000010",
+    "units": 20,
+    "readable": 20,
+    "notSettled": 0,
+    "ppppppp": 13,
+    "mmmmmmm": 7
+   },
+   {
+    "cell": "b0.3-g0.3",
+    "condition": "fano",
+    "units": 20,
+    "readable": 20,
+    "notSettled": 0,
+    "ppppppp": 13,
+    "mmmmmmm": 7
+   },
+   {
+    "cell": "b0.3-g0.3",
+    "condition": "shuffled-cc000009",
+    "units": 20,
+    "readable": 20,
+    "notSettled": 0,
+    "ppppppp": 13,
+    "mmmmmmm": 7
+   },
+   {
+    "cell": "b0.3-g0.3",
+    "condition": "shuffled-cc00000a",
+    "units": 20,
+    "readable": 20,
+    "notSettled": 0,
+    "ppppppp": 13,
+    "mmmmmmm": 7
+   },
+   {
+    "cell": "b0.3-g0.3",
+    "condition": "shuffled-cc00000b",
+    "units": 20,
+    "readable": 20,
+    "notSettled": 0,
+    "ppppppp": 13,
+    "mmmmmmm": 7
+   },
+   {
+    "cell": "b0.3-g0.3",
+    "condition": "shuffled-cc00000c",
+    "units": 20,
+    "readable": 20,
+    "notSettled": 0,
+    "ppppppp": 13,
+    "mmmmmmm": 7
+   },
+   {
+    "cell": "b0.3-g0.3",
+    "condition": "shuffled-cc00000d",
+    "units": 20,
+    "readable": 20,
+    "notSettled": 0,
+    "ppppppp": 13,
+    "mmmmmmm": 7
+   },
+   {
+    "cell": "b0.3-g0.3",
+    "condition": "shuffled-cc00000e",
+    "units": 20,
+    "readable": 20,
+    "notSettled": 0,
+    "ppppppp": 13,
+    "mmmmmmm": 7
+   },
+   {
+    "cell": "b0.3-g0.3",
+    "condition": "shuffled-cc00000f",
+    "units": 20,
+    "readable": 20,
+    "notSettled": 0,
+    "ppppppp": 13,
+    "mmmmmmm": 7
+   },
+   {
+    "cell": "b0.3-g0.3",
+    "condition": "shuffled-cc000010",
+    "units": 20,
+    "readable": 20,
+    "notSettled": 0,
+    "ppppppp": 13,
+    "mmmmmmm": 7
+   },
+   {
+    "cell": "b0.3-g0.6",
+    "condition": "fano",
+    "units": 20,
+    "readable": 20,
+    "notSettled": 0,
+    "ppppppp": 4,
+    "mmmmmmm": 5
+   },
+   {
+    "cell": "b0.3-g0.6",
+    "condition": "shuffled-cc000009",
+    "units": 20,
+    "readable": 20,
+    "notSettled": 1,
+    "ppppppp": 7,
+    "mmmmmmm": 4
+   },
+   {
+    "cell": "b0.3-g0.6",
+    "condition": "shuffled-cc00000a",
+    "units": 20,
+    "readable": 20,
+    "notSettled": 1,
+    "ppppppp": 7,
+    "mmmmmmm": 5
+   },
+   {
+    "cell": "b0.3-g0.6",
+    "condition": "shuffled-cc00000b",
+    "units": 20,
+    "readable": 20,
+    "notSettled": 1,
+    "ppppppp": 6,
+    "mmmmmmm": 4
+   },
+   {
+    "cell": "b0.3-g0.6",
+    "condition": "shuffled-cc00000c",
+    "units": 20,
+    "readable": 20,
+    "notSettled": 1,
+    "ppppppp": 5,
+    "mmmmmmm": 3
+   },
+   {
+    "cell": "b0.3-g0.6",
+    "condition": "shuffled-cc00000d",
+    "units": 20,
+    "readable": 20,
+    "notSettled": 1,
+    "ppppppp": 4,
+    "mmmmmmm": 4
+   },
+   {
+    "cell": "b0.3-g0.6",
+    "condition": "shuffled-cc00000e",
+    "units": 20,
+    "readable": 20,
+    "notSettled": 2,
+    "ppppppp": 9,
+    "mmmmmmm": 3
+   },
+   {
+    "cell": "b0.3-g0.6",
+    "condition": "shuffled-cc00000f",
+    "units": 20,
+    "readable": 20,
+    "notSettled": 0,
+    "ppppppp": 3,
+    "mmmmmmm": 4
+   },
+   {
+    "cell": "b0.3-g0.6",
+    "condition": "shuffled-cc000010",
+    "units": 20,
+    "readable": 20,
+    "notSettled": 2,
+    "ppppppp": 5,
+    "mmmmmmm": 6
+   }
+  ],
+  "counting": {
+   "name": "log2(minimisers)",
+   "level": "95 percent",
+   "cellsTotal": 9,
+   "steps": {
+    "dt": {
+     "verdict": "no difference",
+     "side": null,
+     "n": 20,
+     "mean": 0.2229166666666667,
+     "lo": 0,
+     "hi": 0.5520833333333334,
+     "stream": "bootstrap:log2(minimisers)@dt",
+     "cellsEvaluable": 4,
+     "cells": [
+      {
+       "cell": "b0-g0.1",
+       "usable": 20,
+       "evaluable": true,
+       "fano": 3,
+       "control": 2.7770833333333336,
+       "d": 0.2229166666666667
+      },
+      {
+       "cell": "b0-g0.3",
+       "usable": 15,
+       "evaluable": true,
+       "fano": 3,
+       "control": 2.8583333333333334,
+       "d": 0.14166666666666666
+      },
+      {
+       "cell": "b0-g0.6",
+       "usable": 20,
+       "evaluable": true,
+       "fano": 3,
+       "control": 2.7770833333333336,
+       "d": 0.2229166666666667
+      },
+      {
+       "cell": "b0.1-g0.1",
+       "usable": 0,
+       "evaluable": false,
+       "fano": null,
+       "control": null,
+       "d": null
+      },
+      {
+       "cell": "b0.1-g0.3",
+       "usable": 13,
+       "evaluable": false,
+       "fano": null,
+       "control": null,
+       "d": null
+      },
+      {
+       "cell": "b0.1-g0.6",
+       "usable": 19,
+       "evaluable": true,
+       "fano": 3,
+       "control": 2.765350877192983,
+       "d": 0.23464912280701758
+      },
+      {
+       "cell": "b0.3-g0.1",
+       "usable": 0,
+       "evaluable": false,
+       "fano": null,
+       "control": null,
+       "d": null
+      },
+      {
+       "cell": "b0.3-g0.3",
+       "usable": 0,
+       "evaluable": false,
+       "fano": null,
+       "control": null,
+       "d": null
+      },
+      {
+       "cell": "b0.3-g0.6",
+       "usable": 9,
+       "evaluable": false,
+       "fano": null,
+       "control": null,
+       "d": null
+      }
+     ]
+    },
+    "dt/2": {
+     "verdict": "no difference",
+     "side": null,
+     "n": 20,
+     "mean": 0.2229166666666667,
+     "lo": 0,
+     "hi": 0.5625000000000001,
+     "stream": "bootstrap:log2(minimisers)@dt/2",
+     "cellsEvaluable": 4,
+     "cells": [
+      {
+       "cell": "b0-g0.1",
+       "usable": 20,
+       "evaluable": true,
+       "fano": 3,
+       "control": 2.7770833333333336,
+       "d": 0.2229166666666667
+      },
+      {
+       "cell": "b0-g0.3",
+       "usable": 15,
+       "evaluable": true,
+       "fano": 3,
+       "control": 2.8583333333333334,
+       "d": 0.14166666666666666
+      },
+      {
+       "cell": "b0-g0.6",
+       "usable": 20,
+       "evaluable": true,
+       "fano": 3,
+       "control": 2.7770833333333336,
+       "d": 0.2229166666666667
+      },
+      {
+       "cell": "b0.1-g0.1",
+       "usable": 0,
+       "evaluable": false,
+       "fano": null,
+       "control": null,
+       "d": null
+      },
+      {
+       "cell": "b0.1-g0.3",
+       "usable": 13,
+       "evaluable": false,
+       "fano": null,
+       "control": null,
+       "d": null
+      },
+      {
+       "cell": "b0.1-g0.6",
+       "usable": 19,
+       "evaluable": true,
+       "fano": 3,
+       "control": 2.765350877192983,
+       "d": 0.23464912280701758
+      },
+      {
+       "cell": "b0.3-g0.1",
+       "usable": 0,
+       "evaluable": false,
+       "fano": null,
+       "control": null,
+       "d": null
+      },
+      {
+       "cell": "b0.3-g0.3",
+       "usable": 0,
+       "evaluable": false,
+       "fano": null,
+       "control": null,
+       "d": null
+      },
+      {
+       "cell": "b0.3-g0.6",
+       "usable": 9,
+       "evaluable": false,
+       "fano": null,
+       "control": null,
+       "d": null
+      }
+     ]
+    },
+    "dt/4": {
+     "verdict": "no difference",
+     "side": null,
+     "n": 20,
+     "mean": 0.2229166666666667,
+     "lo": 0,
+     "hi": 0.5625,
+     "stream": "bootstrap:log2(minimisers)@dt/4",
+     "cellsEvaluable": 4,
+     "cells": [
+      {
+       "cell": "b0-g0.1",
+       "usable": 20,
+       "evaluable": true,
+       "fano": 3,
+       "control": 2.7770833333333336,
+       "d": 0.2229166666666667
+      },
+      {
+       "cell": "b0-g0.3",
+       "usable": 15,
+       "evaluable": true,
+       "fano": 3,
+       "control": 2.8583333333333334,
+       "d": 0.14166666666666666
+      },
+      {
+       "cell": "b0-g0.6",
+       "usable": 20,
+       "evaluable": true,
+       "fano": 3,
+       "control": 2.7770833333333336,
+       "d": 0.2229166666666667
+      },
+      {
+       "cell": "b0.1-g0.1",
+       "usable": 0,
+       "evaluable": false,
+       "fano": null,
+       "control": null,
+       "d": null
+      },
+      {
+       "cell": "b0.1-g0.3",
+       "usable": 13,
+       "evaluable": false,
+       "fano": null,
+       "control": null,
+       "d": null
+      },
+      {
+       "cell": "b0.1-g0.6",
+       "usable": 19,
+       "evaluable": true,
+       "fano": 3,
+       "control": 2.765350877192983,
+       "d": 0.23464912280701758
+      },
+      {
+       "cell": "b0.3-g0.1",
+       "usable": 0,
+       "evaluable": false,
+       "fano": null,
+       "control": null,
+       "d": null
+      },
+      {
+       "cell": "b0.3-g0.3",
+       "usable": 0,
+       "evaluable": false,
+       "fano": null,
+       "control": null,
+       "d": null
+      },
+      {
+       "cell": "b0.3-g0.6",
+       "usable": 9,
+       "evaluable": false,
+       "fano": null,
+       "control": null,
+       "d": null
+      }
+     ]
+    }
+   },
+   "stable": true
+  },
+  "secondaries": [
+   {
+    "name": "allUnsatisfied",
+    "level": "1 - 0.05 / 6",
+    "cellsTotal": 9,
+    "steps": {
+     "dt": {
+      "verdict": "no difference",
+      "side": null,
+      "n": 20,
+      "mean": 0.02455357142857143,
+      "lo": -0.14836309523809524,
+      "hi": 0.2158854166666667,
+      "stream": "bootstrap:allUnsatisfied@dt",
+      "cellsEvaluable": 8,
+      "cells": [
+       {
+        "cell": "b0-g0.1",
+        "usable": 20,
+        "evaluable": true,
+        "fano": 3,
+        "control": 2.75625,
+        "d": 0.24375
+       },
+       {
+        "cell": "b0-g0.3",
+        "usable": 14,
+        "evaluable": false,
+        "fano": null,
+        "control": null,
+        "d": null
+       },
+       {
+        "cell": "b0-g0.6",
+        "usable": 20,
+        "evaluable": true,
+        "fano": 0.9,
+        "control": 0.95625,
+        "d": -0.05625
+       },
+       {
+        "cell": "b0.1-g0.1",
+        "usable": 20,
+        "evaluable": true,
+        "fano": 3.65,
+        "control": 3.61875,
+        "d": 0.03125
+       },
+       {
+        "cell": "b0.1-g0.3",
+        "usable": 17,
+        "evaluable": true,
+        "fano": 1.9411764705882353,
+        "control": 1.8897058823529411,
+        "d": 0.051470588235294115
+       },
+       {
+        "cell": "b0.1-g0.6",
+        "usable": 20,
+        "evaluable": true,
+        "fano": 1.1,
+        "control": 0.99375,
+        "d": 0.10625
+       },
+       {
+        "cell": "b0.3-g0.1",
+        "usable": 20,
+        "evaluable": true,
+        "fano": 3.65,
+        "control": 3.65,
+        "d": 0
+       },
+       {
+        "cell": "b0.3-g0.3",
+        "usable": 20,
+        "evaluable": true,
+        "fano": 3.65,
+        "control": 3.65,
+        "d": 0
+       },
+       {
+        "cell": "b0.3-g0.6",
+        "usable": 16,
+        "evaluable": true,
+        "fano": 2.0625,
+        "control": 2.25,
+        "d": -0.1875
+       }
+      ]
+     },
+     "dt/2": {
+      "verdict": "no difference",
+      "side": null,
+      "n": 20,
+      "mean": 0.02455357142857143,
+      "lo": -0.1515252976190476,
+      "hi": 0.21175595238095238,
+      "stream": "bootstrap:allUnsatisfied@dt/2",
+      "cellsEvaluable": 8,
+      "cells": [
+       {
+        "cell": "b0-g0.1",
+        "usable": 20,
+        "evaluable": true,
+        "fano": 3,
+        "control": 2.75625,
+        "d": 0.24375
+       },
+       {
+        "cell": "b0-g0.3",
+        "usable": 14,
+        "evaluable": false,
+        "fano": null,
+        "control": null,
+        "d": null
+       },
+       {
+        "cell": "b0-g0.6",
+        "usable": 20,
+        "evaluable": true,
+        "fano": 0.9,
+        "control": 0.95625,
+        "d": -0.05625
+       },
+       {
+        "cell": "b0.1-g0.1",
+        "usable": 20,
+        "evaluable": true,
+        "fano": 3.65,
+        "control": 3.61875,
+        "d": 0.03125
+       },
+       {
+        "cell": "b0.1-g0.3",
+        "usable": 17,
+        "evaluable": true,
+        "fano": 1.9411764705882353,
+        "control": 1.8897058823529411,
+        "d": 0.051470588235294115
+       },
+       {
+        "cell": "b0.1-g0.6",
+        "usable": 20,
+        "evaluable": true,
+        "fano": 1.1,
+        "control": 0.99375,
+        "d": 0.10625
+       },
+       {
+        "cell": "b0.3-g0.1",
+        "usable": 20,
+        "evaluable": true,
+        "fano": 3.65,
+        "control": 3.65,
+        "d": 0
+       },
+       {
+        "cell": "b0.3-g0.3",
+        "usable": 20,
+        "evaluable": true,
+        "fano": 3.65,
+        "control": 3.65,
+        "d": 0
+       },
+       {
+        "cell": "b0.3-g0.6",
+        "usable": 16,
+        "evaluable": true,
+        "fano": 2.0625,
+        "control": 2.25,
+        "d": -0.1875
+       }
+      ]
+     },
+     "dt/4": {
+      "verdict": "no difference",
+      "side": null,
+      "n": 20,
+      "mean": 0.02455357142857143,
+      "lo": -0.14750744047619044,
+      "hi": 0.2156622023809524,
+      "stream": "bootstrap:allUnsatisfied@dt/4",
+      "cellsEvaluable": 8,
+      "cells": [
+       {
+        "cell": "b0-g0.1",
+        "usable": 20,
+        "evaluable": true,
+        "fano": 3,
+        "control": 2.75625,
+        "d": 0.24375
+       },
+       {
+        "cell": "b0-g0.3",
+        "usable": 14,
+        "evaluable": false,
+        "fano": null,
+        "control": null,
+        "d": null
+       },
+       {
+        "cell": "b0-g0.6",
+        "usable": 20,
+        "evaluable": true,
+        "fano": 0.9,
+        "control": 0.95625,
+        "d": -0.05625
+       },
+       {
+        "cell": "b0.1-g0.1",
+        "usable": 20,
+        "evaluable": true,
+        "fano": 3.65,
+        "control": 3.61875,
+        "d": 0.03125
+       },
+       {
+        "cell": "b0.1-g0.3",
+        "usable": 17,
+        "evaluable": true,
+        "fano": 1.9411764705882353,
+        "control": 1.8897058823529411,
+        "d": 0.051470588235294115
+       },
+       {
+        "cell": "b0.1-g0.6",
+        "usable": 20,
+        "evaluable": true,
+        "fano": 1.1,
+        "control": 0.99375,
+        "d": 0.10625
+       },
+       {
+        "cell": "b0.3-g0.1",
+        "usable": 20,
+        "evaluable": true,
+        "fano": 3.65,
+        "control": 3.65,
+        "d": 0
+       },
+       {
+        "cell": "b0.3-g0.3",
+        "usable": 20,
+        "evaluable": true,
+        "fano": 3.65,
+        "control": 3.65,
+        "d": 0
+       },
+       {
+        "cell": "b0.3-g0.6",
+        "usable": 16,
+        "evaluable": true,
+        "fano": 2.0625,
+        "control": 2.25,
+        "d": -0.1875
+       }
+      ]
+     }
+    },
+    "stable": true
+   },
+   {
+    "name": "finalTripleActivation",
+    "level": "1 - 0.05 / 6",
+    "cellsTotal": 9,
+    "steps": {
+     "dt": {
+      "verdict": "no difference",
+      "side": null,
+      "n": 20,
+      "mean": -0.0800539607457131,
+      "lo": -0.3414975761507404,
+      "hi": 0.21997435276966532,
+      "stream": "bootstrap:finalTripleActivation@dt",
+      "cellsEvaluable": 8,
+      "cells": [
+       {
+        "cell": "b0-g0.1",
+        "usable": 20,
+        "evaluable": true,
+        "fano": 0.30423518758812523,
+        "control": 0.3929091127995781,
+        "d": -0.08867392521145295
+       },
+       {
+        "cell": "b0-g0.3",
+        "usable": 14,
+        "evaluable": false,
+        "fano": null,
+        "control": null,
+        "d": null
+       },
+       {
+        "cell": "b0-g0.6",
+        "usable": 20,
+        "evaluable": true,
+        "fano": 5.781016588721399,
+        "control": 5.724274074281217,
+        "d": 0.056742514440180344
+       },
+       {
+        "cell": "b0.1-g0.1",
+        "usable": 20,
+        "evaluable": true,
+        "fano": 0.04033782181358901,
+        "control": 0.05366811451098229,
+        "d": -0.013330292697393265
+       },
+       {
+        "cell": "b0.1-g0.3",
+        "usable": 17,
+        "evaluable": true,
+        "fano": 0.8196858500698238,
+        "control": 0.899216401095312,
+        "d": -0.07953055102548846
+       },
+       {
+        "cell": "b0.1-g0.6",
+        "usable": 20,
+        "evaluable": true,
+        "fano": 3.4592730084042005,
+        "control": 3.8176832216252357,
+        "d": -0.35841021322103506
+       },
+       {
+        "cell": "b0.3-g0.1",
+        "usable": 20,
+        "evaluable": true,
+        "fano": 0.013628737216942789,
+        "control": 0.016109249303827938,
+        "d": -0.0024805120868851556
+       },
+       {
+        "cell": "b0.3-g0.3",
+        "usable": 20,
+        "evaluable": true,
+        "fano": 0.14104705524661665,
+        "control": 0.15511710678885748,
+        "d": -0.014070051542240858
+       },
+       {
+        "cell": "b0.3-g0.6",
+        "usable": 16,
+        "evaluable": true,
+        "fano": 1.0262747557764451,
+        "control": 1.2160998852136977,
+        "d": -0.1898251294372528
+       }
+      ]
+     },
+     "dt/2": {
+      "verdict": "no difference",
+      "side": null,
+      "n": 20,
+      "mean": -0.08005396074571323,
+      "lo": -0.3375727874001652,
+      "hi": 0.20774046245884245,
+      "stream": "bootstrap:finalTripleActivation@dt/2",
+      "cellsEvaluable": 8,
+      "cells": [
+       {
+        "cell": "b0-g0.1",
+        "usable": 20,
+        "evaluable": true,
+        "fano": 0.30423518758812196,
+        "control": 0.3929091127995744,
+        "d": -0.08867392521145248
+       },
+       {
+        "cell": "b0-g0.3",
+        "usable": 14,
+        "evaluable": false,
+        "fano": null,
+        "control": null,
+        "d": null
+       },
+       {
+        "cell": "b0-g0.6",
+        "usable": 20,
+        "evaluable": true,
+        "fano": 5.7810165887213625,
+        "control": 5.724274074281185,
+        "d": 0.05674251444017973
+       },
+       {
+        "cell": "b0.1-g0.1",
+        "usable": 20,
+        "evaluable": true,
+        "fano": 0.04033782181358757,
+        "control": 0.053668114510980455,
+        "d": -0.01333029269739289
+       },
+       {
+        "cell": "b0.1-g0.3",
+        "usable": 17,
+        "evaluable": true,
+        "fano": 0.8196858500698142,
+        "control": 0.8992164010953024,
+        "d": -0.07953055102548849
+       },
+       {
+        "cell": "b0.1-g0.6",
+        "usable": 20,
+        "evaluable": true,
+        "fano": 3.459273008404177,
+        "control": 3.817683221625212,
+        "d": -0.35841021322103467
+       },
+       {
+        "cell": "b0.3-g0.1",
+        "usable": 20,
+        "evaluable": true,
+        "fano": 0.013628737216941878,
+        "control": 0.016109249303826963,
+        "d": -0.0024805120868850875
+       },
+       {
+        "cell": "b0.3-g0.3",
+        "usable": 20,
+        "evaluable": true,
+        "fano": 0.14104705524661332,
+        "control": 0.15511710678885454,
+        "d": -0.014070051542241235
+       },
+       {
+        "cell": "b0.3-g0.6",
+        "usable": 16,
+        "evaluable": true,
+        "fano": 1.0262747557764298,
+        "control": 1.2160998852136846,
+        "d": -0.18982512943725438
+       }
+      ]
+     },
+     "dt/4": {
+      "verdict": "no difference",
+      "side": null,
+      "n": 20,
+      "mean": -0.08005396074571454,
+      "lo": -0.33405834656789035,
+      "hi": 0.20987520610012336,
+      "stream": "bootstrap:finalTripleActivation@dt/4",
+      "cellsEvaluable": 8,
+      "cells": [
+       {
+        "cell": "b0-g0.1",
+        "usable": 20,
+        "evaluable": true,
+        "fano": 0.3042351875881157,
+        "control": 0.3929091127995672,
+        "d": -0.08867392521145152
+       },
+       {
+        "cell": "b0-g0.3",
+        "usable": 14,
+        "evaluable": false,
+        "fano": null,
+        "control": null,
+        "d": null
+       },
+       {
+        "cell": "b0-g0.6",
+        "usable": 20,
+        "evaluable": true,
+        "fano": 5.781016588721295,
+        "control": 5.724274074281121,
+        "d": 0.056742514440172934
+       },
+       {
+        "cell": "b0.1-g0.1",
+        "usable": 20,
+        "evaluable": true,
+        "fano": 0.04033782181358477,
+        "control": 0.05366811451097684,
+        "d": -0.013330292697392051
+       },
+       {
+        "cell": "b0.1-g0.3",
+        "usable": 17,
+        "evaluable": true,
+        "fano": 0.8196858500697943,
+        "control": 0.8992164010952831,
+        "d": -0.0795305510254888
+       },
+       {
+        "cell": "b0.1-g0.6",
+        "usable": 20,
+        "evaluable": true,
+        "fano": 3.459273008404133,
+        "control": 3.8176832216251677,
+        "d": -0.35841021322103483
+       },
+       {
+        "cell": "b0.3-g0.1",
+        "usable": 20,
+        "evaluable": true,
+        "fano": 0.013628737216940015,
+        "control": 0.016109249303824992,
+        "d": -0.002480512086884977
+       },
+       {
+        "cell": "b0.3-g0.3",
+        "usable": 20,
+        "evaluable": true,
+        "fano": 0.14104705524660674,
+        "control": 0.15511710678884866,
+        "d": -0.014070051542241927
+       },
+       {
+        "cell": "b0.3-g0.6",
+        "usable": 16,
+        "evaluable": true,
+        "fano": 1.0262747557763992,
+        "control": 1.2160998852136577,
+        "d": -0.18982512943725866
+       }
+      ]
+     }
+    },
+    "stable": true
+   },
+   {
+    "name": "finalEnergy",
+    "level": "1 - 0.05 / 6",
+    "cellsTotal": 9,
+    "steps": {
+     "dt": {
+      "verdict": "no difference",
+      "side": null,
+      "n": 20,
+      "mean": 0.07160468299105917,
+      "lo": -0.3558773704634587,
+      "hi": 0.40788179494495014,
+      "stream": "bootstrap:finalEnergy@dt",
+      "cellsEvaluable": 8,
+      "cells": [
+       {
+        "cell": "b0-g0.1",
+        "usable": 20,
+        "evaluable": true,
+        "fano": -0.1544134971471681,
+        "control": -0.20924354889462043,
+        "d": 0.05483005174745233
+       },
+       {
+        "cell": "b0-g0.3",
+        "usable": 14,
+        "evaluable": false,
+        "fano": null,
+        "control": null,
+        "d": null
+       },
+       {
+        "cell": "b0-g0.6",
+        "usable": 20,
+        "evaluable": true,
+        "fano": -10.767987874172874,
+        "control": -10.609756480960366,
+        "d": -0.15823139321250376
+       },
+       {
+        "cell": "b0.1-g0.1",
+        "usable": 20,
+        "evaluable": true,
+        "fano": 0.0012428345135335778,
+        "control": -0.006402440148655148,
+        "d": 0.007645274662188725
+       },
+       {
+        "cell": "b0.1-g0.3",
+        "usable": 17,
+        "evaluable": true,
+        "fano": -0.40966112671495897,
+        "control": -0.44266985616477067,
+        "d": 0.0330087294498117
+       },
+       {
+        "cell": "b0.1-g0.6",
+        "usable": 20,
+        "evaluable": true,
+        "fano": -3.9761341517150512,
+        "control": -4.484246685065098,
+        "d": 0.5081125333500467
+       },
+       {
+        "cell": "b0.3-g0.1",
+        "usable": 20,
+        "evaluable": true,
+        "fano": 0.01022095491572088,
+        "control": 0.009409730125809137,
+        "d": 0.0008112247899117395
+       },
+       {
+        "cell": "b0.3-g0.3",
+        "usable": 20,
+        "evaluable": true,
+        "fano": -0.09358106322253514,
+        "control": -0.10441641668584403,
+        "d": 0.01083535346330892
+       },
+       {
+        "cell": "b0.3-g0.6",
+        "usable": 16,
+        "evaluable": true,
+        "fano": -1.0513129804169097,
+        "control": -1.180418236902946,
+        "d": 0.1291052564860366
+       }
+      ]
+     },
+     "dt/2": {
+      "verdict": "no difference",
+      "side": null,
+      "n": 20,
+      "mean": 0.07160468299105918,
+      "lo": -0.3534702791304435,
+      "hi": 0.4158205070902109,
+      "stream": "bootstrap:finalEnergy@dt/2",
+      "cellsEvaluable": 8,
+      "cells": [
+       {
+        "cell": "b0-g0.1",
+        "usable": 20,
+        "evaluable": true,
+        "fano": -0.15441349714716815,
+        "control": -0.20924354889462043,
+        "d": 0.05483005174745233
+       },
+       {
+        "cell": "b0-g0.3",
+        "usable": 14,
+        "evaluable": false,
+        "fano": null,
+        "control": null,
+        "d": null
+       },
+       {
+        "cell": "b0-g0.6",
+        "usable": 20,
+        "evaluable": true,
+        "fano": -10.76798787417287,
+        "control": -10.60975648096036,
+        "d": -0.15823139321250485
+       },
+       {
+        "cell": "b0.1-g0.1",
+        "usable": 20,
+        "evaluable": true,
+        "fano": 0.0012428345135335737,
+        "control": -0.006402440148655144,
+        "d": 0.007645274662188723
+       },
+       {
+        "cell": "b0.1-g0.3",
+        "usable": 17,
+        "evaluable": true,
+        "fano": -0.40966112671495897,
+        "control": -0.4426698561647707,
+        "d": 0.033008729449811564
+       },
+       {
+        "cell": "b0.1-g0.6",
+        "usable": 20,
+        "evaluable": true,
+        "fano": -3.9761341517150512,
+        "control": -4.484246685065098,
+        "d": 0.5081125333500472
+       },
+       {
+        "cell": "b0.3-g0.1",
+        "usable": 20,
+        "evaluable": true,
+        "fano": 0.010220954915720878,
+        "control": 0.009409730125809142,
+        "d": 0.000811224789911736
+       },
+       {
+        "cell": "b0.3-g0.3",
+        "usable": 20,
+        "evaluable": true,
+        "fano": -0.09358106322253515,
+        "control": -0.10441641668584407,
+        "d": 0.0108353534633089
+       },
+       {
+        "cell": "b0.3-g0.6",
+        "usable": 16,
+        "evaluable": true,
+        "fano": -1.0513129804169092,
+        "control": -1.1804182369029463,
+        "d": 0.129105256486037
+       }
+      ]
+     },
+     "dt/4": {
+      "verdict": "no difference",
+      "side": null,
+      "n": 20,
+      "mean": 0.07160468299105943,
+      "lo": -0.3422971276258433,
+      "hi": 0.40783290769412617,
+      "stream": "bootstrap:finalEnergy@dt/4",
+      "cellsEvaluable": 8,
+      "cells": [
+       {
+        "cell": "b0-g0.1",
+        "usable": 20,
+        "evaluable": true,
+        "fano": -0.15441349714716812,
+        "control": -0.2092435488946205,
+        "d": 0.05483005174745233
+       },
+       {
+        "cell": "b0-g0.3",
+        "usable": 14,
+        "evaluable": false,
+        "fano": null,
+        "control": null,
+        "d": null
+       },
+       {
+        "cell": "b0-g0.6",
+        "usable": 20,
+        "evaluable": true,
+        "fano": -10.76798787417287,
+        "control": -10.609756480960362,
+        "d": -0.1582313932125027
+       },
+       {
+        "cell": "b0.1-g0.1",
+        "usable": 20,
+        "evaluable": true,
+        "fano": 0.0012428345135335798,
+        "control": -0.006402440148655144,
+        "d": 0.007645274662188723
+       },
+       {
+        "cell": "b0.1-g0.3",
+        "usable": 17,
+        "evaluable": true,
+        "fano": -0.40966112671495897,
+        "control": -0.4426698561647708,
+        "d": 0.0330087294498117
+       },
+       {
+        "cell": "b0.1-g0.6",
+        "usable": 20,
+        "evaluable": true,
+        "fano": -3.9761341517150512,
+        "control": -4.484246685065098,
+        "d": 0.5081125333500472
+       },
+       {
+        "cell": "b0.3-g0.1",
+        "usable": 20,
+        "evaluable": true,
+        "fano": 0.010220954915720887,
+        "control": 0.00940973012580914,
+        "d": 0.0008112247899117458
+       },
+       {
+        "cell": "b0.3-g0.3",
+        "usable": 20,
+        "evaluable": true,
+        "fano": -0.09358106322253523,
+        "control": -0.10441641668584407,
+        "d": 0.010835353463308857
+       },
+       {
+        "cell": "b0.3-g0.6",
+        "usable": 16,
+        "evaluable": true,
+        "fano": -1.0513129804169092,
+        "control": -1.1804182369029463,
+        "d": 0.12910525648603702
+       }
+      ]
+     }
+    },
+    "stable": true
+   },
+   {
+    "name": "settlingTick",
+    "level": "1 - 0.05 / 6",
+    "cellsTotal": 9,
+    "steps": {
+     "dt": {
+      "verdict": "no difference",
+      "side": null,
+      "n": 20,
+      "mean": -20.668005952380952,
+      "lo": -78.43869047619046,
+      "hi": 35.15881696428571,
+      "stream": "bootstrap:settlingTick@dt",
+      "cellsEvaluable": 8,
+      "cells": [
+       {
+        "cell": "b0-g0.1",
+        "usable": 20,
+        "evaluable": true,
+        "fano": 1274.05,
+        "control": 1217.73125,
+        "d": 56.31875
+       },
+       {
+        "cell": "b0-g0.3",
+        "usable": 14,
+        "evaluable": false,
+        "fano": null,
+        "control": null,
+        "d": null
+       },
+       {
+        "cell": "b0-g0.6",
+        "usable": 20,
+        "evaluable": true,
+        "fano": 590.55,
+        "control": 621.6625,
+        "d": -31.1125
+       },
+       {
+        "cell": "b0.1-g0.1",
+        "usable": 20,
+        "evaluable": true,
+        "fano": 1219.3,
+        "control": 1188.8375,
+        "d": 30.4625
+       },
+       {
+        "cell": "b0.1-g0.3",
+        "usable": 17,
+        "evaluable": true,
+        "fano": 1390.4117647058824,
+        "control": 1620.6985294117646,
+        "d": -230.28676470588235
+       },
+       {
+        "cell": "b0.1-g0.6",
+        "usable": 20,
+        "evaluable": true,
+        "fano": 940.55,
+        "control": 961.90625,
+        "d": -21.35625
+       },
+       {
+        "cell": "b0.3-g0.1",
+        "usable": 20,
+        "evaluable": true,
+        "fano": 1015.25,
+        "control": 1014.3125,
+        "d": 0.9375
+       },
+       {
+        "cell": "b0.3-g0.3",
+        "usable": 20,
+        "evaluable": true,
+        "fano": 1005.75,
+        "control": 1001.30625,
+        "d": 4.44375
+       },
+       {
+        "cell": "b0.3-g0.6",
+        "usable": 16,
+        "evaluable": true,
+        "fano": 1267.3125,
+        "control": 1261.0078125,
+        "d": 6.3046875
+       }
+      ]
+     },
+     "dt/2": {
+      "verdict": "no difference",
+      "side": null,
+      "n": 20,
+      "mean": -20.668005952380952,
+      "lo": -80.8136532738095,
+      "hi": 32.07087053571429,
+      "stream": "bootstrap:settlingTick@dt/2",
+      "cellsEvaluable": 8,
+      "cells": [
+       {
+        "cell": "b0-g0.1",
+        "usable": 20,
+        "evaluable": true,
+        "fano": 1274.05,
+        "control": 1217.73125,
+        "d": 56.31875
+       },
+       {
+        "cell": "b0-g0.3",
+        "usable": 14,
+        "evaluable": false,
+        "fano": null,
+        "control": null,
+        "d": null
+       },
+       {
+        "cell": "b0-g0.6",
+        "usable": 20,
+        "evaluable": true,
+        "fano": 590.55,
+        "control": 621.6625,
+        "d": -31.1125
+       },
+       {
+        "cell": "b0.1-g0.1",
+        "usable": 20,
+        "evaluable": true,
+        "fano": 1219.3,
+        "control": 1188.8375,
+        "d": 30.4625
+       },
+       {
+        "cell": "b0.1-g0.3",
+        "usable": 17,
+        "evaluable": true,
+        "fano": 1390.4117647058824,
+        "control": 1620.6985294117646,
+        "d": -230.28676470588235
+       },
+       {
+        "cell": "b0.1-g0.6",
+        "usable": 20,
+        "evaluable": true,
+        "fano": 940.55,
+        "control": 961.90625,
+        "d": -21.35625
+       },
+       {
+        "cell": "b0.3-g0.1",
+        "usable": 20,
+        "evaluable": true,
+        "fano": 1015.25,
+        "control": 1014.3125,
+        "d": 0.9375
+       },
+       {
+        "cell": "b0.3-g0.3",
+        "usable": 20,
+        "evaluable": true,
+        "fano": 1005.75,
+        "control": 1001.30625,
+        "d": 4.44375
+       },
+       {
+        "cell": "b0.3-g0.6",
+        "usable": 16,
+        "evaluable": true,
+        "fano": 1267.3125,
+        "control": 1261.0078125,
+        "d": 6.3046875
+       }
+      ]
+     },
+     "dt/4": {
+      "verdict": "no difference",
+      "side": null,
+      "n": 20,
+      "mean": -20.668005952380952,
+      "lo": -79.91447172619046,
+      "hi": 34.377678571428575,
+      "stream": "bootstrap:settlingTick@dt/4",
+      "cellsEvaluable": 8,
+      "cells": [
+       {
+        "cell": "b0-g0.1",
+        "usable": 20,
+        "evaluable": true,
+        "fano": 1274.05,
+        "control": 1217.73125,
+        "d": 56.31875
+       },
+       {
+        "cell": "b0-g0.3",
+        "usable": 14,
+        "evaluable": false,
+        "fano": null,
+        "control": null,
+        "d": null
+       },
+       {
+        "cell": "b0-g0.6",
+        "usable": 20,
+        "evaluable": true,
+        "fano": 590.55,
+        "control": 621.6625,
+        "d": -31.1125
+       },
+       {
+        "cell": "b0.1-g0.1",
+        "usable": 20,
+        "evaluable": true,
+        "fano": 1219.3,
+        "control": 1188.8375,
+        "d": 30.4625
+       },
+       {
+        "cell": "b0.1-g0.3",
+        "usable": 17,
+        "evaluable": true,
+        "fano": 1390.4117647058824,
+        "control": 1620.6985294117646,
+        "d": -230.28676470588235
+       },
+       {
+        "cell": "b0.1-g0.6",
+        "usable": 20,
+        "evaluable": true,
+        "fano": 940.55,
+        "control": 961.90625,
+        "d": -21.35625
+       },
+       {
+        "cell": "b0.3-g0.1",
+        "usable": 20,
+        "evaluable": true,
+        "fano": 1015.25,
+        "control": 1014.3125,
+        "d": 0.9375
+       },
+       {
+        "cell": "b0.3-g0.3",
+        "usable": 20,
+        "evaluable": true,
+        "fano": 1005.75,
+        "control": 1001.30625,
+        "d": 4.44375
+       },
+       {
+        "cell": "b0.3-g0.6",
+        "usable": 16,
+        "evaluable": true,
+        "fano": 1267.3125,
+        "control": 1261.0078125,
+        "d": 6.3046875
+       }
+      ]
+     }
+    },
+    "stable": true
+   },
+   {
+    "name": "oneSignRun",
+    "level": "1 - 0.05 / 6",
+    "cellsTotal": 9,
+    "steps": {
+     "dt": {
+      "verdict": "no difference",
+      "side": null,
+      "n": 20,
+      "mean": 0.0020833333333333346,
+      "lo": -0.04652777777777777,
+      "hi": 0.05694444444444444,
+      "stream": "bootstrap:oneSignRun@dt",
+      "cellsEvaluable": 9,
+      "cells": [
+       {
+        "cell": "b0-g0.1",
+        "usable": 20,
+        "evaluable": true,
+        "fano": 0,
+        "control": 0,
+        "d": 0
+       },
+       {
+        "cell": "b0-g0.3",
+        "usable": 20,
+        "evaluable": true,
+        "fano": 0,
+        "control": 0,
+        "d": 0
+       },
+       {
+        "cell": "b0-g0.6",
+        "usable": 20,
+        "evaluable": true,
+        "fano": 0,
+        "control": 0,
+        "d": 0
+       },
+       {
+        "cell": "b0.1-g0.1",
+        "usable": 20,
+        "evaluable": true,
+        "fano": 1,
+        "control": 1,
+        "d": 0
+       },
+       {
+        "cell": "b0.1-g0.3",
+        "usable": 20,
+        "evaluable": true,
+        "fano": 0.4,
+        "control": 0.4,
+        "d": 0
+       },
+       {
+        "cell": "b0.1-g0.6",
+        "usable": 20,
+        "evaluable": true,
+        "fano": 0.1,
+        "control": 0.0375,
+        "d": 0.0625
+       },
+       {
+        "cell": "b0.3-g0.1",
+        "usable": 20,
+        "evaluable": true,
+        "fano": 1,
+        "control": 1,
+        "d": 0
+       },
+       {
+        "cell": "b0.3-g0.3",
+        "usable": 20,
+        "evaluable": true,
+        "fano": 1,
+        "control": 1,
+        "d": 0
+       },
+       {
+        "cell": "b0.3-g0.6",
+        "usable": 20,
+        "evaluable": true,
+        "fano": 0.45,
+        "control": 0.49375,
+        "d": -0.04375
+       }
+      ]
+     },
+     "dt/2": {
+      "verdict": "no difference",
+      "side": null,
+      "n": 20,
+      "mean": 0.0020833333333333346,
+      "lo": -0.04513888888888889,
+      "hi": 0.05694444444444444,
+      "stream": "bootstrap:oneSignRun@dt/2",
+      "cellsEvaluable": 9,
+      "cells": [
+       {
+        "cell": "b0-g0.1",
+        "usable": 20,
+        "evaluable": true,
+        "fano": 0,
+        "control": 0,
+        "d": 0
+       },
+       {
+        "cell": "b0-g0.3",
+        "usable": 20,
+        "evaluable": true,
+        "fano": 0,
+        "control": 0,
+        "d": 0
+       },
+       {
+        "cell": "b0-g0.6",
+        "usable": 20,
+        "evaluable": true,
+        "fano": 0,
+        "control": 0,
+        "d": 0
+       },
+       {
+        "cell": "b0.1-g0.1",
+        "usable": 20,
+        "evaluable": true,
+        "fano": 1,
+        "control": 1,
+        "d": 0
+       },
+       {
+        "cell": "b0.1-g0.3",
+        "usable": 20,
+        "evaluable": true,
+        "fano": 0.4,
+        "control": 0.4,
+        "d": 0
+       },
+       {
+        "cell": "b0.1-g0.6",
+        "usable": 20,
+        "evaluable": true,
+        "fano": 0.1,
+        "control": 0.0375,
+        "d": 0.0625
+       },
+       {
+        "cell": "b0.3-g0.1",
+        "usable": 20,
+        "evaluable": true,
+        "fano": 1,
+        "control": 1,
+        "d": 0
+       },
+       {
+        "cell": "b0.3-g0.3",
+        "usable": 20,
+        "evaluable": true,
+        "fano": 1,
+        "control": 1,
+        "d": 0
+       },
+       {
+        "cell": "b0.3-g0.6",
+        "usable": 20,
+        "evaluable": true,
+        "fano": 0.45,
+        "control": 0.49375,
+        "d": -0.04375
+       }
+      ]
+     },
+     "dt/4": {
+      "verdict": "no difference",
+      "side": null,
+      "n": 20,
+      "mean": 0.0020833333333333346,
+      "lo": -0.04722222222222223,
+      "hi": 0.05694444444444444,
+      "stream": "bootstrap:oneSignRun@dt/4",
+      "cellsEvaluable": 9,
+      "cells": [
+       {
+        "cell": "b0-g0.1",
+        "usable": 20,
+        "evaluable": true,
+        "fano": 0,
+        "control": 0,
+        "d": 0
+       },
+       {
+        "cell": "b0-g0.3",
+        "usable": 20,
+        "evaluable": true,
+        "fano": 0,
+        "control": 0,
+        "d": 0
+       },
+       {
+        "cell": "b0-g0.6",
+        "usable": 20,
+        "evaluable": true,
+        "fano": 0,
+        "control": 0,
+        "d": 0
+       },
+       {
+        "cell": "b0.1-g0.1",
+        "usable": 20,
+        "evaluable": true,
+        "fano": 1,
+        "control": 1,
+        "d": 0
+       },
+       {
+        "cell": "b0.1-g0.3",
+        "usable": 20,
+        "evaluable": true,
+        "fano": 0.4,
+        "control": 0.4,
+        "d": 0
+       },
+       {
+        "cell": "b0.1-g0.6",
+        "usable": 20,
+        "evaluable": true,
+        "fano": 0.1,
+        "control": 0.0375,
+        "d": 0.0625
+       },
+       {
+        "cell": "b0.3-g0.1",
+        "usable": 20,
+        "evaluable": true,
+        "fano": 1,
+        "control": 1,
+        "d": 0
+       },
+       {
+        "cell": "b0.3-g0.3",
+        "usable": 20,
+        "evaluable": true,
+        "fano": 1,
+        "control": 1,
+        "d": 0
+       },
+       {
+        "cell": "b0.3-g0.6",
+        "usable": 20,
+        "evaluable": true,
+        "fano": 0.45,
+        "control": 0.49375,
+        "d": -0.04375
+       }
+      ]
+     }
+    },
+    "stable": true
+   },
+   {
+    "name": "notSettledRun",
+    "level": "1 - 0.05 / 6",
+    "cellsTotal": 9,
+    "steps": {
+     "dt": {
+      "verdict": "no difference",
+      "side": null,
+      "n": 20,
+      "mean": -0.008333333333333335,
+      "lo": -0.022222222222222223,
+      "hi": 0.009027777777777777,
+      "stream": "bootstrap:notSettledRun@dt",
+      "cellsEvaluable": 9,
+      "cells": [
+       {
+        "cell": "b0-g0.1",
+        "usable": 20,
+        "evaluable": true,
+        "fano": 0,
+        "control": 0,
+        "d": 0
+       },
+       {
+        "cell": "b0-g0.3",
+        "usable": 20,
+        "evaluable": true,
+        "fano": 0,
+        "control": 0.05,
+        "d": -0.05
+       },
+       {
+        "cell": "b0-g0.6",
+        "usable": 20,
+        "evaluable": true,
+        "fano": 0,
+        "control": 0,
+        "d": 0
+       },
+       {
+        "cell": "b0.1-g0.1",
+        "usable": 20,
+        "evaluable": true,
+        "fano": 0,
+        "control": 0,
+        "d": 0
+       },
+       {
+        "cell": "b0.1-g0.3",
+        "usable": 20,
+        "evaluable": true,
+        "fano": 0.05,
+        "control": 0.01875,
+        "d": 0.03125
+       },
+       {
+        "cell": "b0.1-g0.6",
+        "usable": 20,
+        "evaluable": true,
+        "fano": 0,
+        "control": 0,
+        "d": 0
+       },
+       {
+        "cell": "b0.3-g0.1",
+        "usable": 20,
+        "evaluable": true,
+        "fano": 0,
+        "control": 0,
+        "d": 0
+       },
+       {
+        "cell": "b0.3-g0.3",
+        "usable": 20,
+        "evaluable": true,
+        "fano": 0,
+        "control": 0,
+        "d": 0
+       },
+       {
+        "cell": "b0.3-g0.6",
+        "usable": 20,
+        "evaluable": true,
+        "fano": 0,
+        "control": 0.05625,
+        "d": -0.05625
+       }
+      ]
+     },
+     "dt/2": {
+      "verdict": "no difference",
+      "side": null,
+      "n": 20,
+      "mean": -0.008333333333333335,
+      "lo": -0.022222222222222227,
+      "hi": 0.009722222222222219,
+      "stream": "bootstrap:notSettledRun@dt/2",
+      "cellsEvaluable": 9,
+      "cells": [
+       {
+        "cell": "b0-g0.1",
+        "usable": 20,
+        "evaluable": true,
+        "fano": 0,
+        "control": 0,
+        "d": 0
+       },
+       {
+        "cell": "b0-g0.3",
+        "usable": 20,
+        "evaluable": true,
+        "fano": 0,
+        "control": 0.05,
+        "d": -0.05
+       },
+       {
+        "cell": "b0-g0.6",
+        "usable": 20,
+        "evaluable": true,
+        "fano": 0,
+        "control": 0,
+        "d": 0
+       },
+       {
+        "cell": "b0.1-g0.1",
+        "usable": 20,
+        "evaluable": true,
+        "fano": 0,
+        "control": 0,
+        "d": 0
+       },
+       {
+        "cell": "b0.1-g0.3",
+        "usable": 20,
+        "evaluable": true,
+        "fano": 0.05,
+        "control": 0.01875,
+        "d": 0.03125
+       },
+       {
+        "cell": "b0.1-g0.6",
+        "usable": 20,
+        "evaluable": true,
+        "fano": 0,
+        "control": 0,
+        "d": 0
+       },
+       {
+        "cell": "b0.3-g0.1",
+        "usable": 20,
+        "evaluable": true,
+        "fano": 0,
+        "control": 0,
+        "d": 0
+       },
+       {
+        "cell": "b0.3-g0.3",
+        "usable": 20,
+        "evaluable": true,
+        "fano": 0,
+        "control": 0,
+        "d": 0
+       },
+       {
+        "cell": "b0.3-g0.6",
+        "usable": 20,
+        "evaluable": true,
+        "fano": 0,
+        "control": 0.05625,
+        "d": -0.05625
+       }
+      ]
+     },
+     "dt/4": {
+      "verdict": "no difference",
+      "side": null,
+      "n": 20,
+      "mean": -0.008333333333333335,
+      "lo": -0.022222222222222223,
+      "hi": 0.010416666666666666,
+      "stream": "bootstrap:notSettledRun@dt/4",
+      "cellsEvaluable": 9,
+      "cells": [
+       {
+        "cell": "b0-g0.1",
+        "usable": 20,
+        "evaluable": true,
+        "fano": 0,
+        "control": 0,
+        "d": 0
+       },
+       {
+        "cell": "b0-g0.3",
+        "usable": 20,
+        "evaluable": true,
+        "fano": 0,
+        "control": 0.05,
+        "d": -0.05
+       },
+       {
+        "cell": "b0-g0.6",
+        "usable": 20,
+        "evaluable": true,
+        "fano": 0,
+        "control": 0,
+        "d": 0
+       },
+       {
+        "cell": "b0.1-g0.1",
+        "usable": 20,
+        "evaluable": true,
+        "fano": 0,
+        "control": 0,
+        "d": 0
+       },
+       {
+        "cell": "b0.1-g0.3",
+        "usable": 20,
+        "evaluable": true,
+        "fano": 0.05,
+        "control": 0.01875,
+        "d": 0.03125
+       },
+       {
+        "cell": "b0.1-g0.6",
+        "usable": 20,
+        "evaluable": true,
+        "fano": 0,
+        "control": 0,
+        "d": 0
+       },
+       {
+        "cell": "b0.3-g0.1",
+        "usable": 20,
+        "evaluable": true,
+        "fano": 0,
+        "control": 0,
+        "d": 0
+       },
+       {
+        "cell": "b0.3-g0.3",
+        "usable": 20,
+        "evaluable": true,
+        "fano": 0,
+        "control": 0,
+        "d": 0
+       },
+       {
+        "cell": "b0.3-g0.6",
+        "usable": 20,
+        "evaluable": true,
+        "fano": 0,
+        "control": 0.05625,
+        "d": -0.05625
+       }
+      ]
+     }
+    },
+    "stable": true
+   }
+  ],
+  "partB": {
+   "rows": [
+    {
+     "measure": "retention",
+     "gamma": 0.3,
+     "stream": "bootstrap:retention@g0.3",
+     "usable": 20,
+     "evaluable": true,
+     "fano": 0.7132812499999991,
+     "controls": 0.7234235491071422,
+     "mean": -0.01014229910714291,
+     "lo": -0.016057477678571484,
+     "hi": -0.0023437500000000277,
+     "each": [
+      {
+       "condition": "shuffled-cc000009",
+       "mean": 0.7283482142857136
+      },
+      {
+       "condition": "shuffled-cc00000a",
+       "mean": 0.7224888392857136
+      },
+      {
+       "condition": "shuffled-cc00000b",
+       "mean": 0.7224330357142852
+      },
+      {
+       "condition": "shuffled-cc00000c",
+       "mean": 0.7210379464285708
+      },
+      {
+       "condition": "shuffled-cc00000d",
+       "mean": 0.7202008928571424
+      },
+      {
+       "condition": "shuffled-cc00000e",
+       "mean": 0.7287388392857136
+      },
+      {
+       "condition": "shuffled-cc00000f",
+       "mean": 0.7223772321428567
+      },
+      {
+       "condition": "shuffled-cc000010",
+       "mean": 0.7217633928571423
+      }
+     ]
+    },
+    {
+     "measure": "retention",
+     "gamma": 0.6,
+     "stream": "bootstrap:retention@g0.6",
+     "usable": 20,
+     "evaluable": true,
+     "fano": 0.7946428571428565,
+     "controls": 0.7868512834821424,
+     "mean": 0.007791573660714373,
+     "lo": 0.0020926339285714636,
+     "hi": 0.012116350446428609,
+     "each": [
+      {
+       "condition": "shuffled-cc000009",
+       "mean": 0.794475446428571
+      },
+      {
+       "condition": "shuffled-cc00000a",
+       "mean": 0.7789062499999994
+      },
+      {
+       "condition": "shuffled-cc00000b",
+       "mean": 0.7789620535714281
+      },
+      {
+       "condition": "shuffled-cc00000c",
+       "mean": 0.7885044642857139
+      },
+      {
+       "condition": "shuffled-cc00000d",
+       "mean": 0.7871651785714281
+      },
+      {
+       "condition": "shuffled-cc00000e",
+       "mean": 0.7829241071428565
+      },
+      {
+       "condition": "shuffled-cc00000f",
+       "mean": 0.7912388392857138
+      },
+      {
+       "condition": "shuffled-cc000010",
+       "mean": 0.7926339285714279
+      }
+     ]
+    },
+    {
+     "measure": "patternsKept",
+     "gamma": 0.3,
+     "stream": "bootstrap:patternsKept@g0.3",
+     "usable": 20,
+     "evaluable": true,
+     "fano": 9.9,
+     "controls": 10.49375,
+     "mean": -0.59375,
+     "lo": -0.86875,
+     "hi": -0.3125,
+     "each": [
+      {
+       "condition": "shuffled-cc000009",
+       "mean": 10.5
+      },
+      {
+       "condition": "shuffled-cc00000a",
+       "mean": 11.1
+      },
+      {
+       "condition": "shuffled-cc00000b",
+       "mean": 10.9
+      },
+      {
+       "condition": "shuffled-cc00000c",
+       "mean": 10.1
+      },
+      {
+       "condition": "shuffled-cc00000d",
+       "mean": 10.2
+      },
+      {
+       "condition": "shuffled-cc00000e",
+       "mean": 11.4
+      },
+      {
+       "condition": "shuffled-cc00000f",
+       "mean": 10.2
+      },
+      {
+       "condition": "shuffled-cc000010",
+       "mean": 9.55
+      }
+     ]
+    },
+    {
+     "measure": "patternsKept",
+     "gamma": 0.6,
+     "stream": "bootstrap:patternsKept@g0.6",
+     "usable": 20,
+     "evaluable": true,
+     "fano": 12.6,
+     "controls": 12.8125,
+     "mean": -0.2125,
+     "lo": -0.73125,
+     "hi": 0.24375,
+     "each": [
+      {
+       "condition": "shuffled-cc000009",
+       "mean": 13.6
+      },
+      {
+       "condition": "shuffled-cc00000a",
+       "mean": 14.9
+      },
+      {
+       "condition": "shuffled-cc00000b",
+       "mean": 12.3
+      },
+      {
+       "condition": "shuffled-cc00000c",
+       "mean": 12.35
+      },
+      {
+       "condition": "shuffled-cc00000d",
+       "mean": 12.9
+      },
+      {
+       "condition": "shuffled-cc00000e",
+       "mean": 12.95
+      },
+      {
+       "condition": "shuffled-cc00000f",
+       "mean": 10.55
+      },
+      {
+       "condition": "shuffled-cc000010",
+       "mean": 12.95
+      }
+     ]
+    },
+    {
+     "measure": "distinctFinals",
+     "gamma": 0.3,
+     "stream": "bootstrap:distinctFinals@g0.3",
+     "usable": 20,
+     "evaluable": true,
+     "fano": 15.3,
+     "controls": 11.0625,
+     "mean": 4.2375,
+     "lo": 3.31875,
+     "hi": 4.95,
+     "each": [
+      {
+       "condition": "shuffled-cc000009",
+       "mean": 11.45
+      },
+      {
+       "condition": "shuffled-cc00000a",
+       "mean": 11.5
+      },
+      {
+       "condition": "shuffled-cc00000b",
+       "mean": 11.35
+      },
+      {
+       "condition": "shuffled-cc00000c",
+       "mean": 10.45
+      },
+      {
+       "condition": "shuffled-cc00000d",
+       "mean": 10.4
+      },
+      {
+       "condition": "shuffled-cc00000e",
+       "mean": 11.5
+      },
+      {
+       "condition": "shuffled-cc00000f",
+       "mean": 11.35
+      },
+      {
+       "condition": "shuffled-cc000010",
+       "mean": 10.5
+      }
+     ]
+    },
+    {
+     "measure": "distinctFinals",
+     "gamma": 0.6,
+     "stream": "bootstrap:distinctFinals@g0.6",
+     "usable": 20,
+     "evaluable": true,
+     "fano": 12.6,
+     "controls": 12.90625,
+     "mean": -0.30625,
+     "lo": -0.8125,
+     "hi": 0.15,
+     "each": [
+      {
+       "condition": "shuffled-cc000009",
+       "mean": 13.7
+      },
+      {
+       "condition": "shuffled-cc00000a",
+       "mean": 15.05
+      },
+      {
+       "condition": "shuffled-cc00000b",
+       "mean": 12.3
+      },
+      {
+       "condition": "shuffled-cc00000c",
+       "mean": 12.55
+      },
+      {
+       "condition": "shuffled-cc00000d",
+       "mean": 13
+      },
+      {
+       "condition": "shuffled-cc00000e",
+       "mean": 13.05
+      },
+      {
+       "condition": "shuffled-cc00000f",
+       "mean": 10.6
+      },
+      {
+       "condition": "shuffled-cc000010",
+       "mean": 13
+      }
+     ]
+    },
+    {
+     "measure": "notSettled",
+     "gamma": 0.3,
+     "stream": "bootstrap:notSettled@g0.3",
+     "usable": 20,
+     "evaluable": true,
+     "fano": 11.7,
+     "controls": 5.4625,
+     "mean": 6.2375,
+     "lo": 4.49375,
+     "hi": 7.60625,
+     "each": [
+      {
+       "condition": "shuffled-cc000009",
+       "mean": 8.35
+      },
+      {
+       "condition": "shuffled-cc00000a",
+       "mean": 5.55
+      },
+      {
+       "condition": "shuffled-cc00000b",
+       "mean": 4.1
+      },
+      {
+       "condition": "shuffled-cc00000c",
+       "mean": 4.1
+      },
+      {
+       "condition": "shuffled-cc00000d",
+       "mean": 3.8
+      },
+      {
+       "condition": "shuffled-cc00000e",
+       "mean": 3.85
+      },
+      {
+       "condition": "shuffled-cc00000f",
+       "mean": 8.05
+      },
+      {
+       "condition": "shuffled-cc000010",
+       "mean": 5.9
+      }
+     ]
+    },
+    {
+     "measure": "notSettled",
+     "gamma": 0.6,
+     "stream": "bootstrap:notSettled@g0.6",
+     "usable": 20,
+     "evaluable": true,
+     "fano": 1.2,
+     "controls": 1.36875,
+     "mean": -0.16875,
+     "lo": -1.5125,
+     "hi": 1.69375,
+     "each": [
+      {
+       "condition": "shuffled-cc000009",
+       "mean": 1.15
+      },
+      {
+       "condition": "shuffled-cc00000a",
+       "mean": 4.8
+      },
+      {
+       "condition": "shuffled-cc00000b",
+       "mean": 0.15
+      },
+      {
+       "condition": "shuffled-cc00000c",
+       "mean": 0.9
+      },
+      {
+       "condition": "shuffled-cc00000d",
+       "mean": 1.05
+      },
+      {
+       "condition": "shuffled-cc00000e",
+       "mean": 1.4
+      },
+      {
+       "condition": "shuffled-cc00000f",
+       "mean": 0.8
+      },
+      {
+       "condition": "shuffled-cc000010",
+       "mean": 0.7
+      }
+     ]
+    }
+   ],
+   "leftOut": [],
+   "pairwiseOnly": {
+    "cell": "b0.1-g0",
+    "seed": "a5000001",
+    "invalid": 0,
+    "checked": 16,
+    "checkFailed": 0,
+    "leftOut": 0,
+    "energyRises": 0,
+    "notSettledCount": 0,
+    "retention": 0.6562499999999992,
+    "patternsKept": 2,
+    "distinctFinals": 2,
+    "notSettled": 0
+   }
+  },
+  "h5": {
+   "partA": 21,
+   "partB": 233
+  },
+  "read": "read"
+ },
+ "e2": {
+  "units": 4920,
+  "cells": [
+   "k0-t0.1-d0",
+   "k0-t0.1-dplus",
+   "k0-t0.1-dminus",
+   "k0-t0.3-d0",
+   "k0-t0.3-dplus",
+   "k0-t0.3-dminus",
+   "k0-t0.6-d0",
+   "k0-t0.6-dplus",
+   "k0-t0.6-dminus",
+   "k0.1-t0.1-d0",
+   "k0.1-t0.1-dplus",
+   "k0.1-t0.1-dminus",
+   "k0.1-t0.3-d0",
+   "k0.1-t0.3-dplus",
+   "k0.1-t0.3-dminus",
+   "k0.1-t0.6-d0",
+   "k0.1-t0.6-dplus",
+   "k0.1-t0.6-dminus",
+   "k0.3-t0.1-d0",
+   "k0.3-t0.1-dplus",
+   "k0.3-t0.1-dminus",
+   "k0.3-t0.3-d0",
+   "k0.3-t0.3-dplus",
+   "k0.3-t0.3-dminus",
+   "k0.3-t0.6-d0",
+   "k0.3-t0.6-dplus",
+   "k0.3-t0.6-dminus"
+  ],
+  "pairs": [
+   "k0-t0.1",
+   "k0-t0.3",
+   "k0-t0.6",
+   "k0.1-t0.1",
+   "k0.1-t0.3",
+   "k0.1-t0.6",
+   "k0.3-t0.1",
+   "k0.3-t0.3",
+   "k0.3-t0.6"
+  ],
+  "numerics": {
+   "N1": {
+    "units": {
+     "count": 17,
+     "total": 4920,
+     "failed": false
+    },
+    "failed": false
+   },
+   "N3": {
+    "units": 20,
+    "runs": 0,
+    "failed": false
+   },
+   "N4": {
+    "judged": true,
+    "passed": true,
+    "reason": "the three decisions are the same and the means at dt/2 and dt/4 agree",
+    "meanGap": 1.5048836438276425e-8,
+    "limit": 0.006299577973867494
+   }
+  },
+  "primary": {
+   "name": "meanOrderR",
+   "level": "95 percent",
+   "cellsTotal": 27,
+   "steps": {
+    "dt": {
+     "verdict": "no difference",
+     "side": null,
+     "n": 20,
+     "mean": -0.004430035510473855,
+     "lo": -0.017124979890372524,
+     "hi": 0.007889787683640005,
+     "stream": "bootstrap:meanOrderR@dt",
+     "cellsEvaluable": 27,
+     "cells": [
+      {
+       "cell": "k0-t0.1-d0",
+       "usable": 20,
+       "evaluable": true,
+       "fano": 0.32608171665920116,
+       "control": 0.33762211239706696,
+       "d": -0.01154039573786576
+      },
+      {
+       "cell": "k0-t0.1-dplus",
+       "usable": 20,
+       "evaluable": true,
+       "fano": 0.3338941152495516,
+       "control": 0.33308753734534363,
+       "d": 0.000806577904207946
+      },
+      {
+       "cell": "k0-t0.1-dminus",
+       "usable": 20,
+       "evaluable": true,
+       "fano": 0.3482965015329337,
+       "control": 0.334933376813524,
+       "d": 0.01336312471940974
+      },
+      {
+       "cell": "k0-t0.3-d0",
+       "usable": 20,
+       "evaluable": true,
+       "fano": 0.31873313499144607,
+       "control": 0.34113347561605994,
+       "d": -0.02240034062461394
+      },
+      {
+       "cell": "k0-t0.3-dplus",
+       "usable": 20,
+       "evaluable": true,
+       "fano": 0.37217056088151423,
+       "control": 0.3390278240618545,
+       "d": 0.033142736819659666
+      },
+      {
+       "cell": "k0-t0.3-dminus",
+       "usable": 20,
+       "evaluable": true,
+       "fano": 0.33942899816433325,
+       "control": 0.34094619835098744,
+       "d": -0.0015172001866542244
+      },
+      {
+       "cell": "k0-t0.6-d0",
+       "usable": 20,
+       "evaluable": true,
+       "fano": 0.32996123703193947,
+       "control": 0.30727338516026026,
+       "d": 0.02268785187167916
+      },
+      {
+       "cell": "k0-t0.6-dplus",
+       "usable": 19,
+       "evaluable": true,
+       "fano": 0.3144952815433144,
+       "control": 0.35547489023806866,
+       "d": -0.040979608694754255
+      },
+      {
+       "cell": "k0-t0.6-dminus",
+       "usable": 18,
+       "evaluable": true,
+       "fano": 0.2708252541317712,
+       "control": 0.33918082196058436,
+       "d": -0.06835556782881325
+      },
+      {
+       "cell": "k0.1-t0.1-d0",
+       "usable": 20,
+       "evaluable": true,
+       "fano": 0.5922913514317777,
+       "control": 0.5812091935015814,
+       "d": 0.011082157930196197
+      },
+      {
+       "cell": "k0.1-t0.1-dplus",
+       "usable": 20,
+       "evaluable": true,
+       "fano": 0.5815447029972011,
+       "control": 0.5700175637957208,
+       "d": 0.011527139201480232
+      },
+      {
+       "cell": "k0.1-t0.1-dminus",
+       "usable": 20,
+       "evaluable": true,
+       "fano": 0.5752077737619056,
+       "control": 0.5664024660697075,
+       "d": 0.008805307692198052
+      },
+      {
+       "cell": "k0.1-t0.3-d0",
+       "usable": 20,
+       "evaluable": true,
+       "fano": 0.6176500693695757,
+       "control": 0.5863020870467571,
+       "d": 0.031347982322818504
+      },
+      {
+       "cell": "k0.1-t0.3-dplus",
+       "usable": 20,
+       "evaluable": true,
+       "fano": 0.5407055254641654,
+       "control": 0.5685514225069296,
+       "d": -0.027845897042764033
+      },
+      {
+       "cell": "k0.1-t0.3-dminus",
+       "usable": 20,
+       "evaluable": true,
+       "fano": 0.5526015141456793,
+       "control": 0.5456299098975229,
+       "d": 0.006971604248156257
+      },
+      {
+       "cell": "k0.1-t0.6-d0",
+       "usable": 18,
+       "evaluable": true,
+       "fano": 0.5418279408912412,
+       "control": 0.5101944224651054,
+       "d": 0.03163351842613574
+      },
+      {
+       "cell": "k0.1-t0.6-dplus",
+       "usable": 20,
+       "evaluable": true,
+       "fano": 0.4869553357633391,
+       "control": 0.5266891360153679,
+       "d": -0.0397338002520291
+      },
+      {
+       "cell": "k0.1-t0.6-dminus",
+       "usable": 19,
+       "evaluable": true,
+       "fano": 0.4510267017649864,
+       "control": 0.5076025584864281,
+       "d": -0.05657585672144181
+      },
+      {
+       "cell": "k0.3-t0.1-d0",
+       "usable": 20,
+       "evaluable": true,
+       "fano": 0.9637609652945441,
+       "control": 0.9630795652805857,
+       "d": 0.0006814000139581833
+      },
+      {
+       "cell": "k0.3-t0.1-dplus",
+       "usable": 20,
+       "evaluable": true,
+       "fano": 0.964028829595344,
+       "control": 0.9643829854021904,
+       "d": -0.0003541558068462347
+      },
+      {
+       "cell": "k0.3-t0.1-dminus",
+       "usable": 20,
+       "evaluable": true,
+       "fano": 0.9643311689587701,
+       "control": 0.9624738375139457,
+       "d": 0.001857331444824767
+      },
+      {
+       "cell": "k0.3-t0.3-d0",
+       "usable": 20,
+       "evaluable": true,
+       "fano": 0.9362196619358041,
+       "control": 0.936861675980888,
+       "d": -0.0006420140450840494
+      },
+      {
+       "cell": "k0.3-t0.3-dplus",
+       "usable": 20,
+       "evaluable": true,
+       "fano": 0.9379467421879448,
+       "control": 0.9406630858170596,
+       "d": -0.002716343629114437
+      },
+      {
+       "cell": "k0.3-t0.3-dminus",
+       "usable": 20,
+       "evaluable": true,
+       "fano": 0.9365533443617856,
+       "control": 0.9325483391237885,
+       "d": 0.004005005237997317
+      },
+      {
+       "cell": "k0.3-t0.6-d0",
+       "usable": 18,
+       "evaluable": true,
+       "fano": 0.8552772948949097,
+       "control": 0.8486968322444688,
+       "d": 0.006580462650441142
+      },
+      {
+       "cell": "k0.3-t0.6-dplus",
+       "usable": 15,
+       "evaluable": true,
+       "fano": 0.8406225540400737,
+       "control": 0.8410190441718762,
+       "d": -0.0003964901318024738
+      },
+      {
+       "cell": "k0.3-t0.6-dminus",
+       "usable": 17,
+       "evaluable": true,
+       "fano": 0.7761056857940503,
+       "control": 0.8258434248451197,
+       "d": -0.04973773905106924
+      }
+     ]
+    },
+    "dt/2": {
+     "verdict": "no difference",
+     "side": null,
+     "n": 20,
+     "mean": -0.004430269084199483,
+     "lo": -0.01740552546929239,
+     "hi": 0.00780810383188827,
+     "stream": "bootstrap:meanOrderR@dt/2",
+     "cellsEvaluable": 27,
+     "cells": [
+      {
+       "cell": "k0-t0.1-d0",
+       "usable": 20,
+       "evaluable": true,
+       "fano": 0.32608171663444596,
+       "control": 0.33762211243551793,
+       "d": -0.011540395801072018
+      },
+      {
+       "cell": "k0-t0.1-dplus",
+       "usable": 20,
+       "evaluable": true,
+       "fano": 0.3338941152519307,
+       "control": 0.33308753734981345,
+       "d": 0.0008065779021172226
+      },
+      {
+       "cell": "k0-t0.1-dminus",
+       "usable": 20,
+       "evaluable": true,
+       "fano": 0.34829650158489445,
+       "control": 0.33493337681766333,
+       "d": 0.013363124767231163
+      },
+      {
+       "cell": "k0-t0.3-d0",
+       "usable": 20,
+       "evaluable": true,
+       "fano": 0.31873313302524625,
+       "control": 0.34113346955733204,
+       "d": -0.022400336532085764
+      },
+      {
+       "cell": "k0-t0.3-dplus",
+       "usable": 20,
+       "evaluable": true,
+       "fano": 0.37217056067812004,
+       "control": 0.33902782548574484,
+       "d": 0.033142735192375136
+      },
+      {
+       "cell": "k0-t0.3-dminus",
+       "usable": 20,
+       "evaluable": true,
+       "fano": 0.33942899545787025,
+       "control": 0.3409461988216112,
+       "d": -0.0015172033637409071
+      },
+      {
+       "cell": "k0-t0.6-d0",
+       "usable": 20,
+       "evaluable": true,
+       "fano": 0.32996123249108755,
+       "control": 0.30727338975922497,
+       "d": 0.022687842731862543
+      },
+      {
+       "cell": "k0-t0.6-dplus",
+       "usable": 19,
+       "evaluable": true,
+       "fano": 0.31449528093832274,
+       "control": 0.35547492173521006,
+       "d": -0.04097964079688731
+      },
+      {
+       "cell": "k0-t0.6-dminus",
+       "usable": 18,
+       "evaluable": true,
+       "fano": 0.27082525360933135,
+       "control": 0.3391808164300718,
+       "d": -0.06835556282074051
+      },
+      {
+       "cell": "k0.1-t0.1-d0",
+       "usable": 20,
+       "evaluable": true,
+       "fano": 0.5922913514413566,
+       "control": 0.581209193459823,
+       "d": 0.011082157981533766
+      },
+      {
+       "cell": "k0.1-t0.1-dplus",
+       "usable": 20,
+       "evaluable": true,
+       "fano": 0.5815447030688743,
+       "control": 0.5700175637113889,
+       "d": 0.011527139357485464
+      },
+      {
+       "cell": "k0.1-t0.1-dminus",
+       "usable": 20,
+       "evaluable": true,
+       "fano": 0.5752077736740175,
+       "control": 0.5664024660044875,
+       "d": 0.008805307669529947
+      },
+      {
+       "cell": "k0.1-t0.3-d0",
+       "usable": 20,
+       "evaluable": true,
+       "fano": 0.6176500680084216,
+       "control": 0.5863020856575736,
+       "d": 0.031347982350848
+      },
+      {
+       "cell": "k0.1-t0.3-dplus",
+       "usable": 20,
+       "evaluable": true,
+       "fano": 0.5406995665904677,
+       "control": 0.5685514213155142,
+       "d": -0.027851854725046525
+      },
+      {
+       "cell": "k0.1-t0.3-dminus",
+       "usable": 20,
+       "evaluable": true,
+       "fano": 0.5526015149005469,
+       "control": 0.5456299126764312,
+       "d": 0.006971602224115833
+      },
+      {
+       "cell": "k0.1-t0.6-d0",
+       "usable": 18,
+       "evaluable": true,
+       "fano": 0.5418279331454182,
+       "control": 0.5101944226773654,
+       "d": 0.031633510468052996
+      },
+      {
+       "cell": "k0.1-t0.6-dplus",
+       "usable": 20,
+       "evaluable": true,
+       "fano": 0.48695533511379435,
+       "control": 0.5266892076453618,
+       "d": -0.03973387253156735
+      },
+      {
+       "cell": "k0.1-t0.6-dminus",
+       "usable": 19,
+       "evaluable": true,
+       "fano": 0.45102670086050733,
+       "control": 0.5076025564084906,
+       "d": -0.05657585554798327
+      },
+      {
+       "cell": "k0.3-t0.1-d0",
+       "usable": 20,
+       "evaluable": true,
+       "fano": 0.9637609652945436,
+       "control": 0.963079565280586,
+       "d": 0.0006814000139577003
+      },
+      {
+       "cell": "k0.3-t0.1-dplus",
+       "usable": 20,
+       "evaluable": true,
+       "fano": 0.9640288295953438,
+       "control": 0.9643829854021904,
+       "d": -0.0003541558068464068
+      },
+      {
+       "cell": "k0.3-t0.1-dminus",
+       "usable": 20,
+       "evaluable": true,
+       "fano": 0.9643311689587701,
+       "control": 0.9624738375139454,
+       "d": 0.001857331444824689
+      },
+      {
+       "cell": "k0.3-t0.3-d0",
+       "usable": 20,
+       "evaluable": true,
+       "fano": 0.9362196619358001,
+       "control": 0.9368616759808166,
+       "d": -0.0006420140450166478
+      },
+      {
+       "cell": "k0.3-t0.3-dplus",
+       "usable": 20,
+       "evaluable": true,
+       "fano": 0.9379467421879333,
+       "control": 0.9406630858165481,
+       "d": -0.0027163436286151755
+      },
+      {
+       "cell": "k0.3-t0.3-dminus",
+       "usable": 20,
+       "evaluable": true,
+       "fano": 0.9365533443648555,
+       "control": 0.9325483391240112,
+       "d": 0.004005005240844295
+      },
+      {
+       "cell": "k0.3-t0.6-d0",
+       "usable": 18,
+       "evaluable": true,
+       "fano": 0.8552772948765762,
+       "control": 0.8486968322594184,
+       "d": 0.006580462617158204
+      },
+      {
+       "cell": "k0.3-t0.6-dplus",
+       "usable": 15,
+       "evaluable": true,
+       "fano": 0.8406225539532642,
+       "control": 0.8410190441969029,
+       "d": -0.00039649024363842914
+      },
+      {
+       "cell": "k0.3-t0.6-dminus",
+       "usable": 17,
+       "evaluable": true,
+       "fano": 0.7761056857930536,
+       "control": 0.8258434248330296,
+       "d": -0.04973773903997599
+      }
+     ]
+    },
+    "dt/4": {
+     "verdict": "no difference",
+     "side": null,
+     "n": 20,
+     "mean": -0.004430284133035921,
+     "lo": -0.017338966986996947,
+     "hi": 0.007859344908473032,
+     "stream": "bootstrap:meanOrderR@dt/4",
+     "cellsEvaluable": 27,
+     "cells": [
+      {
+       "cell": "k0-t0.1-d0",
+       "usable": 20,
+       "evaluable": true,
+       "fano": 0.3260817166329055,
+       "control": 0.3376221124379263,
+       "d": -0.011540395805020715
+      },
+      {
+       "cell": "k0-t0.1-dplus",
+       "usable": 20,
+       "evaluable": true,
+       "fano": 0.33389411525208196,
+       "control": 0.33308753735009156,
+       "d": 0.0008065779019903865
+      },
+      {
+       "cell": "k0-t0.1-dminus",
+       "usable": 20,
+       "evaluable": true,
+       "fano": 0.3482965015881291,
+       "control": 0.3349333768179262,
+       "d": 0.013363124770202874
+      },
+      {
+       "cell": "k0-t0.3-d0",
+       "usable": 20,
+       "evaluable": true,
+       "fano": 0.31873313290168087,
+       "control": 0.3411334691790428,
+       "d": -0.0224003362773621
+      },
+      {
+       "cell": "k0-t0.3-dplus",
+       "usable": 20,
+       "evaluable": true,
+       "fano": 0.37217056066567034,
+       "control": 0.33902782557302064,
+       "d": 0.03314273509264974
+      },
+      {
+       "cell": "k0-t0.3-dminus",
+       "usable": 20,
+       "evaluable": true,
+       "fano": 0.33942899528786896,
+       "control": 0.34094619885171057,
+       "d": -0.0015172035638415405
+      },
+      {
+       "cell": "k0-t0.6-d0",
+       "usable": 20,
+       "evaluable": true,
+       "fano": 0.32996123220560253,
+       "control": 0.3072733900503165,
+       "d": 0.022687842155285996
+      },
+      {
+       "cell": "k0-t0.6-dplus",
+       "usable": 19,
+       "evaluable": true,
+       "fano": 0.3144952809004672,
+       "control": 0.35547492371190775,
+       "d": -0.040979642811440536
+      },
+      {
+       "cell": "k0-t0.6-dminus",
+       "usable": 18,
+       "evaluable": true,
+       "fano": 0.27082525357728604,
+       "control": 0.33918081608565936,
+       "d": -0.06835556250837334
+      },
+      {
+       "cell": "k0.1-t0.1-d0",
+       "usable": 20,
+       "evaluable": true,
+       "fano": 0.5922913514419476,
+       "control": 0.5812091934571959,
+       "d": 0.011082157984751515
+      },
+      {
+       "cell": "k0.1-t0.1-dplus",
+       "usable": 20,
+       "evaluable": true,
+       "fano": 0.5815447030733251,
+       "control": 0.5700175637061188,
+       "d": 0.011527139367206205
+      },
+      {
+       "cell": "k0.1-t0.1-dminus",
+       "usable": 20,
+       "evaluable": true,
+       "fano": 0.5752077736685327,
+       "control": 0.5664024660004011,
+       "d": 0.008805307668131526
+      },
+      {
+       "cell": "k0.1-t0.3-d0",
+       "usable": 20,
+       "evaluable": true,
+       "fano": 0.6176500679218304,
+       "control": 0.5863020855703375,
+       "d": 0.03134798235149306
+      },
+      {
+       "cell": "k0.1-t0.3-dplus",
+       "usable": 20,
+       "evaluable": true,
+       "fano": 0.540699182454729,
+       "control": 0.5685514212415101,
+       "d": -0.027852238786781093
+      },
+      {
+       "cell": "k0.1-t0.3-dminus",
+       "usable": 20,
+       "evaluable": true,
+       "fano": 0.5526015149478922,
+       "control": 0.5456299128498461,
+       "d": 0.006971602098046067
+      },
+      {
+       "cell": "k0.1-t0.6-d0",
+       "usable": 18,
+       "evaluable": true,
+       "fano": 0.5418279326510811,
+       "control": 0.5101944226905819,
+       "d": 0.031633509960499295
+      },
+      {
+       "cell": "k0.1-t0.6-dplus",
+       "usable": 20,
+       "evaluable": true,
+       "fano": 0.4869553350730202,
+       "control": 0.5266892121051048,
+       "d": -0.03973387703208456
+      },
+      {
+       "cell": "k0.1-t0.6-dminus",
+       "usable": 19,
+       "evaluable": true,
+       "fano": 0.4510267008028484,
+       "control": 0.5076025562768945,
+       "d": -0.05657585547404604
+      },
+      {
+       "cell": "k0.3-t0.1-d0",
+       "usable": 20,
+       "evaluable": true,
+       "fano": 0.9637609652945457,
+       "control": 0.9630795652805858,
+       "d": 0.0006814000139595766
+      },
+      {
+       "cell": "k0.3-t0.1-dplus",
+       "usable": 20,
+       "evaluable": true,
+       "fano": 0.9640288295953446,
+       "control": 0.9643829854021903,
+       "d": -0.0003541558068456796
+      },
+      {
+       "cell": "k0.3-t0.1-dminus",
+       "usable": 20,
+       "evaluable": true,
+       "fano": 0.964331168958771,
+       "control": 0.962473837513946,
+       "d": 0.0018573314448250776
+      },
+      {
+       "cell": "k0.3-t0.3-d0",
+       "usable": 20,
+       "evaluable": true,
+       "fano": 0.9362196619357993,
+       "control": 0.9368616759808125,
+       "d": -0.0006420140450130007
+      },
+      {
+       "cell": "k0.3-t0.3-dplus",
+       "usable": 20,
+       "evaluable": true,
+       "fano": 0.9379467421879326,
+       "control": 0.9406630858165164,
+       "d": -0.0027163436285840004
+      },
+      {
+       "cell": "k0.3-t0.3-dminus",
+       "usable": 20,
+       "evaluable": true,
+       "fano": 0.9365533443650478,
+       "control": 0.9325483391240251,
+       "d": 0.004005005241022641
+      },
+      {
+       "cell": "k0.3-t0.6-d0",
+       "usable": 18,
+       "evaluable": true,
+       "fano": 0.8552772948754064,
+       "control": 0.8486968322603923,
+       "d": 0.006580462615014067
+      },
+      {
+       "cell": "k0.3-t0.6-dplus",
+       "usable": 15,
+       "evaluable": true,
+       "fano": 0.8406225539477855,
+       "control": 0.8410190441985251,
+       "d": -0.0003964902507394304
+      },
+      {
+       "cell": "k0.3-t0.6-dminus",
+       "usable": 17,
+       "evaluable": true,
+       "fano": 0.776105685792993,
+       "control": 0.8258434248322583,
+       "d": -0.049737739039265344
+      }
+     ]
+    }
+   },
+   "stable": true
+  },
+  "secondaries": [
+   {
+    "name": "lockedRun",
+    "level": "1 - 0.05 / 3",
+    "cellsTotal": 27,
+    "steps": {
+     "dt": {
+      "verdict": "no difference",
+      "side": null,
+      "n": 20,
+      "mean": 0.004174501424501424,
+      "lo": -0.02305519943019943,
+      "hi": 0.030444444444444434,
+      "stream": "bootstrap:lockedRun@dt",
+      "cellsEvaluable": 27,
+      "cells": [
+       {
+        "cell": "k0-t0.1-d0",
+        "usable": 20,
+        "evaluable": true,
+        "fano": 0,
+        "control": 0,
+        "d": 0
+       },
+       {
+        "cell": "k0-t0.1-dplus",
+        "usable": 20,
+        "evaluable": true,
+        "fano": 0,
+        "control": 0,
+        "d": 0
+       },
+       {
+        "cell": "k0-t0.1-dminus",
+        "usable": 20,
+        "evaluable": true,
+        "fano": 0,
+        "control": 0,
+        "d": 0
+       },
+       {
+        "cell": "k0-t0.3-d0",
+        "usable": 20,
+        "evaluable": true,
+        "fano": 0.05,
+        "control": 0.08125,
+        "d": -0.03125
+       },
+       {
+        "cell": "k0-t0.3-dplus",
+        "usable": 20,
+        "evaluable": true,
+        "fano": 0.05,
+        "control": 0.05,
+        "d": 0
+       },
+       {
+        "cell": "k0-t0.3-dminus",
+        "usable": 20,
+        "evaluable": true,
+        "fano": 0.05,
+        "control": 0.06875,
+        "d": -0.01875
+       },
+       {
+        "cell": "k0-t0.6-d0",
+        "usable": 20,
+        "evaluable": true,
+        "fano": 0.7,
+        "control": 0.6,
+        "d": 0.1
+       },
+       {
+        "cell": "k0-t0.6-dplus",
+        "usable": 19,
+        "evaluable": true,
+        "fano": 0.42105263157894735,
+        "control": 0.5131578947368421,
+        "d": -0.09210526315789473
+       },
+       {
+        "cell": "k0-t0.6-dminus",
+        "usable": 18,
+        "evaluable": true,
+        "fano": 0.4444444444444444,
+        "control": 0.5138888888888888,
+        "d": -0.06944444444444445
+       },
+       {
+        "cell": "k0.1-t0.1-d0",
+        "usable": 20,
+        "evaluable": true,
+        "fano": 0.05,
+        "control": 0.09375,
+        "d": -0.04375
+       },
+       {
+        "cell": "k0.1-t0.1-dplus",
+        "usable": 20,
+        "evaluable": true,
+        "fano": 0.05,
+        "control": 0.09375,
+        "d": -0.04375
+       },
+       {
+        "cell": "k0.1-t0.1-dminus",
+        "usable": 20,
+        "evaluable": true,
+        "fano": 0.05,
+        "control": 0.0625,
+        "d": -0.0125
+       },
+       {
+        "cell": "k0.1-t0.3-d0",
+        "usable": 20,
+        "evaluable": true,
+        "fano": 0.2,
+        "control": 0.19375,
+        "d": 0.00625
+       },
+       {
+        "cell": "k0.1-t0.3-dplus",
+        "usable": 20,
+        "evaluable": true,
+        "fano": 0.15,
+        "control": 0.18125,
+        "d": -0.03125
+       },
+       {
+        "cell": "k0.1-t0.3-dminus",
+        "usable": 20,
+        "evaluable": true,
+        "fano": 0.3,
+        "control": 0.20625,
+        "d": 0.09375
+       },
+       {
+        "cell": "k0.1-t0.6-d0",
+        "usable": 18,
+        "evaluable": true,
+        "fano": 0.7222222222222222,
+        "control": 0.6944444444444444,
+        "d": 0.027777777777777776
+       },
+       {
+        "cell": "k0.1-t0.6-dplus",
+        "usable": 20,
+        "evaluable": true,
+        "fano": 0.75,
+        "control": 0.53125,
+        "d": 0.21875
+       },
+       {
+        "cell": "k0.1-t0.6-dminus",
+        "usable": 19,
+        "evaluable": true,
+        "fano": 0.5789473684210527,
+        "control": 0.6381578947368421,
+        "d": -0.05921052631578947
+       },
+       {
+        "cell": "k0.3-t0.1-d0",
+        "usable": 20,
+        "evaluable": true,
+        "fano": 1,
+        "control": 1,
+        "d": 0
+       },
+       {
+        "cell": "k0.3-t0.1-dplus",
+        "usable": 20,
+        "evaluable": true,
+        "fano": 1,
+        "control": 1,
+        "d": 0
+       },
+       {
+        "cell": "k0.3-t0.1-dminus",
+        "usable": 20,
+        "evaluable": true,
+        "fano": 1,
+        "control": 1,
+        "d": 0
+       },
+       {
+        "cell": "k0.3-t0.3-d0",
+        "usable": 20,
+        "evaluable": true,
+        "fano": 1,
+        "control": 1,
+        "d": 0
+       },
+       {
+        "cell": "k0.3-t0.3-dplus",
+        "usable": 20,
+        "evaluable": true,
+        "fano": 1,
+        "control": 0.99375,
+        "d": 0.00625
+       },
+       {
+        "cell": "k0.3-t0.3-dminus",
+        "usable": 20,
+        "evaluable": true,
+        "fano": 1,
+        "control": 0.99375,
+        "d": 0.00625
+       },
+       {
+        "cell": "k0.3-t0.6-d0",
+        "usable": 18,
+        "evaluable": true,
+        "fano": 1,
+        "control": 0.9791666666666666,
+        "d": 0.020833333333333332
+       },
+       {
+        "cell": "k0.3-t0.6-dplus",
+        "usable": 15,
+        "evaluable": true,
+        "fano": 1,
+        "control": 0.975,
+        "d": 0.025
+       },
+       {
+        "cell": "k0.3-t0.6-dminus",
+        "usable": 17,
+        "evaluable": true,
+        "fano": 1,
+        "control": 1,
+        "d": 0
+       }
+      ]
+     },
+     "dt/2": {
+      "verdict": "no difference",
+      "side": null,
+      "n": 20,
+      "mean": 0.004174501424501424,
+      "lo": -0.022512464387464386,
+      "hi": 0.03038924501424502,
+      "stream": "bootstrap:lockedRun@dt/2",
+      "cellsEvaluable": 27,
+      "cells": [
+       {
+        "cell": "k0-t0.1-d0",
+        "usable": 20,
+        "evaluable": true,
+        "fano": 0,
+        "control": 0,
+        "d": 0
+       },
+       {
+        "cell": "k0-t0.1-dplus",
+        "usable": 20,
+        "evaluable": true,
+        "fano": 0,
+        "control": 0,
+        "d": 0
+       },
+       {
+        "cell": "k0-t0.1-dminus",
+        "usable": 20,
+        "evaluable": true,
+        "fano": 0,
+        "control": 0,
+        "d": 0
+       },
+       {
+        "cell": "k0-t0.3-d0",
+        "usable": 20,
+        "evaluable": true,
+        "fano": 0.05,
+        "control": 0.08125,
+        "d": -0.03125
+       },
+       {
+        "cell": "k0-t0.3-dplus",
+        "usable": 20,
+        "evaluable": true,
+        "fano": 0.05,
+        "control": 0.05,
+        "d": 0
+       },
+       {
+        "cell": "k0-t0.3-dminus",
+        "usable": 20,
+        "evaluable": true,
+        "fano": 0.05,
+        "control": 0.06875,
+        "d": -0.01875
+       },
+       {
+        "cell": "k0-t0.6-d0",
+        "usable": 20,
+        "evaluable": true,
+        "fano": 0.7,
+        "control": 0.6,
+        "d": 0.1
+       },
+       {
+        "cell": "k0-t0.6-dplus",
+        "usable": 19,
+        "evaluable": true,
+        "fano": 0.42105263157894735,
+        "control": 0.5131578947368421,
+        "d": -0.09210526315789473
+       },
+       {
+        "cell": "k0-t0.6-dminus",
+        "usable": 18,
+        "evaluable": true,
+        "fano": 0.4444444444444444,
+        "control": 0.5138888888888888,
+        "d": -0.06944444444444445
+       },
+       {
+        "cell": "k0.1-t0.1-d0",
+        "usable": 20,
+        "evaluable": true,
+        "fano": 0.05,
+        "control": 0.09375,
+        "d": -0.04375
+       },
+       {
+        "cell": "k0.1-t0.1-dplus",
+        "usable": 20,
+        "evaluable": true,
+        "fano": 0.05,
+        "control": 0.09375,
+        "d": -0.04375
+       },
+       {
+        "cell": "k0.1-t0.1-dminus",
+        "usable": 20,
+        "evaluable": true,
+        "fano": 0.05,
+        "control": 0.0625,
+        "d": -0.0125
+       },
+       {
+        "cell": "k0.1-t0.3-d0",
+        "usable": 20,
+        "evaluable": true,
+        "fano": 0.2,
+        "control": 0.19375,
+        "d": 0.00625
+       },
+       {
+        "cell": "k0.1-t0.3-dplus",
+        "usable": 20,
+        "evaluable": true,
+        "fano": 0.15,
+        "control": 0.18125,
+        "d": -0.03125
+       },
+       {
+        "cell": "k0.1-t0.3-dminus",
+        "usable": 20,
+        "evaluable": true,
+        "fano": 0.3,
+        "control": 0.20625,
+        "d": 0.09375
+       },
+       {
+        "cell": "k0.1-t0.6-d0",
+        "usable": 18,
+        "evaluable": true,
+        "fano": 0.7222222222222222,
+        "control": 0.6944444444444444,
+        "d": 0.027777777777777776
+       },
+       {
+        "cell": "k0.1-t0.6-dplus",
+        "usable": 20,
+        "evaluable": true,
+        "fano": 0.75,
+        "control": 0.53125,
+        "d": 0.21875
+       },
+       {
+        "cell": "k0.1-t0.6-dminus",
+        "usable": 19,
+        "evaluable": true,
+        "fano": 0.5789473684210527,
+        "control": 0.6381578947368421,
+        "d": -0.05921052631578947
+       },
+       {
+        "cell": "k0.3-t0.1-d0",
+        "usable": 20,
+        "evaluable": true,
+        "fano": 1,
+        "control": 1,
+        "d": 0
+       },
+       {
+        "cell": "k0.3-t0.1-dplus",
+        "usable": 20,
+        "evaluable": true,
+        "fano": 1,
+        "control": 1,
+        "d": 0
+       },
+       {
+        "cell": "k0.3-t0.1-dminus",
+        "usable": 20,
+        "evaluable": true,
+        "fano": 1,
+        "control": 1,
+        "d": 0
+       },
+       {
+        "cell": "k0.3-t0.3-d0",
+        "usable": 20,
+        "evaluable": true,
+        "fano": 1,
+        "control": 1,
+        "d": 0
+       },
+       {
+        "cell": "k0.3-t0.3-dplus",
+        "usable": 20,
+        "evaluable": true,
+        "fano": 1,
+        "control": 0.99375,
+        "d": 0.00625
+       },
+       {
+        "cell": "k0.3-t0.3-dminus",
+        "usable": 20,
+        "evaluable": true,
+        "fano": 1,
+        "control": 0.99375,
+        "d": 0.00625
+       },
+       {
+        "cell": "k0.3-t0.6-d0",
+        "usable": 18,
+        "evaluable": true,
+        "fano": 1,
+        "control": 0.9791666666666666,
+        "d": 0.020833333333333332
+       },
+       {
+        "cell": "k0.3-t0.6-dplus",
+        "usable": 15,
+        "evaluable": true,
+        "fano": 1,
+        "control": 0.975,
+        "d": 0.025
+       },
+       {
+        "cell": "k0.3-t0.6-dminus",
+        "usable": 17,
+        "evaluable": true,
+        "fano": 1,
+        "control": 1,
+        "d": 0
+       }
+      ]
+     },
+     "dt/4": {
+      "verdict": "no difference",
+      "side": null,
+      "n": 20,
+      "mean": 0.004174501424501424,
+      "lo": -0.02208084045584046,
+      "hi": 0.030087606837606834,
+      "stream": "bootstrap:lockedRun@dt/4",
+      "cellsEvaluable": 27,
+      "cells": [
+       {
+        "cell": "k0-t0.1-d0",
+        "usable": 20,
+        "evaluable": true,
+        "fano": 0,
+        "control": 0,
+        "d": 0
+       },
+       {
+        "cell": "k0-t0.1-dplus",
+        "usable": 20,
+        "evaluable": true,
+        "fano": 0,
+        "control": 0,
+        "d": 0
+       },
+       {
+        "cell": "k0-t0.1-dminus",
+        "usable": 20,
+        "evaluable": true,
+        "fano": 0,
+        "control": 0,
+        "d": 0
+       },
+       {
+        "cell": "k0-t0.3-d0",
+        "usable": 20,
+        "evaluable": true,
+        "fano": 0.05,
+        "control": 0.08125,
+        "d": -0.03125
+       },
+       {
+        "cell": "k0-t0.3-dplus",
+        "usable": 20,
+        "evaluable": true,
+        "fano": 0.05,
+        "control": 0.05,
+        "d": 0
+       },
+       {
+        "cell": "k0-t0.3-dminus",
+        "usable": 20,
+        "evaluable": true,
+        "fano": 0.05,
+        "control": 0.06875,
+        "d": -0.01875
+       },
+       {
+        "cell": "k0-t0.6-d0",
+        "usable": 20,
+        "evaluable": true,
+        "fano": 0.7,
+        "control": 0.6,
+        "d": 0.1
+       },
+       {
+        "cell": "k0-t0.6-dplus",
+        "usable": 19,
+        "evaluable": true,
+        "fano": 0.42105263157894735,
+        "control": 0.5131578947368421,
+        "d": -0.09210526315789473
+       },
+       {
+        "cell": "k0-t0.6-dminus",
+        "usable": 18,
+        "evaluable": true,
+        "fano": 0.4444444444444444,
+        "control": 0.5138888888888888,
+        "d": -0.06944444444444445
+       },
+       {
+        "cell": "k0.1-t0.1-d0",
+        "usable": 20,
+        "evaluable": true,
+        "fano": 0.05,
+        "control": 0.09375,
+        "d": -0.04375
+       },
+       {
+        "cell": "k0.1-t0.1-dplus",
+        "usable": 20,
+        "evaluable": true,
+        "fano": 0.05,
+        "control": 0.09375,
+        "d": -0.04375
+       },
+       {
+        "cell": "k0.1-t0.1-dminus",
+        "usable": 20,
+        "evaluable": true,
+        "fano": 0.05,
+        "control": 0.0625,
+        "d": -0.0125
+       },
+       {
+        "cell": "k0.1-t0.3-d0",
+        "usable": 20,
+        "evaluable": true,
+        "fano": 0.2,
+        "control": 0.19375,
+        "d": 0.00625
+       },
+       {
+        "cell": "k0.1-t0.3-dplus",
+        "usable": 20,
+        "evaluable": true,
+        "fano": 0.15,
+        "control": 0.18125,
+        "d": -0.03125
+       },
+       {
+        "cell": "k0.1-t0.3-dminus",
+        "usable": 20,
+        "evaluable": true,
+        "fano": 0.3,
+        "control": 0.20625,
+        "d": 0.09375
+       },
+       {
+        "cell": "k0.1-t0.6-d0",
+        "usable": 18,
+        "evaluable": true,
+        "fano": 0.7222222222222222,
+        "control": 0.6944444444444444,
+        "d": 0.027777777777777776
+       },
+       {
+        "cell": "k0.1-t0.6-dplus",
+        "usable": 20,
+        "evaluable": true,
+        "fano": 0.75,
+        "control": 0.53125,
+        "d": 0.21875
+       },
+       {
+        "cell": "k0.1-t0.6-dminus",
+        "usable": 19,
+        "evaluable": true,
+        "fano": 0.5789473684210527,
+        "control": 0.6381578947368421,
+        "d": -0.05921052631578947
+       },
+       {
+        "cell": "k0.3-t0.1-d0",
+        "usable": 20,
+        "evaluable": true,
+        "fano": 1,
+        "control": 1,
+        "d": 0
+       },
+       {
+        "cell": "k0.3-t0.1-dplus",
+        "usable": 20,
+        "evaluable": true,
+        "fano": 1,
+        "control": 1,
+        "d": 0
+       },
+       {
+        "cell": "k0.3-t0.1-dminus",
+        "usable": 20,
+        "evaluable": true,
+        "fano": 1,
+        "control": 1,
+        "d": 0
+       },
+       {
+        "cell": "k0.3-t0.3-d0",
+        "usable": 20,
+        "evaluable": true,
+        "fano": 1,
+        "control": 1,
+        "d": 0
+       },
+       {
+        "cell": "k0.3-t0.3-dplus",
+        "usable": 20,
+        "evaluable": true,
+        "fano": 1,
+        "control": 0.99375,
+        "d": 0.00625
+       },
+       {
+        "cell": "k0.3-t0.3-dminus",
+        "usable": 20,
+        "evaluable": true,
+        "fano": 1,
+        "control": 0.99375,
+        "d": 0.00625
+       },
+       {
+        "cell": "k0.3-t0.6-d0",
+        "usable": 18,
+        "evaluable": true,
+        "fano": 1,
+        "control": 0.9791666666666666,
+        "d": 0.020833333333333332
+       },
+       {
+        "cell": "k0.3-t0.6-dplus",
+        "usable": 15,
+        "evaluable": true,
+        "fano": 1,
+        "control": 0.975,
+        "d": 0.025
+       },
+       {
+        "cell": "k0.3-t0.6-dminus",
+        "usable": 17,
+        "evaluable": true,
+        "fano": 1,
+        "control": 1,
+        "d": 0
+       }
+      ]
+     }
+    },
+    "stable": true
+   },
+   {
+    "name": "cycleRun",
+    "level": "1 - 0.05 / 3",
+    "cellsTotal": 27,
+    "steps": {
+     "dt": {
+      "verdict": "no difference",
+      "side": null,
+      "n": 20,
+      "mean": -0.007754273504273504,
+      "lo": -0.01859579772079772,
+      "hi": 0.003904202279202279,
+      "stream": "bootstrap:cycleRun@dt",
+      "cellsEvaluable": 27,
+      "cells": [
+       {
+        "cell": "k0-t0.1-d0",
+        "usable": 20,
+        "evaluable": true,
+        "fano": 0,
+        "control": 0,
+        "d": 0
+       },
+       {
+        "cell": "k0-t0.1-dplus",
+        "usable": 20,
+        "evaluable": true,
+        "fano": 0,
+        "control": 0,
+        "d": 0
+       },
+       {
+        "cell": "k0-t0.1-dminus",
+        "usable": 20,
+        "evaluable": true,
+        "fano": 0,
+        "control": 0,
+        "d": 0
+       },
+       {
+        "cell": "k0-t0.3-d0",
+        "usable": 20,
+        "evaluable": true,
+        "fano": 0,
+        "control": 0.00625,
+        "d": -0.00625
+       },
+       {
+        "cell": "k0-t0.3-dplus",
+        "usable": 20,
+        "evaluable": true,
+        "fano": 0,
+        "control": 0.00625,
+        "d": -0.00625
+       },
+       {
+        "cell": "k0-t0.3-dminus",
+        "usable": 20,
+        "evaluable": true,
+        "fano": 0,
+        "control": 0.0125,
+        "d": -0.0125
+       },
+       {
+        "cell": "k0-t0.6-d0",
+        "usable": 20,
+        "evaluable": true,
+        "fano": 0,
+        "control": 0.03125,
+        "d": -0.03125
+       },
+       {
+        "cell": "k0-t0.6-dplus",
+        "usable": 19,
+        "evaluable": true,
+        "fano": 0.10526315789473684,
+        "control": 0.02631578947368421,
+        "d": 0.07894736842105263
+       },
+       {
+        "cell": "k0-t0.6-dminus",
+        "usable": 18,
+        "evaluable": true,
+        "fano": 0.05555555555555555,
+        "control": 0.027777777777777776,
+        "d": 0.027777777777777776
+       },
+       {
+        "cell": "k0.1-t0.1-d0",
+        "usable": 20,
+        "evaluable": true,
+        "fano": 0.05,
+        "control": 0.09375,
+        "d": -0.04375
+       },
+       {
+        "cell": "k0.1-t0.1-dplus",
+        "usable": 20,
+        "evaluable": true,
+        "fano": 0,
+        "control": 0.0625,
+        "d": -0.0625
+       },
+       {
+        "cell": "k0.1-t0.1-dminus",
+        "usable": 20,
+        "evaluable": true,
+        "fano": 0.05,
+        "control": 0.08125,
+        "d": -0.03125
+       },
+       {
+        "cell": "k0.1-t0.3-d0",
+        "usable": 20,
+        "evaluable": true,
+        "fano": 0.05,
+        "control": 0.08125,
+        "d": -0.03125
+       },
+       {
+        "cell": "k0.1-t0.3-dplus",
+        "usable": 20,
+        "evaluable": true,
+        "fano": 0.15,
+        "control": 0.1,
+        "d": 0.05
+       },
+       {
+        "cell": "k0.1-t0.3-dminus",
+        "usable": 20,
+        "evaluable": true,
+        "fano": 0,
+        "control": 0.0625,
+        "d": -0.0625
+       },
+       {
+        "cell": "k0.1-t0.6-d0",
+        "usable": 18,
+        "evaluable": true,
+        "fano": 0.05555555555555555,
+        "control": 0.04861111111111111,
+        "d": 0.006944444444444444
+       },
+       {
+        "cell": "k0.1-t0.6-dplus",
+        "usable": 20,
+        "evaluable": true,
+        "fano": 0.05,
+        "control": 0.075,
+        "d": -0.025
+       },
+       {
+        "cell": "k0.1-t0.6-dminus",
+        "usable": 19,
+        "evaluable": true,
+        "fano": 0,
+        "control": 0.046052631578947366,
+        "d": -0.046052631578947366
+       },
+       {
+        "cell": "k0.3-t0.1-d0",
+        "usable": 20,
+        "evaluable": true,
+        "fano": 0,
+        "control": 0,
+        "d": 0
+       },
+       {
+        "cell": "k0.3-t0.1-dplus",
+        "usable": 20,
+        "evaluable": true,
+        "fano": 0,
+        "control": 0,
+        "d": 0
+       },
+       {
+        "cell": "k0.3-t0.1-dminus",
+        "usable": 20,
+        "evaluable": true,
+        "fano": 0,
+        "control": 0,
+        "d": 0
+       },
+       {
+        "cell": "k0.3-t0.3-d0",
+        "usable": 20,
+        "evaluable": true,
+        "fano": 0,
+        "control": 0,
+        "d": 0
+       },
+       {
+        "cell": "k0.3-t0.3-dplus",
+        "usable": 20,
+        "evaluable": true,
+        "fano": 0,
+        "control": 0,
+        "d": 0
+       },
+       {
+        "cell": "k0.3-t0.3-dminus",
+        "usable": 20,
+        "evaluable": true,
+        "fano": 0,
+        "control": 0,
+        "d": 0
+       },
+       {
+        "cell": "k0.3-t0.6-d0",
+        "usable": 18,
+        "evaluable": true,
+        "fano": 0,
+        "control": 0,
+        "d": 0
+       },
+       {
+        "cell": "k0.3-t0.6-dplus",
+        "usable": 15,
+        "evaluable": true,
+        "fano": 0,
+        "control": 0,
+        "d": 0
+       },
+       {
+        "cell": "k0.3-t0.6-dminus",
+        "usable": 17,
+        "evaluable": true,
+        "fano": 0,
+        "control": 0,
+        "d": 0
+       }
+      ]
+     },
+     "dt/2": {
+      "verdict": "no difference",
+      "side": null,
+      "n": 20,
+      "mean": -0.007754273504273504,
+      "lo": -0.018763176638176643,
+      "hi": 0.003721509971509972,
+      "stream": "bootstrap:cycleRun@dt/2",
+      "cellsEvaluable": 27,
+      "cells": [
+       {
+        "cell": "k0-t0.1-d0",
+        "usable": 20,
+        "evaluable": true,
+        "fano": 0,
+        "control": 0,
+        "d": 0
+       },
+       {
+        "cell": "k0-t0.1-dplus",
+        "usable": 20,
+        "evaluable": true,
+        "fano": 0,
+        "control": 0,
+        "d": 0
+       },
+       {
+        "cell": "k0-t0.1-dminus",
+        "usable": 20,
+        "evaluable": true,
+        "fano": 0,
+        "control": 0,
+        "d": 0
+       },
+       {
+        "cell": "k0-t0.3-d0",
+        "usable": 20,
+        "evaluable": true,
+        "fano": 0,
+        "control": 0.00625,
+        "d": -0.00625
+       },
+       {
+        "cell": "k0-t0.3-dplus",
+        "usable": 20,
+        "evaluable": true,
+        "fano": 0,
+        "control": 0.00625,
+        "d": -0.00625
+       },
+       {
+        "cell": "k0-t0.3-dminus",
+        "usable": 20,
+        "evaluable": true,
+        "fano": 0,
+        "control": 0.0125,
+        "d": -0.0125
+       },
+       {
+        "cell": "k0-t0.6-d0",
+        "usable": 20,
+        "evaluable": true,
+        "fano": 0,
+        "control": 0.03125,
+        "d": -0.03125
+       },
+       {
+        "cell": "k0-t0.6-dplus",
+        "usable": 19,
+        "evaluable": true,
+        "fano": 0.10526315789473684,
+        "control": 0.02631578947368421,
+        "d": 0.07894736842105263
+       },
+       {
+        "cell": "k0-t0.6-dminus",
+        "usable": 18,
+        "evaluable": true,
+        "fano": 0.05555555555555555,
+        "control": 0.027777777777777776,
+        "d": 0.027777777777777776
+       },
+       {
+        "cell": "k0.1-t0.1-d0",
+        "usable": 20,
+        "evaluable": true,
+        "fano": 0.05,
+        "control": 0.09375,
+        "d": -0.04375
+       },
+       {
+        "cell": "k0.1-t0.1-dplus",
+        "usable": 20,
+        "evaluable": true,
+        "fano": 0,
+        "control": 0.0625,
+        "d": -0.0625
+       },
+       {
+        "cell": "k0.1-t0.1-dminus",
+        "usable": 20,
+        "evaluable": true,
+        "fano": 0.05,
+        "control": 0.08125,
+        "d": -0.03125
+       },
+       {
+        "cell": "k0.1-t0.3-d0",
+        "usable": 20,
+        "evaluable": true,
+        "fano": 0.05,
+        "control": 0.08125,
+        "d": -0.03125
+       },
+       {
+        "cell": "k0.1-t0.3-dplus",
+        "usable": 20,
+        "evaluable": true,
+        "fano": 0.15,
+        "control": 0.1,
+        "d": 0.05
+       },
+       {
+        "cell": "k0.1-t0.3-dminus",
+        "usable": 20,
+        "evaluable": true,
+        "fano": 0,
+        "control": 0.0625,
+        "d": -0.0625
+       },
+       {
+        "cell": "k0.1-t0.6-d0",
+        "usable": 18,
+        "evaluable": true,
+        "fano": 0.05555555555555555,
+        "control": 0.04861111111111111,
+        "d": 0.006944444444444444
+       },
+       {
+        "cell": "k0.1-t0.6-dplus",
+        "usable": 20,
+        "evaluable": true,
+        "fano": 0.05,
+        "control": 0.075,
+        "d": -0.025
+       },
+       {
+        "cell": "k0.1-t0.6-dminus",
+        "usable": 19,
+        "evaluable": true,
+        "fano": 0,
+        "control": 0.046052631578947366,
+        "d": -0.046052631578947366
+       },
+       {
+        "cell": "k0.3-t0.1-d0",
+        "usable": 20,
+        "evaluable": true,
+        "fano": 0,
+        "control": 0,
+        "d": 0
+       },
+       {
+        "cell": "k0.3-t0.1-dplus",
+        "usable": 20,
+        "evaluable": true,
+        "fano": 0,
+        "control": 0,
+        "d": 0
+       },
+       {
+        "cell": "k0.3-t0.1-dminus",
+        "usable": 20,
+        "evaluable": true,
+        "fano": 0,
+        "control": 0,
+        "d": 0
+       },
+       {
+        "cell": "k0.3-t0.3-d0",
+        "usable": 20,
+        "evaluable": true,
+        "fano": 0,
+        "control": 0,
+        "d": 0
+       },
+       {
+        "cell": "k0.3-t0.3-dplus",
+        "usable": 20,
+        "evaluable": true,
+        "fano": 0,
+        "control": 0,
+        "d": 0
+       },
+       {
+        "cell": "k0.3-t0.3-dminus",
+        "usable": 20,
+        "evaluable": true,
+        "fano": 0,
+        "control": 0,
+        "d": 0
+       },
+       {
+        "cell": "k0.3-t0.6-d0",
+        "usable": 18,
+        "evaluable": true,
+        "fano": 0,
+        "control": 0,
+        "d": 0
+       },
+       {
+        "cell": "k0.3-t0.6-dplus",
+        "usable": 15,
+        "evaluable": true,
+        "fano": 0,
+        "control": 0,
+        "d": 0
+       },
+       {
+        "cell": "k0.3-t0.6-dminus",
+        "usable": 17,
+        "evaluable": true,
+        "fano": 0,
+        "control": 0,
+        "d": 0
+       }
+      ]
+     },
+     "dt/4": {
+      "verdict": "no difference",
+      "side": null,
+      "n": 20,
+      "mean": -0.007754273504273504,
+      "lo": -0.01865562678062678,
+      "hi": 0.0037927350427350423,
+      "stream": "bootstrap:cycleRun@dt/4",
+      "cellsEvaluable": 27,
+      "cells": [
+       {
+        "cell": "k0-t0.1-d0",
+        "usable": 20,
+        "evaluable": true,
+        "fano": 0,
+        "control": 0,
+        "d": 0
+       },
+       {
+        "cell": "k0-t0.1-dplus",
+        "usable": 20,
+        "evaluable": true,
+        "fano": 0,
+        "control": 0,
+        "d": 0
+       },
+       {
+        "cell": "k0-t0.1-dminus",
+        "usable": 20,
+        "evaluable": true,
+        "fano": 0,
+        "control": 0,
+        "d": 0
+       },
+       {
+        "cell": "k0-t0.3-d0",
+        "usable": 20,
+        "evaluable": true,
+        "fano": 0,
+        "control": 0.00625,
+        "d": -0.00625
+       },
+       {
+        "cell": "k0-t0.3-dplus",
+        "usable": 20,
+        "evaluable": true,
+        "fano": 0,
+        "control": 0.00625,
+        "d": -0.00625
+       },
+       {
+        "cell": "k0-t0.3-dminus",
+        "usable": 20,
+        "evaluable": true,
+        "fano": 0,
+        "control": 0.0125,
+        "d": -0.0125
+       },
+       {
+        "cell": "k0-t0.6-d0",
+        "usable": 20,
+        "evaluable": true,
+        "fano": 0,
+        "control": 0.03125,
+        "d": -0.03125
+       },
+       {
+        "cell": "k0-t0.6-dplus",
+        "usable": 19,
+        "evaluable": true,
+        "fano": 0.10526315789473684,
+        "control": 0.02631578947368421,
+        "d": 0.07894736842105263
+       },
+       {
+        "cell": "k0-t0.6-dminus",
+        "usable": 18,
+        "evaluable": true,
+        "fano": 0.05555555555555555,
+        "control": 0.027777777777777776,
+        "d": 0.027777777777777776
+       },
+       {
+        "cell": "k0.1-t0.1-d0",
+        "usable": 20,
+        "evaluable": true,
+        "fano": 0.05,
+        "control": 0.09375,
+        "d": -0.04375
+       },
+       {
+        "cell": "k0.1-t0.1-dplus",
+        "usable": 20,
+        "evaluable": true,
+        "fano": 0,
+        "control": 0.0625,
+        "d": -0.0625
+       },
+       {
+        "cell": "k0.1-t0.1-dminus",
+        "usable": 20,
+        "evaluable": true,
+        "fano": 0.05,
+        "control": 0.08125,
+        "d": -0.03125
+       },
+       {
+        "cell": "k0.1-t0.3-d0",
+        "usable": 20,
+        "evaluable": true,
+        "fano": 0.05,
+        "control": 0.08125,
+        "d": -0.03125
+       },
+       {
+        "cell": "k0.1-t0.3-dplus",
+        "usable": 20,
+        "evaluable": true,
+        "fano": 0.15,
+        "control": 0.1,
+        "d": 0.05
+       },
+       {
+        "cell": "k0.1-t0.3-dminus",
+        "usable": 20,
+        "evaluable": true,
+        "fano": 0,
+        "control": 0.0625,
+        "d": -0.0625
+       },
+       {
+        "cell": "k0.1-t0.6-d0",
+        "usable": 18,
+        "evaluable": true,
+        "fano": 0.05555555555555555,
+        "control": 0.04861111111111111,
+        "d": 0.006944444444444444
+       },
+       {
+        "cell": "k0.1-t0.6-dplus",
+        "usable": 20,
+        "evaluable": true,
+        "fano": 0.05,
+        "control": 0.075,
+        "d": -0.025
+       },
+       {
+        "cell": "k0.1-t0.6-dminus",
+        "usable": 19,
+        "evaluable": true,
+        "fano": 0,
+        "control": 0.046052631578947366,
+        "d": -0.046052631578947366
+       },
+       {
+        "cell": "k0.3-t0.1-d0",
+        "usable": 20,
+        "evaluable": true,
+        "fano": 0,
+        "control": 0,
+        "d": 0
+       },
+       {
+        "cell": "k0.3-t0.1-dplus",
+        "usable": 20,
+        "evaluable": true,
+        "fano": 0,
+        "control": 0,
+        "d": 0
+       },
+       {
+        "cell": "k0.3-t0.1-dminus",
+        "usable": 20,
+        "evaluable": true,
+        "fano": 0,
+        "control": 0,
+        "d": 0
+       },
+       {
+        "cell": "k0.3-t0.3-d0",
+        "usable": 20,
+        "evaluable": true,
+        "fano": 0,
+        "control": 0,
+        "d": 0
+       },
+       {
+        "cell": "k0.3-t0.3-dplus",
+        "usable": 20,
+        "evaluable": true,
+        "fano": 0,
+        "control": 0,
+        "d": 0
+       },
+       {
+        "cell": "k0.3-t0.3-dminus",
+        "usable": 20,
+        "evaluable": true,
+        "fano": 0,
+        "control": 0,
+        "d": 0
+       },
+       {
+        "cell": "k0.3-t0.6-d0",
+        "usable": 18,
+        "evaluable": true,
+        "fano": 0,
+        "control": 0,
+        "d": 0
+       },
+       {
+        "cell": "k0.3-t0.6-dplus",
+        "usable": 15,
+        "evaluable": true,
+        "fano": 0,
+        "control": 0,
+        "d": 0
+       },
+       {
+        "cell": "k0.3-t0.6-dminus",
+        "usable": 17,
+        "evaluable": true,
+        "fano": 0,
+        "control": 0,
+        "d": 0
+       }
+      ]
+     }
+    },
+    "stable": true
+   },
+   {
+    "name": "finalFrequencySpread",
+    "level": "1 - 0.05 / 3",
+    "cellsTotal": 27,
+    "steps": {
+     "dt": {
+      "verdict": "no difference",
+      "side": null,
+      "n": 20,
+      "mean": 0.013852618923016442,
+      "lo": -0.03101944649796821,
+      "hi": 0.06475334237222324,
+      "stream": "bootstrap:finalFrequencySpread@dt",
+      "cellsEvaluable": 27,
+      "cells": [
+       {
+        "cell": "k0-t0.1-d0",
+        "usable": 20,
+        "evaluable": true,
+        "fano": 1.4246591993706192,
+        "control": 1.4074103391103865,
+        "d": 0.01724886026023293
+       },
+       {
+        "cell": "k0-t0.1-dplus",
+        "usable": 20,
+        "evaluable": true,
+        "fano": 1.4545369336011074,
+        "control": 1.409207845560746,
+        "d": 0.04532908804036146
+       },
+       {
+        "cell": "k0-t0.1-dminus",
+        "usable": 20,
+        "evaluable": true,
+        "fano": 1.4139102947681357,
+        "control": 1.4042989290779864,
+        "d": 0.009611365690149587
+       },
+       {
+        "cell": "k0-t0.3-d0",
+        "usable": 20,
+        "evaluable": true,
+        "fano": 1.1805435240707713,
+        "control": 1.1370162410302953,
+        "d": 0.043527283040476046
+       },
+       {
+        "cell": "k0-t0.3-dplus",
+        "usable": 20,
+        "evaluable": true,
+        "fano": 1.1589877754391495,
+        "control": 1.1428775517681877,
+        "d": 0.016110223670961276
+       },
+       {
+        "cell": "k0-t0.3-dminus",
+        "usable": 20,
+        "evaluable": true,
+        "fano": 1.1223610341898484,
+        "control": 1.1065004688741116,
+        "d": 0.015860565315736617
+       },
+       {
+        "cell": "k0-t0.6-d0",
+        "usable": 20,
+        "evaluable": true,
+        "fano": 0.30265215294521497,
+        "control": 0.3468931898093405,
+        "d": -0.04424103686412543
+       },
+       {
+        "cell": "k0-t0.6-dplus",
+        "usable": 19,
+        "evaluable": true,
+        "fano": 0.6453753227785748,
+        "control": 0.4788694789069149,
+        "d": 0.16650584387165993
+       },
+       {
+        "cell": "k0-t0.6-dminus",
+        "usable": 18,
+        "evaluable": true,
+        "fano": 0.48179217279439157,
+        "control": 0.4703256682638707,
+        "d": 0.011466504530520782
+       },
+       {
+        "cell": "k0.1-t0.1-d0",
+        "usable": 20,
+        "evaluable": true,
+        "fano": 1.1387527469308678,
+        "control": 1.0696831665476079,
+        "d": 0.06906958038326
+       },
+       {
+        "cell": "k0.1-t0.1-dplus",
+        "usable": 20,
+        "evaluable": true,
+        "fano": 1.0284525306966692,
+        "control": 1.1158612879406364,
+        "d": -0.08740875724396735
+       },
+       {
+        "cell": "k0.1-t0.1-dminus",
+        "usable": 20,
+        "evaluable": true,
+        "fano": 1.2320721851246135,
+        "control": 1.0746754056596346,
+        "d": 0.1573967794649789
+       },
+       {
+        "cell": "k0.1-t0.3-d0",
+        "usable": 20,
+        "evaluable": true,
+        "fano": 0.8785001564139148,
+        "control": 0.8042589470038521,
+        "d": 0.0742412094100624
+       },
+       {
+        "cell": "k0.1-t0.3-dplus",
+        "usable": 20,
+        "evaluable": true,
+        "fano": 0.8875869106125928,
+        "control": 0.8606652111626483,
+        "d": 0.026921699449944325
+       },
+       {
+        "cell": "k0.1-t0.3-dminus",
+        "usable": 20,
+        "evaluable": true,
+        "fano": 0.7729811718689786,
+        "control": 0.8584160592976181,
+        "d": -0.08543488742863943
+       },
+       {
+        "cell": "k0.1-t0.6-d0",
+        "usable": 18,
+        "evaluable": true,
+        "fano": 0.17273238068968821,
+        "control": 0.21270805773198023,
+        "d": -0.03997567704229199
+       },
+       {
+        "cell": "k0.1-t0.6-dplus",
+        "usable": 20,
+        "evaluable": true,
+        "fano": 0.2531384333990306,
+        "control": 0.3056774289517171,
+        "d": -0.05253899555268663
+       },
+       {
+        "cell": "k0.1-t0.6-dminus",
+        "usable": 19,
+        "evaluable": true,
+        "fano": 0.37347982921943856,
+        "control": 0.3344669884596368,
+        "d": 0.03901284075980172
+       },
+       {
+        "cell": "k0.3-t0.1-d0",
+        "usable": 20,
+        "evaluable": true,
+        "fano": 1.2170819907453279e-15,
+        "control": 8.795048023202412e-16,
+        "d": 3.3757718842508665e-16
+       },
+       {
+        "cell": "k0.3-t0.1-dplus",
+        "usable": 20,
+        "evaluable": true,
+        "fano": 4.496403249731884e-16,
+        "control": 4.981258461267401e-16,
+        "d": -4.848552115355176e-17
+       },
+       {
+        "cell": "k0.3-t0.1-dminus",
+        "usable": 20,
+        "evaluable": true,
+        "fano": 3.226585665316861e-16,
+        "control": 9.854530386155248e-16,
+        "d": -6.627944720838386e-16
+       },
+       {
+        "cell": "k0.3-t0.3-d0",
+        "usable": 20,
+        "evaluable": true,
+        "fano": 8.682428220829763e-10,
+        "control": 0.000017089612605547187,
+        "d": -0.000017088744362725104
+       },
+       {
+        "cell": "k0.3-t0.3-dplus",
+        "usable": 20,
+        "evaluable": true,
+        "fano": 2.7024553483911974e-9,
+        "control": 0.000056866063039701186,
+        "d": -0.000056863360584352796
+       },
+       {
+        "cell": "k0.3-t0.3-dminus",
+        "usable": 20,
+        "evaluable": true,
+        "fano": 0.000043463021025982876,
+        "control": 0.00017828177602761895,
+        "d": -0.0001348187550016361
+       },
+       {
+        "cell": "k0.3-t0.6-d0",
+        "usable": 18,
+        "evaluable": true,
+        "fano": 0.000006132245926931339,
+        "control": 0.0005766672585632735,
+        "d": -0.0005705350126363422
+       },
+       {
+        "cell": "k0.3-t0.6-dplus",
+        "usable": 15,
+        "evaluable": true,
+        "fano": 3.298313106525619e-7,
+        "control": 0.006356568042182443,
+        "d": -0.006356238210871791
+       },
+       {
+        "cell": "k0.3-t0.6-dminus",
+        "usable": 17,
+        "evaluable": true,
+        "fano": 0.000004359688152144276,
+        "control": 5.860081372867283e-7,
+        "d": 0.000003773680014857548
+       }
+      ]
+     },
+     "dt/2": {
+      "verdict": "no difference",
+      "side": null,
+      "n": 20,
+      "mean": 0.013856847235670045,
+      "lo": -0.03011363306708214,
+      "hi": 0.06346218175548414,
+      "stream": "bootstrap:finalFrequencySpread@dt/2",
+      "cellsEvaluable": 27,
+      "cells": [
+       {
+        "cell": "k0-t0.1-d0",
+        "usable": 20,
+        "evaluable": true,
+        "fano": 1.4246591995670728,
+        "control": 1.4074103394841693,
+        "d": 0.017248860082903456
+       },
+       {
+        "cell": "k0-t0.1-dplus",
+        "usable": 20,
+        "evaluable": true,
+        "fano": 1.454536933964801,
+        "control": 1.4092078457072768,
+        "d": 0.045329088257524096
+       },
+       {
+        "cell": "k0-t0.1-dminus",
+        "usable": 20,
+        "evaluable": true,
+        "fano": 1.413910294918656,
+        "control": 1.404298929204011,
+        "d": 0.009611365714644571
+       },
+       {
+        "cell": "k0-t0.3-d0",
+        "usable": 20,
+        "evaluable": true,
+        "fano": 1.1805435848555674,
+        "control": 1.137016348022389,
+        "d": 0.04352723683317839
+       },
+       {
+        "cell": "k0-t0.3-dplus",
+        "usable": 20,
+        "evaluable": true,
+        "fano": 1.1589877915720215,
+        "control": 1.1428775529486899,
+        "d": 0.016110238623331663
+       },
+       {
+        "cell": "k0-t0.3-dminus",
+        "usable": 20,
+        "evaluable": true,
+        "fano": 1.1223610270589741,
+        "control": 1.1065004457948073,
+        "d": 0.015860581264166847
+       },
+       {
+        "cell": "k0-t0.6-d0",
+        "usable": 20,
+        "evaluable": true,
+        "fano": 0.302652066247488,
+        "control": 0.34689316665676423,
+        "d": -0.04424110040927621
+       },
+       {
+        "cell": "k0-t0.6-dplus",
+        "usable": 19,
+        "evaluable": true,
+        "fano": 0.6453753315434521,
+        "control": 0.4788696888926184,
+        "d": 0.1665056426508337
+       },
+       {
+        "cell": "k0-t0.6-dminus",
+        "usable": 18,
+        "evaluable": true,
+        "fano": 0.48179218540519486,
+        "control": 0.4703256783639172,
+        "d": 0.011466507041277623
+       },
+       {
+        "cell": "k0.1-t0.1-d0",
+        "usable": 20,
+        "evaluable": true,
+        "fano": 1.1387527470584196,
+        "control": 1.0696831670825575,
+        "d": 0.06906957997586227
+       },
+       {
+        "cell": "k0.1-t0.1-dplus",
+        "usable": 20,
+        "evaluable": true,
+        "fano": 1.0284525311018338,
+        "control": 1.1158612878227756,
+        "d": -0.0874087567209418
+       },
+       {
+        "cell": "k0.1-t0.1-dminus",
+        "usable": 20,
+        "evaluable": true,
+        "fano": 1.2320721854690224,
+        "control": 1.0746754055129404,
+        "d": 0.1573967799560823
+       },
+       {
+        "cell": "k0.1-t0.3-d0",
+        "usable": 20,
+        "evaluable": true,
+        "fano": 0.8785001464217362,
+        "control": 0.804258957409002,
+        "d": 0.07424118901273397
+       },
+       {
+        "cell": "k0.1-t0.3-dplus",
+        "usable": 20,
+        "evaluable": true,
+        "fano": 0.8876965659669246,
+        "control": 0.8606651874216042,
+        "d": 0.027031378545320433
+       },
+       {
+        "cell": "k0.1-t0.3-dminus",
+        "usable": 20,
+        "evaluable": true,
+        "fano": 0.7729811022001638,
+        "control": 0.8584157791825622,
+        "d": -0.0854346769823984
+       },
+       {
+        "cell": "k0.1-t0.6-d0",
+        "usable": 18,
+        "evaluable": true,
+        "fano": 0.17273266453838737,
+        "control": 0.212708015458373,
+        "d": -0.039975350919985636
+       },
+       {
+        "cell": "k0.1-t0.6-dplus",
+        "usable": 20,
+        "evaluable": true,
+        "fano": 0.2531384301562963,
+        "control": 0.30567740042989994,
+        "d": -0.0525389702736037
+       },
+       {
+        "cell": "k0.1-t0.6-dminus",
+        "usable": 19,
+        "evaluable": true,
+        "fano": 0.3734798688993563,
+        "control": 0.334467020744458,
+        "d": 0.03901284815489827
+       },
+       {
+        "cell": "k0.3-t0.1-d0",
+        "usable": 20,
+        "evaluable": true,
+        "fano": 1.9907686610309837e-15,
+        "control": 9.89919951566165e-16,
+        "d": 1.000848709464819e-15
+       },
+       {
+        "cell": "k0.3-t0.1-dplus",
+        "usable": 20,
+        "evaluable": true,
+        "fano": 9.194034422677078e-16,
+        "control": 9.113369781044156e-16,
+        "d": 8.066464163292154e-18
+       },
+       {
+        "cell": "k0.3-t0.1-dminus",
+        "usable": 20,
+        "evaluable": true,
+        "fano": 2.5021651417489467e-15,
+        "control": 2.075032853876557e-15,
+        "d": 4.271322878723893e-16
+       },
+       {
+        "cell": "k0.3-t0.3-d0",
+        "usable": 20,
+        "evaluable": true,
+        "fano": 8.682454338826417e-10,
+        "control": 0.000017089612450444694,
+        "d": -0.00001708874420501081
+       },
+       {
+        "cell": "k0.3-t0.3-dplus",
+        "usable": 20,
+        "evaluable": true,
+        "fano": 2.702448771707555e-9,
+        "control": 0.00005686606064812371,
+        "d": -0.000056863358199352
+       },
+       {
+        "cell": "k0.3-t0.3-dminus",
+        "usable": 20,
+        "evaluable": true,
+        "fano": 0.00004346302263051327,
+        "control": 0.00017828176672892576,
+        "d": -0.00013481874409841248
+       },
+       {
+        "cell": "k0.3-t0.6-d0",
+        "usable": 18,
+        "evaluable": true,
+        "fano": 0.000006132245592470485,
+        "control": 0.0005766672783209417,
+        "d": -0.0005705350327284712
+       },
+       {
+        "cell": "k0.3-t0.6-dplus",
+        "usable": 15,
+        "evaluable": true,
+        "fano": 3.2983118138559436e-7,
+        "control": 0.0063565682248928855,
+        "d": -0.006356238393711499
+       },
+       {
+        "cell": "k0.3-t0.6-dminus",
+        "usable": 17,
+        "evaluable": true,
+        "fano": 0.000004359687967275816,
+        "control": 5.860085985943952e-7,
+        "d": 0.0000037736793686814207
+       }
+      ]
+     },
+     "dt/4": {
+      "verdict": "no difference",
+      "side": null,
+      "n": 20,
+      "mean": 0.013857117455998564,
+      "lo": -0.030592976408315382,
+      "hi": 0.06469660685224564,
+      "stream": "bootstrap:finalFrequencySpread@dt/4",
+      "cellsEvaluable": 27,
+      "cells": [
+       {
+        "cell": "k0-t0.1-d0",
+        "usable": 20,
+        "evaluable": true,
+        "fano": 1.424659199579359,
+        "control": 1.4074103395075261,
+        "d": 0.017248860071832923
+       },
+       {
+        "cell": "k0-t0.1-dplus",
+        "usable": 20,
+        "evaluable": true,
+        "fano": 1.4545369339875436,
+        "control": 1.4092078457164425,
+        "d": 0.04532908827110117
+       },
+       {
+        "cell": "k0-t0.1-dminus",
+        "usable": 20,
+        "evaluable": true,
+        "fano": 1.4139102949280313,
+        "control": 1.4042989292118724,
+        "d": 0.009611365716159264
+       },
+       {
+        "cell": "k0-t0.3-d0",
+        "usable": 20,
+        "evaluable": true,
+        "fano": 1.1805435886638542,
+        "control": 1.1370163546515126,
+        "d": 0.04352723401234175
+       },
+       {
+        "cell": "k0-t0.3-dplus",
+        "usable": 20,
+        "evaluable": true,
+        "fano": 1.1589877925824426,
+        "control": 1.1428775530273225,
+        "d": 0.01611023955512003
+       },
+       {
+        "cell": "k0-t0.3-dminus",
+        "usable": 20,
+        "evaluable": true,
+        "fano": 1.1223610266065163,
+        "control": 1.1065004443359336,
+        "d": 0.015860582270582395
+       },
+       {
+        "cell": "k0-t0.6-d0",
+        "usable": 20,
+        "evaluable": true,
+        "fano": 0.3026520607618049,
+        "control": 0.3468931652174982,
+        "d": -0.04424110445569329
+       },
+       {
+        "cell": "k0-t0.6-dplus",
+        "usable": 19,
+        "evaluable": true,
+        "fano": 0.6453753320951464,
+        "control": 0.4788697021114567,
+        "d": 0.16650562998368948
+       },
+       {
+        "cell": "k0-t0.6-dminus",
+        "usable": 18,
+        "evaluable": true,
+        "fano": 0.4817921861762184,
+        "control": 0.47032567903451866,
+        "d": 0.011466507141699762
+       },
+       {
+        "cell": "k0.1-t0.1-d0",
+        "usable": 20,
+        "evaluable": true,
+        "fano": 1.1387527470661336,
+        "control": 1.0696831671160139,
+        "d": 0.06906957995011968
+       },
+       {
+        "cell": "k0.1-t0.1-dplus",
+        "usable": 20,
+        "evaluable": true,
+        "fano": 1.0284525311271981,
+        "control": 1.115861287815211,
+        "d": -0.08740875668801286
+       },
+       {
+        "cell": "k0.1-t0.1-dminus",
+        "usable": 20,
+        "evaluable": true,
+        "fano": 1.2320721854905932,
+        "control": 1.074675405503834,
+        "d": 0.15739677998675927
+       },
+       {
+        "cell": "k0.1-t0.3-d0",
+        "usable": 20,
+        "evaluable": true,
+        "fano": 0.8785001458103414,
+        "control": 0.8042589580775921,
+        "d": 0.07424118773274928
+       },
+       {
+        "cell": "k0.1-t0.3-dplus",
+        "usable": 20,
+        "evaluable": true,
+        "fano": 0.887703573930221,
+        "control": 0.8606651859684289,
+        "d": 0.027038387961792205
+       },
+       {
+        "cell": "k0.1-t0.3-dminus",
+        "usable": 20,
+        "evaluable": true,
+        "fano": 0.7729810978109247,
+        "control": 0.8584157615436112,
+        "d": -0.08543466373268638
+       },
+       {
+        "cell": "k0.1-t0.6-d0",
+        "usable": 18,
+        "evaluable": true,
+        "fano": 0.17273268256854526,
+        "control": 0.2127080127842862,
+        "d": -0.039975330215740935
+       },
+       {
+        "cell": "k0.1-t0.6-dplus",
+        "usable": 20,
+        "evaluable": true,
+        "fano": 0.25313842995079483,
+        "control": 0.30567739862475335,
+        "d": -0.05253896867395854
+       },
+       {
+        "cell": "k0.1-t0.6-dminus",
+        "usable": 19,
+        "evaluable": true,
+        "fano": 0.37347987138871125,
+        "control": 0.33446702278970536,
+        "d": 0.03901284859900585
+       },
+       {
+        "cell": "k0.3-t0.1-d0",
+        "usable": 20,
+        "evaluable": true,
+        "fano": 2.9531932455029166e-15,
+        "control": 1.6230072841239008e-15,
+        "d": 1.3301859613790156e-15
+       },
+       {
+        "cell": "k0.3-t0.1-dplus",
+        "usable": 20,
+        "evaluable": true,
+        "fano": 5.322131624296844e-16,
+        "control": 1.5164085265251259e-15,
+        "d": -9.841953640954415e-16
+       },
+       {
+        "cell": "k0.3-t0.1-dminus",
+        "usable": 20,
+        "evaluable": true,
+        "fano": 3.354955202539145e-15,
+        "control": 2.3358918965765695e-15,
+        "d": 1.0190633059625754e-15
+       },
+       {
+        "cell": "k0.3-t0.3-d0",
+        "usable": 20,
+        "evaluable": true,
+        "fano": 8.682436131168813e-10,
+        "control": 0.00001708961244170186,
+        "d": -0.000017088744198088743
+       },
+       {
+        "cell": "k0.3-t0.3-dplus",
+        "usable": 20,
+        "evaluable": true,
+        "fano": 2.7024548446274998e-9,
+        "control": 0.00005686606049533586,
+        "d": -0.00005686335804049123
+       },
+       {
+        "cell": "k0.3-t0.3-dminus",
+        "usable": 20,
+        "evaluable": true,
+        "fano": 0.000043463022730384077,
+        "control": 0.00017828176614572414,
+        "d": -0.00013481874341534007
+       },
+       {
+        "cell": "k0.3-t0.6-d0",
+        "usable": 18,
+        "evaluable": true,
+        "fano": 0.0000061322455597559135,
+        "control": 0.0005766672795567566,
+        "d": -0.0005705350339970007
+       },
+       {
+        "cell": "k0.3-t0.6-dplus",
+        "usable": 15,
+        "evaluable": true,
+        "fano": 3.298311854601129e-7,
+        "control": 0.006356568236366253,
+        "d": -0.006356238405180793
+       },
+       {
+        "cell": "k0.3-t0.6-dminus",
+        "usable": 17,
+        "evaluable": true,
+        "fano": 0.000004359687951195542,
+        "control": 5.860086255502633e-7,
+        "d": 0.0000037736793256452784
+       }
+      ]
+     }
+    },
+    "stable": true
+   }
+  ],
+  "C": {
+   "name": "C",
+   "level": "95 percent",
+   "cellsTotal": 9,
+   "steps": {
+    "dt": {
+     "verdict": "no difference",
+     "side": null,
+     "n": 20,
+     "mean": 0,
+     "lo": 0,
+     "hi": 0,
+     "stream": "bootstrap:C@dt",
+     "cellsEvaluable": 3,
+     "cells": [
+      {
+       "cell": "k0-t0.1",
+       "usable": 0,
+       "evaluable": false,
+       "fano": null,
+       "control": null,
+       "d": null
+      },
+      {
+       "cell": "k0-t0.3",
+       "usable": 0,
+       "evaluable": false,
+       "fano": null,
+       "control": null,
+       "d": null
+      },
+      {
+       "cell": "k0-t0.6",
+       "usable": 4,
+       "evaluable": false,
+       "fano": null,
+       "control": null,
+       "d": null
+      },
+      {
+       "cell": "k0.1-t0.1",
+       "usable": 2,
+       "evaluable": false,
+       "fano": null,
+       "control": null,
+       "d": null
+      },
+      {
+       "cell": "k0.1-t0.3",
+       "usable": 3,
+       "evaluable": false,
+       "fano": null,
+       "control": null,
+       "d": null
+      },
+      {
+       "cell": "k0.1-t0.6",
+       "usable": 8,
+       "evaluable": false,
+       "fano": null,
+       "control": null,
+       "d": null
+      },
+      {
+       "cell": "k0.3-t0.1",
+       "usable": 20,
+       "evaluable": true,
+       "fano": null,
+       "control": null,
+       "d": 0
+      },
+      {
+       "cell": "k0.3-t0.3",
+       "usable": 20,
+       "evaluable": true,
+       "fano": null,
+       "control": null,
+       "d": 0
+      },
+      {
+       "cell": "k0.3-t0.6",
+       "usable": 19,
+       "evaluable": true,
+       "fano": null,
+       "control": null,
+       "d": 0
+      }
+     ]
+    },
+    "dt/2": {
+     "verdict": "no difference",
+     "side": null,
+     "n": 20,
+     "mean": 0,
+     "lo": 0,
+     "hi": 0,
+     "stream": "bootstrap:C@dt/2",
+     "cellsEvaluable": 3,
+     "cells": [
+      {
+       "cell": "k0-t0.1",
+       "usable": 0,
+       "evaluable": false,
+       "fano": null,
+       "control": null,
+       "d": null
+      },
+      {
+       "cell": "k0-t0.3",
+       "usable": 0,
+       "evaluable": false,
+       "fano": null,
+       "control": null,
+       "d": null
+      },
+      {
+       "cell": "k0-t0.6",
+       "usable": 4,
+       "evaluable": false,
+       "fano": null,
+       "control": null,
+       "d": null
+      },
+      {
+       "cell": "k0.1-t0.1",
+       "usable": 2,
+       "evaluable": false,
+       "fano": null,
+       "control": null,
+       "d": null
+      },
+      {
+       "cell": "k0.1-t0.3",
+       "usable": 3,
+       "evaluable": false,
+       "fano": null,
+       "control": null,
+       "d": null
+      },
+      {
+       "cell": "k0.1-t0.6",
+       "usable": 8,
+       "evaluable": false,
+       "fano": null,
+       "control": null,
+       "d": null
+      },
+      {
+       "cell": "k0.3-t0.1",
+       "usable": 20,
+       "evaluable": true,
+       "fano": null,
+       "control": null,
+       "d": 0
+      },
+      {
+       "cell": "k0.3-t0.3",
+       "usable": 20,
+       "evaluable": true,
+       "fano": null,
+       "control": null,
+       "d": 0
+      },
+      {
+       "cell": "k0.3-t0.6",
+       "usable": 19,
+       "evaluable": true,
+       "fano": null,
+       "control": null,
+       "d": 0
+      }
+     ]
+    },
+    "dt/4": {
+     "verdict": "no difference",
+     "side": null,
+     "n": 20,
+     "mean": 0,
+     "lo": 0,
+     "hi": 0,
+     "stream": "bootstrap:C@dt/4",
+     "cellsEvaluable": 3,
+     "cells": [
+      {
+       "cell": "k0-t0.1",
+       "usable": 0,
+       "evaluable": false,
+       "fano": null,
+       "control": null,
+       "d": null
+      },
+      {
+       "cell": "k0-t0.3",
+       "usable": 0,
+       "evaluable": false,
+       "fano": null,
+       "control": null,
+       "d": null
+      },
+      {
+       "cell": "k0-t0.6",
+       "usable": 4,
+       "evaluable": false,
+       "fano": null,
+       "control": null,
+       "d": null
+      },
+      {
+       "cell": "k0.1-t0.1",
+       "usable": 2,
+       "evaluable": false,
+       "fano": null,
+       "control": null,
+       "d": null
+      },
+      {
+       "cell": "k0.1-t0.3",
+       "usable": 3,
+       "evaluable": false,
+       "fano": null,
+       "control": null,
+       "d": null
+      },
+      {
+       "cell": "k0.1-t0.6",
+       "usable": 8,
+       "evaluable": false,
+       "fano": null,
+       "control": null,
+       "d": null
+      },
+      {
+       "cell": "k0.3-t0.1",
+       "usable": 20,
+       "evaluable": true,
+       "fano": null,
+       "control": null,
+       "d": 0
+      },
+      {
+       "cell": "k0.3-t0.3",
+       "usable": 20,
+       "evaluable": true,
+       "fano": null,
+       "control": null,
+       "d": 0
+      },
+      {
+       "cell": "k0.3-t0.6",
+       "usable": 19,
+       "evaluable": true,
+       "fano": null,
+       "control": null,
+       "d": 0
+      }
+     ]
+    }
+   },
+   "stable": true
+  },
+  "Z": {
+   "name": "Z",
+   "level": "95 percent",
+   "cellsTotal": 9,
+   "steps": {
+    "dt": {
+     "verdict": "no difference",
+     "side": null,
+     "n": 20,
+     "mean": 0,
+     "lo": 0,
+     "hi": 0,
+     "stream": "bootstrap:Z@dt",
+     "cellsEvaluable": 3,
+     "cells": [
+      {
+       "cell": "k0-t0.1",
+       "usable": 0,
+       "evaluable": false,
+       "fano": null,
+       "control": null,
+       "d": null
+      },
+      {
+       "cell": "k0-t0.3",
+       "usable": 1,
+       "evaluable": false,
+       "fano": null,
+       "control": null,
+       "d": null
+      },
+      {
+       "cell": "k0-t0.6",
+       "usable": 12,
+       "evaluable": false,
+       "fano": null,
+       "control": null,
+       "d": null
+      },
+      {
+       "cell": "k0.1-t0.1",
+       "usable": 5,
+       "evaluable": false,
+       "fano": null,
+       "control": null,
+       "d": null
+      },
+      {
+       "cell": "k0.1-t0.3",
+       "usable": 8,
+       "evaluable": false,
+       "fano": null,
+       "control": null,
+       "d": null
+      },
+      {
+       "cell": "k0.1-t0.6",
+       "usable": 13,
+       "evaluable": false,
+       "fano": null,
+       "control": null,
+       "d": null
+      },
+      {
+       "cell": "k0.3-t0.1",
+       "usable": 20,
+       "evaluable": true,
+       "fano": null,
+       "control": null,
+       "d": 0
+      },
+      {
+       "cell": "k0.3-t0.3",
+       "usable": 20,
+       "evaluable": true,
+       "fano": null,
+       "control": null,
+       "d": 0
+      },
+      {
+       "cell": "k0.3-t0.6",
+       "usable": 19,
+       "evaluable": true,
+       "fano": null,
+       "control": null,
+       "d": 0
+      }
+     ]
+    },
+    "dt/2": {
+     "verdict": "no difference",
+     "side": null,
+     "n": 20,
+     "mean": 0,
+     "lo": 0,
+     "hi": 0,
+     "stream": "bootstrap:Z@dt/2",
+     "cellsEvaluable": 3,
+     "cells": [
+      {
+       "cell": "k0-t0.1",
+       "usable": 0,
+       "evaluable": false,
+       "fano": null,
+       "control": null,
+       "d": null
+      },
+      {
+       "cell": "k0-t0.3",
+       "usable": 1,
+       "evaluable": false,
+       "fano": null,
+       "control": null,
+       "d": null
+      },
+      {
+       "cell": "k0-t0.6",
+       "usable": 12,
+       "evaluable": false,
+       "fano": null,
+       "control": null,
+       "d": null
+      },
+      {
+       "cell": "k0.1-t0.1",
+       "usable": 5,
+       "evaluable": false,
+       "fano": null,
+       "control": null,
+       "d": null
+      },
+      {
+       "cell": "k0.1-t0.3",
+       "usable": 8,
+       "evaluable": false,
+       "fano": null,
+       "control": null,
+       "d": null
+      },
+      {
+       "cell": "k0.1-t0.6",
+       "usable": 13,
+       "evaluable": false,
+       "fano": null,
+       "control": null,
+       "d": null
+      },
+      {
+       "cell": "k0.3-t0.1",
+       "usable": 20,
+       "evaluable": true,
+       "fano": null,
+       "control": null,
+       "d": 0
+      },
+      {
+       "cell": "k0.3-t0.3",
+       "usable": 20,
+       "evaluable": true,
+       "fano": null,
+       "control": null,
+       "d": 0
+      },
+      {
+       "cell": "k0.3-t0.6",
+       "usable": 19,
+       "evaluable": true,
+       "fano": null,
+       "control": null,
+       "d": 0
+      }
+     ]
+    },
+    "dt/4": {
+     "verdict": "no difference",
+     "side": null,
+     "n": 20,
+     "mean": 0,
+     "lo": 0,
+     "hi": 0,
+     "stream": "bootstrap:Z@dt/4",
+     "cellsEvaluable": 3,
+     "cells": [
+      {
+       "cell": "k0-t0.1",
+       "usable": 0,
+       "evaluable": false,
+       "fano": null,
+       "control": null,
+       "d": null
+      },
+      {
+       "cell": "k0-t0.3",
+       "usable": 1,
+       "evaluable": false,
+       "fano": null,
+       "control": null,
+       "d": null
+      },
+      {
+       "cell": "k0-t0.6",
+       "usable": 12,
+       "evaluable": false,
+       "fano": null,
+       "control": null,
+       "d": null
+      },
+      {
+       "cell": "k0.1-t0.1",
+       "usable": 5,
+       "evaluable": false,
+       "fano": null,
+       "control": null,
+       "d": null
+      },
+      {
+       "cell": "k0.1-t0.3",
+       "usable": 8,
+       "evaluable": false,
+       "fano": null,
+       "control": null,
+       "d": null
+      },
+      {
+       "cell": "k0.1-t0.6",
+       "usable": 13,
+       "evaluable": false,
+       "fano": null,
+       "control": null,
+       "d": null
+      },
+      {
+       "cell": "k0.3-t0.1",
+       "usable": 20,
+       "evaluable": true,
+       "fano": null,
+       "control": null,
+       "d": 0
+      },
+      {
+       "cell": "k0.3-t0.3",
+       "usable": 20,
+       "evaluable": true,
+       "fano": null,
+       "control": null,
+       "d": 0
+      },
+      {
+       "cell": "k0.3-t0.6",
+       "usable": 19,
+       "evaluable": true,
+       "fano": null,
+       "control": null,
+       "d": 0
+      }
+     ]
+    }
+   },
+   "stable": true
+  },
+  "read": "read"
+ }
+}

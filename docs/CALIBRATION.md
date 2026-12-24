@@ -2,7 +2,7 @@
 
 Protocol: `experiments/protocols/calibration-v0.1.md`. Registry entry: `src/kernel/protocols/calibration-v0.1.js`. Plan, analysis and power tool: `tools/lab/protocols/calibration-v0.1/plan.mjs`, `analyze.mjs`, `power.mjs`. Test: `tests/calibration.test.mjs`.
 
-**Nothing has been run.** No calibration seed (`ca000001` to `ca000064`) has been run, stepped or prepared, and the generator seeds of the protocol text (`c0ffee01`, `c0ffee02`) have not been used. The protocol text is a draft until its freeze commit. The tools were built and tried on development seeds and on made-up rows only. This repository holds no freeze record, no grant, no data and no report of this protocol.
+**Closed without a run (December 2026).** calibration-v0.1 was never run, and its seeds are never used. Every consequence in it is about e1-e2-v0.2, which was never run either. Round two was made under e1-e2-v0.3, whose text says it does not use this calibration, and its result is null. A verdict above the band would mean the rule marks too often, which cannot weaken a null. A verdict below the band could weaken it, and is not expected. The pass would take about five hours on a runner that cannot resume. What stays unknown: how often the bootstrap rule marks a difference on real runs where there is none. The rest of this page is kept as the record of what was built.
 
 ## What it measures
 
@@ -46,7 +46,7 @@ By the owner's default the calibration does not have to come before the round-tw
 
 Two things to know first:
 
-- A freeze pins `src/kernel/protocols/index.js` and `src/kernel/lawkit/catalog.js`, so no other law or protocol is registered between this freeze and the end of this pass (`docs/CONTRACTS.md`, 12.13). The round-two tools no longer pin `index.js` (their pinned list is their own six files and the 22 kernel files, `docs/CONTRACTS.md` 12.17), so the registration, freeze and grant of this protocol change no file a round-two data line records.
+- A freeze pins `src/kernel/protocols/index.js` and `src/kernel/lawkit/catalog.js`, so no other law or protocol is registered between this freeze and the end of this pass (`docs/CONTRACTS.md`, 12.13). The round-two tools of version 0.3 pin `index.js` and every protocol module it lists (55 files in all, `docs/ROUND-TWO.md`). Editing one of them does no harm to the sealed analysis, which reads them from the grant commit. Adding a new module file does: see `docs/CONTRACTS.md`, 12.7, step 5.
 - Cost, estimated from two timed development runs and one timed synthetic part: three to four hours of one core for the runs; the analysis draws about four thousand million random numbers and takes several minutes, once in the runner and once more in the report.
 
 ## Trying the tools
@@ -65,3 +65,7 @@ Two things to know first:
 - **`seeds.control` of the registry entry is empty.** The eight control topologies are read from the list of e1-e2-v0.2 and are parameters of the plan. Listing them again would need a declared sharing in the registry.
 - **The short sentence for the standing** in `src/kernel/protocols/index.js` reads "calibration: exact checks, no statistical claim" for e0-v0.1 and compose-v0.1. For a calibration with a plan, which is this protocol, the integrator made it "calibration of a decision rule: no claim about any law".
 - **Bootstrap stream names** follow the names the round-two tools use (`docs/ROUND-TWO.md`, open reading 1). If the owner settles other names for round two, the calibrated streams are no longer the streams of round two; the rates should not depend on the stream, but that is not shown.
+
+## How small a difference round two could have seen (exploratory, not pre-registered)
+
+Worked out from the two printed intervals of the sealed report of e1-e2-v0.3; no seed was run and it decides nothing. The half width is 0.196 unsatisfied triples in E1 and 0.0125 of mean order in E2. By a normal approximation (half width times 1 + 0.84/1.96) a true difference would have been found about 80 percent of the time from about 0.28 in E1 and 0.018 in E2. Smaller differences would often have been missed. The E1 figure rests on 4 of 9 cells.

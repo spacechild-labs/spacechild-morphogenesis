@@ -160,12 +160,21 @@ function byHand(seed, ticks, bumps) {
 
 // ------------------------------------------------------------------------------------------ what ships
 
-test('open: the toy law is not shipped, and the shipped grant list for new protocols is frozen and empty', () => {
+test('open: the toy law is not shipped, and the shipped grant list for new protocols is frozen, holds data only and names registered protocols only', () => {
   assert.ok(!CATALOG.some((l) => l.id === TOY_LAW.id));
   assert.ok(!PROTOCOLS.some((p) => p.id === TOY_PROTOCOL.id));
   assert.equal(codeOf(() => door0.validateManifest(toy())), 'E_UNKNOWN_LAW', 'the shipped door does not know the toy law');
   assert.ok(Object.isFrozen(PROTOCOL_GRANTS));
-  assert.equal(PROTOCOL_GRANTS.length, 0);
+  // The list is empty or holds grants, as the commits have made it: this test does not count them. Whatever it holds, every
+  // entry is a frozen record of four strings that names a registered protocol by id and digest, and none names the toy protocol.
+  for (const g of PROTOCOL_GRANTS) {
+    assert.ok(Object.isFrozen(g));
+    assert.deepEqual(Object.keys(g).sort(), ['commit', 'protocol', 'protocolDigest', 'split']);
+    assert.ok(PROTOCOLS.some((p) => p.id === g.protocol && p.digest === g.protocolDigest), 'a grant names a registered protocol and its digest');
+    assert.ok(g.split === 'train' || g.split === 'held-out');
+    assert.match(g.commit, /^[0-9a-f]{40}$/);
+  }
+  assert.equal(grantStatus([...PROTOCOL_GRANTS], PROTOCOLS).problem, null, 'the shipped list is one the door accepts');
   const text = readFileSync(join(ROOT, 'src', 'kernel', 'protocols', 'grants.js'), 'utf8');
   assert.doesNotMatch(text, /^import /m, 'grants.js imports nothing');
   assert.doesNotMatch(text.replace(/^\/\/.*$/gm, ''), /function|=>/, 'grants.js holds no function');

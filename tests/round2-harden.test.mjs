@@ -17,13 +17,14 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync, spawnSync } from 'node:child_process';
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import { digestFileText } from '../src/kernel/digest.js';
 import { validateManifest } from '../src/kernel/manifest2.js';
+import { PROTOCOL_GRANTS } from '../src/kernel/protocols/grants.js';
 import { stepCheck } from '../src/kernel/lawkit/stepcheck.js';
 import { PROTOCOL, unitSpecs, manifestOf, dataFolder } from '../tools/round2/plan.mjs';
 import { PINNED, GRANTS_FILE, STEPS, RESUMES_FILE, stepRun, gitChecks, completeLines } from '../tools/round2/run.mjs';
@@ -37,6 +38,9 @@ function refusalOf(fn) {
   return 'no-refusal';
 }
 function tool(file, args) {
+  // no tool is started from this file on another split than dev (see the last test of this file)
+  const at = args.indexOf(SWITCH);
+  if (at >= 0 && args[at + 1] !== 'dev') throw new Error('a test does not start a tool of tools/round2 with the split ' + args[at + 1]);
   const r = spawnSync(process.execPath, [join(ROOT, file), ...args], { cwd: ROOT, encoding: 'utf8', windowsHide: true });
   return { code: r.status, out: r.stdout, err: r.stderr };
 }
@@ -47,7 +51,8 @@ const grantLine = (g) => '  { protocol: \'' + g.protocol + '\', protocolDigest: 
 const grantsText = (list) => '// made-up grant list\nexport const PROTOCOL_GRANTS = Object.freeze([\n' + list.map(grantLine).join('') + ']);\n';
 
 test('grant list: the text of grants.js is read as a list of grants, strictly; anything else is not read', () => {
-  assert.deepEqual(parseGrants(readFileSync(join(ROOT, GRANTS_FILE), 'utf8')), [], 'the committed list is empty');
+  // the list as it is committed, empty or not: the text of the file, read strictly, gives the list the kernel imports
+  assert.deepEqual(parseGrants(readFileSync(join(ROOT, GRANTS_FILE), 'utf8')), JSON.parse(JSON.stringify(PROTOCOL_GRANTS)), 'the text of the committed list and the list the door imports are the same');
   const mine = { protocol: PROTOCOL.id, protocolDigest: PROTOCOL.digest, split: 'train', commit: 'a'.repeat(40) };
   const other = { protocol: 'another-v0.1', protocolDigest: 'sha256:' + '1'.repeat(64), split: 'train', commit: 'b'.repeat(40) };
   assert.deepEqual(parseGrants(grantsText([other, mine])), [other, mine]);
@@ -287,4 +292,86 @@ test('--continue on development seeds: complete lines are kept, a cut line is ma
   } finally {
     rmSync(scratch, { recursive: true, force: true });
   }
+});
+
+// ------------------------------------------------- no test starts a pass on the training or the held-out split
+
+// From the commit that adds a grant, `run.mjs` started with the split of that grant IS the pass of that split: it
+// spends the seeds, and a test would write its lines into a folder the test deletes. `plan.mjs` and `analyze.mjs`
+// started the same way would list the plan and write a void file. So no test file may start one of the three
+// tools as a child process on the training split or the held-out split, whatever the grant list holds. The rule
+// is read from the text of the test files:
+//   a test file that can start a child process and names one of the three tools as a program must give the split
+//   switch only as a quoted word followed at once by the quoted word dev (or other, the split that does not
+//   exist), and must not hold the switch and a split name in one string.
+// What the tools answer for the two splits is asked in the test's own process (entryChecks, releaseFor, recompute).
+const QUOTE = '[\'"`]';
+const SWITCH = '--' + 'split';
+const TOOL_NAMED = new RegExp('round2' + QUOTE + '?\\s*[/,]\\s*' + QUOTE + '?(plan|run|analyze)\\.mjs', 'g');
+/** The places of a text that name one of the three tools as a program: every naming but the value of a --plan switch. */
+function toolsNamed(text) {
+  const out = [];
+  for (const m of text.matchAll(TOOL_NAMED)) {
+    const before = text.slice(0, m.index);
+    if (!new RegExp(QUOTE + '--plan' + QUOTE + '\\s*,\\s*' + QUOTE + '[A-Za-z/]*$').test(before)) out.push(m[0]);
+  }
+  return out;
+}
+/** The uses of the split switch in a text that the rule does not allow. */
+function splitProblems(text) {
+  const out = [];
+  const quoted = new RegExp(QUOTE + SWITCH + QUOTE, 'g');
+  const allowed = new RegExp('^\\s*,\\s*' + QUOTE + '(dev|other)' + QUOTE + '\\s*[,\\]\\)]');
+  for (const m of text.matchAll(quoted)) {
+    const rest = text.slice(m.index + m[0].length, m.index + m[0].length + 80);
+    if (!allowed.test(rest)) out.push(SWITCH + rest.split('\n')[0].slice(0, 40));
+  }
+  for (const m of text.matchAll(new RegExp(SWITCH + '[ =](train|held-out)(?![|a-z-])', 'g'))) {
+    const lineStart = text.lastIndexOf('\n', m.index) + 1;
+    if (!/^\s*\/\//.test(text.slice(lineStart, m.index))) out.push(m[0]);
+  }
+  return out;
+}
+
+test('no test file starts plan.mjs, run.mjs or analyze.mjs of tools/round2 as a child process on the training split or the held-out split', () => {
+  // the rule finds what it is for, and leaves the development split alone (its own check; the samples are put together here)
+  const q = (s) => "'" + s + "'";
+  const call = (...words) => "tool('tools/round2/run.mjs', [" + words.join(', ') + ']);';
+  assert.deepEqual(splitProblems(call(q(SWITCH), q('dev'), q('--reduced'))), []);
+  assert.deepEqual(splitProblems(call(q('--out'), 'out', q(SWITCH), q('dev'))), []);
+  assert.deepEqual(splitProblems(call(q(SWITCH), q('other'))), []);
+  assert.equal(splitProblems(call(q(SWITCH), q('train'))).length, 1);
+  assert.equal(splitProblems(call(q(SWITCH), q('held-out'), q('--out'), 'out')).length, 1);
+  assert.equal(splitProblems(call(q(SWITCH), 'split', q('--reduced'))).length, 1, 'a split that is not written out as dev is not allowed');
+  assert.equal(splitProblems(call(q(SWITCH), q('dev') + '.replace(/dev/, name)')).length, 1);
+  assert.equal(splitProblems(call('...[' + q(SWITCH) + ']', q('train'))).length, 1);
+  assert.equal(splitProblems('execSync("node tools/round2/run.mjs ' + SWITCH + ' train --out o")').length, 1, 'the switch and the split in one string');
+  assert.equal(splitProblems('execSync(`node tools/round2/plan.mjs ' + SWITCH + '=held-out`)').length, 1);
+  assert.deepEqual(splitProblems('  // a note that says ' + SWITCH + ' train is not a call\n'), []);
+  assert.deepEqual(toolsNamed("import { main } from '../tools/round2/run.mjs';"), ['round2/run.mjs']);
+  assert.deepEqual(toolsNamed("join(ROOT, 'tools', 'round2', 'analyze.mjs')"), ["round2', 'analyze.mjs"]);
+  assert.deepEqual(toolsNamed("scm(['protocol', 'freeze', 'e1-e2-v0.3', '--plan', 'tools/round2/plan.mjs'])"), [], 'the plan named as the value of --plan of another program is not started');
+  assert.deepEqual(toolsNamed("import { validate } from '../tools/round2/laws.mjs';"), []);
+
+  const files = [];
+  const walk = (dir) => {
+    for (const name of readdirSync(join(ROOT, dir)).sort()) {
+      const path = dir + '/' + name;
+      if (statSync(join(ROOT, path)).isDirectory()) walk(path);
+      else if (/\.(mjs|cjs|js)$/.test(name)) files.push(path);
+    }
+  };
+  walk('tests');
+  assert.ok(files.includes('tests/round2-tools.test.mjs') && files.includes('tests/round2-harden.test.mjs') && files.length > 40, 'the test files were found');
+  const starters = [];
+  const found = [];
+  for (const file of files) {
+    const text = readFileSync(join(ROOT, file), 'utf8');
+    if (!/child_process/.test(text) || toolsNamed(text).length === 0) continue;
+    starters.push(file);
+    for (const p of splitProblems(text)) found.push(file + ': ' + p);
+  }
+  assert.deepEqual(found, [], 'a test file that can start a tool of tools/round2 gives it the development split and no other');
+  // the files the rule read: the three test files of the round-two tools. A new one is added here when it is written.
+  assert.deepEqual(starters, ['tests/round2-harden.test.mjs', 'tests/round2-section14.test.mjs', 'tests/round2-tools.test.mjs']);
 });

@@ -27,6 +27,7 @@ import { makeRepo, freezeToy, trainToy, refusalIn, misfit, TOY, PLAN } from './f
 import { status, statusText } from '../tools/protocol/status.mjs';
 import { verify, checkRecord, stripComments, OWN_RULES, UNPINNED, PIN_ROLES, FREEZE_SCHEMA } from '../tools/protocol/verify.mjs';
 import { digestFileText } from '../src/kernel/digest.js';
+import { PROTOCOL_GRANTS } from '../src/kernel/protocols/grants.js';
 import { main as scm } from '../scripts/scm.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
@@ -105,7 +106,9 @@ test('gate, in this repository: the three first protocols and e1-e2-v0.3 are not
   assert.deepEqual([...OWN_RULES], ['e0-v0.1', 'e1-e2-v0.1', 'e1-e2-v0.2', 'e1-e2-v0.3'], 'e1-e2-v0.3 is governed by its own text (its section 14 asks for this entry)');
   assert.deepEqual(rows.filter((r) => r.gate === 'own-rules').map((r) => [r.protocol, r.gate, r.ledger]), OWN_RULES.map((id) => [id, 'own-rules', 'none']));
   assert.deepEqual(rows.slice(0, 3).map((r) => r.protocol), OWN_RULES.slice(0, 3));
-  assert.ok(rows.every((r) => r.grants.train === false && r.grants.heldOut === false), 'this checkout holds no grant');
+  // The grants column says what the grant list of this checkout holds, and nothing more: no grant, or the grants that commits have added.
+  const holds = (id, split) => PROTOCOL_GRANTS.some((g) => g.protocol === id && g.split === split);
+  for (const r of rows) assert.deepEqual([r.grants.train, r.grants.heldOut], [holds(r.protocol, 'train'), holds(r.protocol, 'held-out')], r.protocol + ': the status shows the grants of this checkout');
   assert.equal(statusText(rows).length >= 9, true);
   for (const id of OWN_RULES) assert.equal(verify(id).refusal, 'own-rules');
   assert.equal(verify('no-such-protocol').refusal, 'not-registered');

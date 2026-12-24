@@ -25,12 +25,12 @@ import { fileURLToPath } from 'node:url';
 
 import { canonicalJson, digestFileText } from '../src/kernel/digest.js';
 import { createRng, hexToSeed } from '../src/prng.js';
-import { makeManifest } from '../src/kernel/manifest2.js';
+import { makeManifest, seedRefusalOf } from '../src/kernel/manifest2.js';
 import { PROTOCOL_GRANTS } from '../src/kernel/protocols/grants.js';
 import { protocolsForLaw } from '../src/kernel/protocols/index.js';
 import {
   PROTOCOL, PLAN, LAWS, RETIRED_PROTOCOL, LINE_SCHEMA, ANALYSIS_SCHEMA, TRAIN_SEEDS, HELD_OUT_SEEDS, DEV_SEEDS, CONTROL_SEEDS, CONTROL_NAMES, BOOTSTRAP_SEED,
-  AGREEMENT_FILE, CONTROLS_FILE, SEALED_ANALYSIS, SEALED_VOID, PRIMARY, unitSpecs, manifestOf, bitsOf, seedsOf, checkSeedList, releaseFor, sealedTraining, sealedSays, dataFolder,
+  AGREEMENT_FILE, CONTROLS_FILE, SEALED_ANALYSIS, SEALED_VOID, PRIMARY, unitSpecs, manifestOf, bitsOf, seedsOf, checkSeedList, releaseFor, sealedTraining, sealedSays, dataFolder, entryChecks,
 } from '../tools/round2/plan.mjs';
 import {
   KERNEL_PINNED, TOOL_PINNED, READ_PINNED, PINNED, GRANTS_FILE, GRANT_COMMIT_FILES, STEPS, AGREEMENT_SCHEMA, CONTROLS_SCHEMA, DATA_FILE, PassVoid,
@@ -50,11 +50,24 @@ function refusalOf(fn) {
   try { fn(); } catch (err) { return err.refusal || err.code || 'other: ' + String(err); }
   return 'no-refusal';
 }
+// No tool is started from this file on the training split or the held-out split, whatever the grant list holds: from the
+// commit that adds a grant, such a child process IS the pass of that split. What the tools answer for those two splits is
+// asked in this process, from the functions the tools themselves call first (entryChecks, releaseFor, recompute), which
+// build nothing. tests/round2-harden.test.mjs reads every test file for the same rule.
+// (the switch is put together here: the rule of tests/round2-harden.test.mjs allows it written out only where dev follows it)
+const SPLIT_SWITCH = '--' + 'split';
+function devOnly(args) {
+  const at = args.indexOf(SPLIT_SWITCH);
+  if (at >= 0 && args[at + 1] !== 'dev' && args[at + 1] !== 'other') throw new Error('a test does not start a tool of tools/round2 with the split ' + args[at + 1]);
+  return args;
+}
 function tool(file, args) {
+  devOnly(args);
   const r = spawnSync(process.execPath, [join(ROOT, file), ...args], { cwd: ROOT, encoding: 'utf8', windowsHide: true });
   return { code: r.status, out: r.stdout, err: r.stderr };
 }
 function runTool(file, args) {
+  devOnly(args);
   return new Promise((done) => {
     const child = spawn(process.execPath, [join(ROOT, file), ...args], { cwd: ROOT, windowsHide: true });
     let err = '';
@@ -131,15 +144,38 @@ test('plan: it sets the parameters the text names and no other; a development ma
   assert.deepEqual([unitSpecs('dev', { reduced: true }).length, unitSpecs('dev').length], [33 + 28 + 87, 252 + 55 + 738]);
 });
 
-test('the door refuses the 40 seeds of this version, and the wall still refuses the retired seeds of version 0.2 (refusals only)', () => {
+test('the door refuses every seed of this version that the grant list of this checkout does not release, and the wall still refuses the retired seeds of version 0.2 (decisions and refusals only)', () => {
   assert.deepEqual(protocolsForLaw(LAWS.e1).filter((p) => p.id === PROTOCOL.id).length, 1);
-  assert.deepEqual([...PROTOCOL_GRANTS], [], 'no grant exists');
-  assert.deepEqual([ownGrants(), grantOf('train'), grantOf('held-out')], [[], null, null]);
+  // What this checkout grants is read from the list, not assumed: no grant of this protocol, or the grants that commits have
+  // added. The tools see exactly the entries of the list that name this protocol, in order.
+  const listed = JSON.parse(JSON.stringify(PROTOCOL_GRANTS)).filter((g) => g.protocol === PROTOCOL.id);
+  const of = (split) => listed.find((g) => g.split === split) || null;
+  assert.deepEqual([JSON.parse(JSON.stringify(ownGrants())), grantOf('train'), grantOf('held-out')], [listed, of('train'), of('held-out')]);
+  for (const g of listed) {
+    assert.deepEqual(Object.keys(g).sort(), ['commit', 'protocol', 'protocolDigest', 'split']);
+    assert.equal(g.protocolDigest, PROTOCOL.digest, 'a grant names the digest of the frozen text');
+    assert.match(g.commit, /^[0-9a-f]{40}$/, 'a grant names a commit in full');
+  }
+  assert.ok(listed.length <= 2 && (of('held-out') === null || of('train') !== null), 'at most one grant a split, and no held-out grant before the training grant');
+  // The door's DECISION for every run seed (seedRefusalOf builds nothing): a training seed is refused until the training grant
+  // and let through from it on; a held-out seed is refused until the held-out grant. No manifest and no model is made on a
+  // seed the door lets through: a run on one that the runner did not make in the pass would be void and would spend the seed.
+  for (const law of [LAWS.e1, LAWS.e2]) {
+    for (const seed of TRAIN_SEEDS) {
+      const r = seedRefusalOf(law, seed);
+      assert.equal(r === null ? null : r.code, of('train') === null ? 'E_SEED_NOT_RELEASED' : null, law + ' ' + seed);
+    }
+    for (const seed of HELD_OUT_SEEDS) {
+      const r = seedRefusalOf(law, seed);
+      assert.equal(r === null ? null : r.code, of('held-out') === null ? 'E_HELD_OUT_SEED' : null, law + ' ' + seed);
+    }
+  }
+  // Where the door refuses, asking for the manifest of a planned unit is a refusal too, and nothing is built.
   for (const part of ['e1a', 'e1b', 'e2']) {
     const tr = unitSpecs('train').find((s) => s.part === part);
     const ho = unitSpecs('held-out').find((s) => s.part === part);
-    assert.equal(refusalOf(() => manifestOf(tr, tr.patterns && tr.patterns[0])), 'E_SEED_NOT_RELEASED', part + ': the door refuses a training seed until its grant');
-    assert.equal(refusalOf(() => manifestOf(ho, ho.patterns && ho.patterns[0])), 'E_HELD_OUT_SEED', part + ': the door refuses a held-out seed');
+    if (of('train') === null) assert.equal(refusalOf(() => manifestOf(tr, tr.patterns && tr.patterns[0])), 'E_SEED_NOT_RELEASED', part + ': the door refuses a training seed until its grant');
+    if (of('held-out') === null) assert.equal(refusalOf(() => manifestOf(ho, ho.patterns && ho.patterns[0])), 'E_HELD_OUT_SEED', part + ': the door refuses a held-out seed');
   }
   // the retired families: refused by the tools by name, and by the wall behind the door whatever the tools do
   const retired = { lawId: LAWS.e1, modelId: 'x', dt: 0.01, maxTicks: 10, parameters: {} };
@@ -196,7 +232,8 @@ test('pinned list: every file the three tools reach, by import or by a read at r
     assert.equal(r.pinned[f], text === null ? null : digestFileText(text), f);
     if (text === null) assert.ok(READ_PINNED.includes(f), f + ' is missing');
   }
-  assert.deepEqual([r.protocolDigest, r.split, r.reduced, r.commit, r.treeClean, r.grantsFile.file, r.grants], [PROTOCOL.digest, 'dev', true, null, null, GRANTS_FILE, []]);
+  // a line holds the grant entries of this protocol as the list of this checkout has them: none, or the grants that commits have added
+  assert.deepEqual([r.protocolDigest, r.split, r.reduced, r.commit, r.treeClean, r.grantsFile.file, JSON.parse(JSON.stringify(r.grants))], [PROTOCOL.digest, 'dev', true, null, null, GRANTS_FILE, JSON.parse(JSON.stringify(ownGrants()))]);
   assert.equal(r.grantsFile.digest, digestFileText(readFileSync(join(ROOT, GRANTS_FILE), 'utf8')));
 });
 
@@ -241,7 +278,7 @@ test('no file under src/, scripts/ or tools/, other than the registry entry and 
 
 // ====================================================================================== the refusals
 
-test('no tool does anything without --split; version 0.2 is refused by name; train and held-out are refused today; a fourth development seed is refused by all three', () => {
+test('no tool does anything without --split; version 0.2 is refused by name; train and held-out are refused where no grant releases them; a fourth development seed is refused by all three', () => {
   const scratch = mkdtempSync(join(tmpdir(), 'scm-round2-refuse-'));
   try {
     const rest = { 'tools/round2/plan.mjs': [], 'tools/round2/run.mjs': ['--out', join(scratch, 'o')], 'tools/round2/analyze.mjs': ['--data', join(scratch, 'd'), '--out', join(scratch, 'o')] };
@@ -250,16 +287,28 @@ test('no tool does anything without --split; version 0.2 is refused by name; tra
       assert.equal(tool(file, rest[file]).code, 3, file + ' without --split');
       const old = tool(file, ['--split', 'dev', '--protocol', RETIRED_PROTOCOL.id, ...rest[file]]);
       assert.deepEqual([old.code, old.err.split(':').slice(0, 2).join(':')], [2, 'refused: protocol-retired'], file + ' refuses protocol 0.2');
-      assert.match(tool(file, ['--split', 'train', '--protocol', RETIRED_PROTOCOL.id, ...rest[file]]).err, /^refused: protocol-retired:/);
       assert.match(tool(file, ['--split', 'dev', '--protocol', 'e1-e2-v0.1', ...rest[file]]).err, /^refused: protocol:/);
-      assert.match(tool(file, ['--split', 'train', ...rest[file]]).err, /^refused: no-train-grant:/, file);
-      assert.match(tool(file, ['--split', 'held-out', ...rest[file]]).err, /^refused: no-held-out-grant:/, file);
-      for (const split of ['train', 'held-out']) assert.match(tool(file, ['--split', split, '--reduced', ...rest[file]]).err, /^refused: reduced-not-citable:/, file + ' --reduced ' + split);
       assert.match(tool(file, ['--split', 'dev', '--seeds', 'dd000001,dd000002,dd000003,dd000004', ...rest[file]]).err, /^refused: dev-seeds:/, file + ' with a fourth development seed');
       assert.match(tool(file, ['--split', 'dev', '--seeds', 'dd000001,dd000002', ...rest[file]]).err, /^refused: dev-seeds:/);
       assert.match(tool(file, ['--split', 'other', ...rest[file]]).err, /^refused: split:/);
     }
-    for (const split of ['train', 'held-out']) assert.match(tool('tools/round2/run.mjs', ['--split', split, '--verify-only', '--data', scratch]).err, /^refused: no-recomputation:/, 'recomputation is refused on ' + split);
+    // the helpers of this file start no tool on another split than dev
+    for (const split of ['train', 'held-out', undefined]) {
+      assert.throws(() => tool('tools/round2/plan.mjs', [SPLIT_SWITCH, split]), /a test does not start a tool/, String(split));
+      assert.throws(() => runTool('tools/round2/run.mjs', ['--out', join(scratch, 'o'), SPLIT_SWITCH, split]), /a test does not start a tool/, String(split));
+    }
+    // The training split and the held-out split: asked in this process, of the checks every tool makes first from its
+    // arguments (entryChecks) and of the release every tool asks for next (releaseFor). No child process, no seed, no file.
+    for (const split of ['train', 'held-out']) {
+      assert.equal(refusalOf(() => entryChecks({ split, protocol: RETIRED_PROTOCOL.id })), 'protocol-retired', split + ': version 0.2 is refused by name');
+      assert.equal(refusalOf(() => entryChecks({ split, protocol: 'e1-e2-v0.1' })), 'protocol', split);
+      assert.equal(refusalOf(() => entryChecks({ split, reduced: true })), 'reduced-not-citable', '--reduced ' + split);
+      assert.equal(refusalOf(() => entryChecks({ split, seeds: DEV_SEEDS.join(',') })), 'seed-list', split + ' with a seed list');
+      assert.equal(entryChecks({ split }), split);
+      assert.equal(refusalOf(() => recompute([], { split, laws: ['e1', 'e2'] })), 'no-recomputation', 'recomputation is refused on ' + split);
+    }
+    if (grantOf('train') === null) assert.equal(refusalOf(() => releaseFor('train')), 'no-train-grant', 'no training grant in this checkout: the training split is refused by every tool');
+    if (grantOf('held-out') === null) assert.equal(refusalOf(() => releaseFor('held-out')), 'no-held-out-grant', 'no held-out grant in this checkout: the held-out split is refused by every tool');
     assert.ok(!existsSync(join(scratch, 'o')), 'a refusal writes nothing');
   } finally {
     rmSync(scratch, { recursive: true, force: true });
@@ -294,8 +343,9 @@ test('runner: it refuses seeds itself, before anything is prepared', () => {
   assert.equal(refusalOf(() => refuseSeed('held-out', TRAIN_SEEDS[0], LAWS.e1, both)), 'seed-not-of-split');
   assert.equal(refusalOf(() => refuseSeed('held-out', 'dd000001', LAWS.e1, both)), 'seed-not-of-split');
   assert.equal(refusalOf(() => refuseSeed('train', 'dd000001', LAWS.e1, both)), 'seed-not-of-split');
-  assert.equal(refusalOf(() => refuseSeed('train', TRAIN_SEEDS[0], LAWS.e1, both)), 'seed-not-released', 'no training grant exists');
-  assert.equal(refusalOf(() => refuseSeed('held-out', HELD_OUT_SEEDS[0], LAWS.e1, both)), 'held-out-seed', 'no held-out grant exists');
+  // the runner's own answer follows the door's (a decision; nothing is built): refused until the grant of the split, not after it
+  assert.equal(refusalOf(() => refuseSeed('train', TRAIN_SEEDS[0], LAWS.e1, both)), grantOf('train') === null ? 'seed-not-released' : 'no-refusal', 'a training seed in the training split');
+  if (grantOf('held-out') === null) assert.equal(refusalOf(() => refuseSeed('held-out', HELD_OUT_SEEDS[0], LAWS.e1, both)), 'held-out-seed', 'no held-out grant exists');
   assert.equal(refusalOf(() => ownSeed('dd000003')), 'no-refusal');
   // passLines refuses every seed first: a list with one bad unit at its end makes no unit at all
   const dev = unitSpecs('dev', { reduced: true }).slice(0, 1);
@@ -357,9 +407,10 @@ test('runner: the agreement record and the control fixture; a train or held-out 
   // a control the door built that does not have the digest of the fixture stops the pass (development seed; the fixture is made up)
   const spec = unitSpecs('dev', { reduced: true }).find((s) => s.part === 'e2' && s.condition === CONTROL_NAMES[0]);
   assert.equal(refusalOf(() => passLines('dev', [spec], null, { controls: controlsOf(fixture) })), 'control-differs');
-  // today neither file exists, or it is another writer's: the tools read what is there and refuse train and held-out by the grant first
-  assert.equal(refusalOf(() => releaseFor('train')), 'no-train-grant');
-  assert.equal(refusalOf(() => releaseFor('held-out')), 'no-held-out-grant');
+  // the tools refuse train and held-out by the grant first; with the training grant in the list the release is that grant, for both laws, always
+  if (grantOf('train') === null) assert.equal(refusalOf(() => releaseFor('train')), 'no-train-grant');
+  else assert.deepEqual([releaseFor('train').grant, releaseFor('train').laws, refusalOf(() => releaseFor('train', ['e2']))], [grantOf('train'), ['e1', 'e2'], 'laws']);
+  if (grantOf('held-out') === null) assert.equal(refusalOf(() => releaseFor('held-out')), 'no-held-out-grant');
   assert.deepEqual(releaseFor('dev', ['e2']).laws, ['e2']);
 });
 
@@ -1153,7 +1204,7 @@ test('dry run on the three development seeds, reduced grid, --split dev: plan, r
     assert.deepEqual([paragraphs[0], paragraphs[1], paragraphs[2]], ['# Protocol e1-e2-v0.3, split dev: report', LIMIT, NOMINAL]);
     assert.equal(paragraphs[3], 'THIS IS A DEVELOPMENT RUN ON THREE DEVELOPMENT SEEDS AND NOT EVIDENCE. NOTHING IN IT IS A CANDIDATE. IT MUST NOT BE CITED. THE GRID WAS REDUCED.');
     assert.equal(report.trimEnd().split('\n').at(-1), NOT_SUCCESS);
-    assert.ok(report.includes('- Commit the lines name: n/a.') && report.includes('- Grant entries the lines hold: none.') && report.includes('- No file was continued.'));
+    assert.ok(report.includes('- Commit the lines name: n/a.') && report.includes('- Grant entries the lines hold: ' + (ownGrants().length ? ownGrants().map((g) => canonicalJson(g)).join(' ') : 'none') + '.') && report.includes('- No file was continued.'));
 
     // the stricter reading on lines the runner made: one run of one unit marked invalid at dt/4 drops the unit at dt as well
     const copy = () => ordered.map((x) => ({ text: x.text, line: JSON.parse(x.text) }));
@@ -1191,7 +1242,8 @@ test('dry run on the three development seeds, reduced grid, --split dev: plan, r
     for (const bad of [['--data', two, '--out', two], ['--data', two, '--shard', '0/2'], ['--data', two, '--continue'], []]) {
       assert.equal(tool('tools/round2/run.mjs', ['--split', 'dev', '--reduced', '--verify-only', ...bad]).code, 3, bad.join(' '));
     }
-    for (const split of ['train', 'held-out']) assert.match(tool('tools/round2/run.mjs', ['--split', split, '--verify-only', '--data', two]).err, /^refused: no-recomputation:/);
+    // recomputation of another split than dev: refused in this process (recompute), with the stored development lines handed in
+    for (const split of ['train', 'held-out']) assert.equal(refusalOf(() => recompute(e2Lines.map((text) => ({ file: 'e2-0of2.jsonl', text, line: JSON.parse(text) })), { split, laws: ['e1', 'e2'], reduced: true })), 'no-recomputation');
   } finally {
     rmSync(scratch, { recursive: true, force: true });
   }

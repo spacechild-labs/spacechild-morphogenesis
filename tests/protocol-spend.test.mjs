@@ -22,6 +22,7 @@ import { makeRepo, freezeToy, trainToy, openToy, refusalIn, misfit, TOY, PLAN } 
 import { parseLedger, appendLine, withGrant, LEDGER_SCHEMA } from '../tools/protocol/ledger.mjs';
 import { checkTrainingReport } from '../tools/protocol/spend.mjs';
 import { digestText } from '../src/kernel/digest.js';
+import { PROTOCOL_GRANTS } from '../src/kernel/protocols/grants.js';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const SPEND = 'tools/protocol/spend.mjs';
@@ -103,7 +104,8 @@ test('ledger: withGrant adds one line to the list of the shipped grants.js and l
   assert.ok(two.startsWith(shipped.slice(0, shipped.lastIndexOf('export const'))), 'everything before the list is kept');
   assert.doesNotMatch(two, /^\s*import\b/m);
   const mod = await import('data:text/javascript,' + encodeURIComponent(two));
-  assert.deepEqual(JSON.parse(JSON.stringify(mod.PROTOCOL_GRANTS)), [g1, g2]);
+  // the lines the shipped list holds already (none, or the grants that commits have added) are kept, in order, before the two new ones
+  assert.deepEqual(JSON.parse(JSON.stringify(mod.PROTOCOL_GRANTS)), JSON.parse(JSON.stringify(PROTOCOL_GRANTS)).concat([g1, g2]));
   assert.ok(Object.isFrozen(mod.PROTOCOL_GRANTS) && Object.isFrozen(mod.PROTOCOL_GRANTS[0]));
   assert.equal(refusalOf(() => withGrant('export const OTHER = 1;\n', g1)), 'grants-file');
   // A value cannot break out of its quotes.
@@ -287,7 +289,9 @@ test('spend open: writes the intent and the release and commits nothing; run ref
   assert.deepEqual(intent.named, [{ law: 'scm.toy.ring3', statistic: 'sitesChanged', side: 'greater' }]);
   assert.equal(intent.report.file, TRAIN + '/report.json');
   assert.ok(repo.read(GRANTS).endsWith("split: 'held-out', commit: '" + TRAINED + "' }),\n]);\n"), 'the release names the commit of the training results');
-  assert.equal((repo.read(GRANTS).match(/Object\.freeze\(\{ protocol:/g) || []).length, 2);
+  // two lines of the toy protocol (training, held-out) after the lines the copied source tree shipped with
+  assert.equal((repo.read(GRANTS).match(/Object\.freeze\(\{ protocol:/g) || []).length, PROTOCOL_GRANTS.length + 2);
+  assert.equal((repo.read(GRANTS).match(/Object\.freeze\(\{ protocol: 'toy-ring3-v0\.1'/g) || []).length, 2);
 
   let run = repo.node(SPEND, 'run', TOY);
   assert.equal(refusalIn(run), 'intent-not-committed', 'an uncommitted intent');

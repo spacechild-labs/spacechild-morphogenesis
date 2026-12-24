@@ -108,6 +108,7 @@ Three groups, kept apart:
 - The calibration of the decision rule (`calibration-v0.1`): closed without a run. Its consequences are about a protocol version that was never run (`docs/CALIBRATION.md`).
 - E3 growth (`e3-growth-v0.1`): closed without a run. On development seeds the node and bond counts alone tell the stimulus class, so neither a pass nor a null would have answered its question (`docs/E3.md`).
 - E4 (`e4-v0.1`): closed without a run. Its primary statistic cannot be positive, by arithmetic. A smaller question that can go both ways is in `docs/E4-SIGN-CLASSES.md`.
+- E4, the count over the eight sign classes (development work, no protocol): **no** sign pattern of the seven lines reaches the Hamming code. Two classes recover 288 of 336 at two erased sites, and six store sixteen messages in eight words, so a bit is lost before anything is erased (`docs/E4-SIGN-CLASSES.md`).
 
 **Built but not run** (each waits for its text to be committed and pushed, then a freeze or grant made by a person)
 

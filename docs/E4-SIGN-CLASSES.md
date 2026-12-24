@@ -44,4 +44,24 @@ Development seeds `dd0000e1` to `dd0000e3` (class +++) and `dd0000e4` (class +-+
 
 ## Results
 
-Not run yet.
+Run once, on 2026-12-24, with the tool of commit `1655ec4`; no command was stopped. **The answer is no.** All eight classes are read: 256 runs complete, the stored words the same at both steps, no site at 0, every set of words of the form S and S + v.
+
+| Class | Seed | Different stored words | Right with two sites erased |
+| --- | --- | --- | --- |
+| `+++` | `dd0e4000` | 16 of 16 | 288 of 336 |
+| `++-` | `dd0e4002` | 8 of 16 | 0 of 336 |
+| `+-+` | `dd0e4006` | 8 of 16 | 0 of 336 |
+| `+--` | `dd0e4001` | 8 of 16 | 0 of 336 |
+| `-++` | `dd0e400d` | 8 of 16 | 0 of 336 |
+| `-+-` | `dd0e4008` | 8 of 16 | 0 of 336 |
+| `--+` | `dd0e400b` | 8 of 16 | 0 of 336 |
+| `---` | `dd0e4005` | 16 of 16 | 288 of 336 |
+
+Direct storage gives 48, repetition 192, Hamming 336.
+
+- **No sign pattern of the seven lines reaches the ordinary code.** Two classes come to 288, better than repetition and below Hamming.
+- **Six classes fail before anything is erased.** Their sixteen messages end in only eight words, each shared by two messages, so one of the four bits is gone and no message can be told for certain. Here v is a word of S, the first of the four possible results. By the counts of the text above (14 of the 70 balanced patterns in `+++`, 8 in every other class) that is 48 of 70 patterns.
+- **The expectation was right in its answer and wrong in its reason.** It said that every class starts towards 288 and that a change needs a site to turn over later. The change does happen, and it goes down: `dd0000e4`, of class `+-+`, gave 288 at 200 ticks, and its class gives 0 at 4,000. Read early, this substrate looks better than it is.
+- Which line of the law does it was not looked into. Nothing was run again.
+
+Limits: one law, one template, one read-out tick, one bit for each site. The runs were made by one program; the step check and the form S and S + v are its only checks. Digest (sha256) of the eight lines: `57572a9a098ceb74e4a3e225e7fa97188abd3adc85cc8d6930a07d2f6cc4fdc3`.

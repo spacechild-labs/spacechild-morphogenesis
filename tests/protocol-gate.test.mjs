@@ -101,7 +101,13 @@ const gate = () => copyVerify(TOY);
 
 // ------------------------------------------------------------------------------------------ this repository
 
-test('gate, in this repository: the three first protocols and e1-e2-v0.3 are not judged, nothing is frozen, and no freeze record is made', async () => {
+// The written list of real freeze records: one, kute-utility-v0.1 (a tools freeze; it covers no law). A second one fails here
+// until it is written down.
+const KNOWN_FREEZES = Object.freeze(['kute-utility-v0.1.json']);
+const FREEZES = join(ROOT, 'experiments', 'protocols', 'freezes');
+
+test('gate, in this repository: the three first protocols and e1-e2-v0.3 are not judged, no freeze record but the one written down exists, and none is made', async () => {
+  const before = readdirSync(FREEZES).sort();
   const rows = status();
   assert.deepEqual([...OWN_RULES], ['e0-v0.1', 'e1-e2-v0.1', 'e1-e2-v0.2', 'e1-e2-v0.3'], 'e1-e2-v0.3 is governed by its own text (its section 14 asks for this entry)');
   assert.deepEqual(rows.filter((r) => r.gate === 'own-rules').map((r) => [r.protocol, r.gate, r.ledger]), OWN_RULES.map((id) => [id, 'own-rules', 'none']));
@@ -113,8 +119,8 @@ test('gate, in this repository: the three first protocols and e1-e2-v0.3 are not
   for (const id of OWN_RULES) assert.equal(verify(id).refusal, 'own-rules');
   assert.equal(verify('no-such-protocol').refusal, 'not-registered');
   assert.equal(verify('../escape').refusal, 'not-registered');
-  // The folders hold their placeholder and nothing else: no real freeze record, no real ledger.
-  assert.deepEqual(readdirSync(join(ROOT, 'experiments', 'protocols', 'freezes')), ['.gitkeep']);
+  // The folders hold their placeholder and the freeze records of the list above; no real ledger.
+  assert.deepEqual(before.filter((f) => !KNOWN_FREEZES.includes(f)), ['.gitkeep']);
   assert.deepEqual(readdirSync(join(ROOT, 'experiments', 'ledger')), ['.gitkeep']);
 
   const out = [];
@@ -135,7 +141,7 @@ test('gate, in this repository: the three first protocols and e1-e2-v0.3 are not
   assert.equal(await scm(['protocol'], () => {}, (l) => err.push(l)), 3);
   assert.match(err.join('\n'), /scm protocol status \[<protocol id>\]\n {2}scm protocol verify <protocol id>\n {2}scm protocol freeze /);
   assert.equal(await scm(['protocol', 'spend', TOY], () => {}, () => {}), 3, 'spending is not a verb of scm');
-  assert.deepEqual(readdirSync(join(ROOT, 'experiments', 'protocols', 'freezes')), ['.gitkeep']);
+  assert.deepEqual(readdirSync(FREEZES).sort(), before);
 });
 
 test('gate: the freeze record of the toy fits spec/protocol-freeze.schema.json, and a wrong one is named', () => {

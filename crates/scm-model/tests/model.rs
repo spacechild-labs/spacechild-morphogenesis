@@ -321,7 +321,12 @@ fn reserved_seeds_of_every_protocol_are_refused_as_the_door_refuses_them() {
     assert_eq!(fixture.get("grantsEmpty").and_then(Value::as_bool), Some(false), "the fixture was written before the training grant of e1-e2-v0.3: run node crates/tools/gen-laws-fixtures.mjs");
     let grants = std::fs::read_to_string(repo().join("src").join("kernel").join("protocols").join("grants.js")).expect("grants.js");
     let grant_lines: Vec<&str> = grants.lines().filter(|l| !l.trim_start().starts_with("//") && l.contains("protocol:")).collect();
-    assert_eq!(grant_lines.len(), 1, "the grant list holds {} grants; this test knows the training grant of e1-e2-v0.3 and no other", grant_lines.len());
+    // Since December 2026 the list may also hold the two grants of kute-utility-v0.1. That protocol covers no
+    // law; it reserves the c8 seeds for its corpus. The JavaScript door lets a granted corpus seed through and
+    // this core, which reads no grant, still refuses it. The fixture was written before those grants, so the
+    // comparison below is with the door as it stood without them.
+    let known = |l: &&str| l.contains("protocol: 'kute-utility-v0.1'") && (l.contains("split: 'train'") || l.contains("split: 'held-out'"));
+    assert!(grant_lines.iter().skip(1).all(|l| known(&l)) && grant_lines.len() <= 3, "a grant this test does not know: {:?}", grant_lines);
     assert!(grant_lines[0].contains("protocol: 'e1-e2-v0.3'") && grant_lines[0].contains("split: 'train'"), "the one grant is not the training grant of e1-e2-v0.3: {}", grant_lines[0]);
     let granted_protocol = list(&fixture, "protocols").into_iter().find(|p| p.get("id").and_then(Value::as_str) == Some("e1-e2-v0.3")).expect("e1-e2-v0.3 in the fixture");
     let granted_seeds: Vec<String> = list(&granted_protocol, "unspentTrain").iter().map(text).collect();

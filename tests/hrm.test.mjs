@@ -5,6 +5,7 @@ import { mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, symlinkSync,
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { digestFileText } from '../src/kernel/digest.js';
 import { buildDescriptors, checkAll, checkDescriptor } from '../tools/hrm/descriptors.mjs';
 import { checkIsolation, checkStore, isolatedEnv, load, openStore, recall, remember, withdraw } from '../tools/hrm/store.mjs';
 import { byWords, judge } from '../tools/hrm/check.mjs';
@@ -62,6 +63,15 @@ test('hrm: the pass mark can be missed, and the check asks about every descripto
   const plan = JSON.parse(readFileSync(join(ROOT, 'experiments', 'hrm', 'check-v0.1.json'), 'utf8'));
   assert.deepEqual(plan.questions.map((q) => q.id).sort(), buildDescriptors().map((d) => d.id).sort());
   assert.equal(plan.fillers.length, 20);
+});
+
+test('hrm: the recorded result is of the committed plan, and its counts and verdict follow from its rows', () => {
+  const read = (n) => readFileSync(join(ROOT, 'experiments', 'hrm', n), 'utf8');
+  const r = JSON.parse(read('result-v0.1.json'));
+  assert.equal(r.planDigest, digestFileText(read('check-v0.1.json')));
+  assert.equal(r.memoryRight, r.rows.filter((x) => x.place === 1 && x.first === x.id).length);
+  assert.equal(r.wordsRight, r.rows.filter((x) => x.words === x.id).length);
+  assert.equal(r.pass, judge(r));
 });
 
 const { SCM_KANNAKA_BIN: bin, SCM_KANNAKA_MODEL: model } = process.env;

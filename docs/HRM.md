@@ -37,4 +37,11 @@ node tools/hrm/store.mjs withdraw --store <folder>     --bin <kannaka> --model <
 
 `experiments/hrm/check-v0.1.json` holds ten questions in other words, twenty unrelated sentences, and the pass mark. It was committed before the first measurement and is run once with `tools/hrm/check.mjs`. It asks whether the memory brings back the right descriptor, and whether it does so at least as well as counting shared words. It is a check of the adapter. It says nothing about the laws, and nothing about how a mind remembers.
 
-Result: not run yet.
+Result, run once on Linux with the program of version 0.17.19 (`experiments/hrm/result-v0.1.json`): **passed, exactly at the mark.** The memory brought back the right descriptor first for 8 of 10 questions; counting shared words got 2. Every text came back byte for byte, and after the withdrawal none could be recalled.
+
+How to read it:
+
+- The two misses were the question about compression (the KUTE descriptor came seventh) and the one about a new symbol (third, behind an unrelated sentence). A question put in quite other words can miss.
+- Ten questions are few: one more miss would have failed the check.
+- The questions avoid the words of the descriptors on purpose, and one writer wrote both. That is hard on the word count, so 8 against 2 is no general measure of the memory.
+- The store held thirty short texts. A large memory was not tried.

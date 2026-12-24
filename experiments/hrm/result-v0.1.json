@@ -1,0 +1,77 @@
+{
+  "schema": "scm/hrm-check-result/0.1",
+  "planDigest": "sha256:e3e39148602900e627e0c51e1ce68af6737f6984d377b6cecd62c0e59b24b2c1",
+  "store": "experiment store, synthetic and research text only",
+  "program": "97b0f9760caa5e6f58aa403b954e54c3004bba383c4856ae341d64336c4b5e76",
+  "encoder": "ef4f66adbac55a55f9d5a2d865d84a17f42e2f202b49d0235c77d3cdd5b19ce9",
+  "descriptors": 10,
+  "fillers": 20,
+  "of": 10,
+  "memoryRight": 8,
+  "wordsRight": 2,
+  "exact": true,
+  "withdrawn": true,
+  "rows": [
+    {
+      "id": "aim",
+      "place": 1,
+      "first": "aim",
+      "words": "aim"
+    },
+    {
+      "id": "e1-null",
+      "place": 1,
+      "first": "e1-null",
+      "words": "a filler"
+    },
+    {
+      "id": "e2-null",
+      "place": 1,
+      "first": "e2-null",
+      "words": "a filler"
+    },
+    {
+      "id": "kute-null",
+      "place": 7,
+      "first": "signs",
+      "words": "a filler"
+    },
+    {
+      "id": "e3-closed",
+      "place": 1,
+      "first": "e3-closed",
+      "words": "a filler"
+    },
+    {
+      "id": "e4-closed",
+      "place": 1,
+      "first": "e4-closed",
+      "words": "e4-closed"
+    },
+    {
+      "id": "calibration-closed",
+      "place": 1,
+      "first": "calibration-closed",
+      "words": "a filler"
+    },
+    {
+      "id": "signs",
+      "place": 1,
+      "first": "signs",
+      "words": "aim"
+    },
+    {
+      "id": "crowding",
+      "place": 1,
+      "first": "crowding",
+      "words": "a filler"
+    },
+    {
+      "id": "no-candidate",
+      "place": 3,
+      "first": "a filler",
+      "words": "a filler"
+    }
+  ],
+  "pass": true
+}

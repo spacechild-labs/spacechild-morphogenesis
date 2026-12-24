@@ -69,7 +69,7 @@ The plan had fifteen stages, numbered 0 to 14. The first closing of this page di
 | FR-08 to FR-11 (studio, overlays, composition, agents) | Met |
 | FR-12 (growth, recovery) | Built; no experiment on it was run under a protocol, and no recovery better than a code is claimed |
 | FR-13 (pilot in the builder) | Built afterwards at the owner's word, in the builder's own repository: a switch, off by default, that shows the preview's state as an authored glyph with words. There is no approved candidate, so nothing from this research is in it. Not tried with people or agents yet |
-| FR-14 (memory adapter) | Built afterwards at the owner's word, for experiment stores only: [`HRM.md`](HRM.md). It cannot write into a living memory |
+| FR-14 (memory adapter) | Built afterwards at the owner's word, for experiment stores only: [`HRM.md`](HRM.md). It cannot write into a living memory. Its one check passed exactly at its mark, 8 of 10 |
 | Speed: 95 of 100 seven-site steps under 2 ms | Met on a 1.3 GHz laptop: 0.27 ms or less for E0, E1 and E2, measures included (`node tools/lab/speed.mjs`). E3, whose graphs are larger, takes 2.1 ms there; the budget does not speak of it |
 | Platforms | Windows and Linux. At commit dc06193 the suite (all files except the long law sweep) gave 971 tests on Linux: 961 pass, 0 fail, 10 skipped. On Windows 89 of the 91 files were run, all passing; the run was stopped before the last two (`protocol-tools-freeze`, `round2-tools`), which pass on Linux. macOS was not tried |
 | Browsers | Chromium, Firefox and WebKit, by script: 29 of 29 presets drawn, the pair viewer revealed, no error. No real phone and no screen reader |

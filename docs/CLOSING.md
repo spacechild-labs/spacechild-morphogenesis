@@ -68,17 +68,18 @@ The plan had fifteen stages, numbered 0 to 14. The first closing of this page di
 | FR-05 (descriptors, comparison, unknown results, confidence, reconstruction error) | Met, with one field empty on purpose. The reconstruction error was added after the closing: `scm reconstruct` rebuilds each state from its descriptors alone and measures how far off it is ([`REPRODUCE.md`](REPRODUCE.md)). Confidence stays empty: the requirements allow a calibrated value or none, and the calibration was closed without a run |
 | FR-08 to FR-11 (studio, overlays, composition, agents) | Met |
 | FR-12 (growth, recovery) | Built; no experiment on it was run under a protocol, and no recovery better than a code is claimed |
-| FR-13 (pilot in the builder) | Not built. The owner's directive defers it, and it needs an approved candidate |
-| FR-14 (memory adapter) | Not built. The directive defers it. Synthetic data only |
+| FR-13 (pilot in the builder) | Built afterwards at the owner's word, in the builder's own repository: a switch, off by default, that shows the preview's state as an authored glyph with words. There is no approved candidate, so nothing from this research is in it. Not tried with people or agents yet |
+| FR-14 (memory adapter) | Built afterwards at the owner's word, for experiment stores only: [`HRM.md`](HRM.md). It cannot write into a living memory |
 | Speed: 95 of 100 seven-site steps under 2 ms | Met on a 1.3 GHz laptop: 0.27 ms or less for E0, E1 and E2, measures included (`node tools/lab/speed.mjs`). E3, whose graphs are larger, takes 2.1 ms there; the budget does not speak of it |
 | Platforms | Windows and Linux. At commit dc06193 the suite (all files except the long law sweep) gave 971 tests on Linux: 961 pass, 0 fail, 10 skipped. On Windows 89 of the 91 files were run, all passing; the run was stopped before the last two (`protocol-tools-freeze`, `round2-tools`), which pass on Linux. macOS was not tried |
 | Browsers | Chromium, Firefox and WebKit, by script: 29 of 29 presets drawn, the pair viewer revealed, no error. No real phone and no screen reader |
 | Continuous integration | Not set up. The tests are run by hand |
-| Acceptance of the decision records, the licence, a review by a second person | The owner's |
+| Licence | Space Child License 1.0, by the owner's decision |
+| Acceptance of the decision records, a review by a second person | The owner's |
 
 ## Decisions taken at the close
 
 - The seeds of both sealed passes are spent and refused for every caller. The held-out seeds of round two stay unrun.
 - The seeds `aa000001` to `aa000014` of round one are spent and the door does **not** refuse them. That stays as it is: the refusal would have to go into a file that is frozen, and round one is excluded from evidence, so nothing rests on them.
 - The registry keeps no curator and no key until its owner names them. With no candidate there is nothing for a curator to judge.
-- Publishing, the licence and any next version are the owner's.
+- Publishing and any next version are the owner's.

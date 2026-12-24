@@ -179,6 +179,11 @@ The owner asked for this slice to be built for the Space Child builder, where an
 - `docs/REGISTRY.md`: the candidate registry. Anyone may propose; only a curator changes a status; nothing seen in play is promoted. No candidate exists yet.
 - `docs/SIGNING.md`: signing of artifacts. No key ships; an unsigned file is reported as "unsigned".
 - `docs/REPRODUCE.md`: how to re-run everything from a clean checkout
+- `docs/HRM.md`: the memory adapter, for experiment stores only
 - `docs/adr/`: the sixteen architecture decision records, all Proposed (twelve from the PRD, four from the Stage 14 directive)
 
-Status of the slice: built and tested on one machine. Two reviewers have attacked it once (the builders' account; the files do not show who reviewed) (one re-derived both laws in Python and regenerated the sweep with the same digests); their findings and what was done about each are in the errata file and in section 10 of the report. A collaborator then reviewed the fold specification and asked for five changes before a second, timestamped round; they are made (the Toffoli line, the shuffled control written into the specification, round one marked as a dry run, its marked statistic dropped as a lead, and protocol 0.2). A second machine and a second person are still owed, and the ADRs are not accepted.
+Status of the slice: built and tested on one machine. Two reviewers have attacked it once (the builders' account; the files do not show who reviewed) (one re-derived both laws in Python and regenerated the sweep with the same digests); their findings and what was done about each are in the errata file and in section 10 of the report. A collaborator then reviewed the fold specification and asked for five changes before a second, timestamped round; they are made (the Toffoli line, the shuffled control written into the specification, round one marked as a dry run, its marked statistic dropped as a lead, and protocol 0.2). A review by a second person is still owed, and the ADRs are not accepted. The suite also passes on a second machine (`docs/CLOSING.md`).
+
+## Licence
+
+Space Child License 1.0: `LICENSE` and `NOTICE`. KUTE, which this project calls as a program, has its own.

@@ -1,0 +1,39 @@
+{
+  "schema": "scm/hrm-check/0.1",
+  "note": "Written and committed before the first measurement. The questions avoid the words of the descriptors where plain English allows it.",
+  "rule": "Pass when all four hold: at least 8 of 10 questions bring back their own descriptor first; the memory gets at least as many right as counting shared words; every text comes back byte for byte; after the withdrawal none can be recalled. One run. No question, filler or mark is changed afterwards.",
+  "questions": [
+    { "id": "aim", "ask": "What is this lab trying to find out about its special arrangement of points?" },
+    { "id": "e1-null", "ask": "When the numbers relax to a low-energy state, did the special arrangement beat random ones?" },
+    { "id": "e2-null", "ask": "Did coupled oscillators synchronise better on the special arrangement?" },
+    { "id": "kute-null", "ask": "Was compression improved by training a token dictionary?" },
+    { "id": "e3-closed", "ask": "Can you tell a network's form from more than how big it got?" },
+    { "id": "e4-closed", "ask": "Why was the experiment about recovering damaged data cancelled?" },
+    { "id": "calibration-closed", "ask": "Do we know the false alarm rate of the test procedure?" },
+    { "id": "signs", "ask": "Is there any pattern of positive and negative weights that protects data like a classic error-correcting code?" },
+    { "id": "crowding", "ask": "What happened with the version where growing things get in each other's way?" },
+    { "id": "no-candidate", "ask": "Did the project end up discovering any new symbol?" }
+  ],
+  "fillers": [
+    "The bakery on the corner sells rye bread on Tuesdays.",
+    "A new coat of paint on the fence did not make it last longer than the old one.",
+    "The choir kept time better with a drummer than without one.",
+    "Seven boats left the harbour before sunrise and six came back.",
+    "The gardener planted two rows of beans that kept growing into each other.",
+    "The study of tea and sleep was called off before it began.",
+    "The fire alarm in the library goes off about twice a month for no reason.",
+    "Zipping the holiday photos saved almost no space.",
+    "The clock in the hall runs four minutes slow in winter.",
+    "Nobody found the missing page of the old atlas.",
+    "The town's network of footpaths has doubled in length since spring.",
+    "A lost phone number can sometimes be guessed from the digits that remain.",
+    "The hill road is steep, and water always runs down to the mill.",
+    "The museum's puzzle has seven tiles and only one solution.",
+    "The plus sign on the pharmacy lights up at night.",
+    "The team compared two brands of rope and could not tell them apart.",
+    "The dictionary on the shelf is missing the letter Q.",
+    "The oscillating fan in the office squeaks at its lowest speed.",
+    "The coral in the tank grew into the shape of a small hand.",
+    "The committee closed the year without a new logo."
+  ]
+}

@@ -2,6 +2,7 @@
   "name": "spacechild-morphogenesis",
   "version": "0.1.0",
   "private": true,
+  "license": "SEE LICENSE IN LICENSE",
   "description": "SpaceChild Morphogenesis: an experiment in finding forms and motions that arise from information dynamics (the aim; nothing found yet). First vertical slice: an exact seven-point universe, two controlled laws, and a studio.",
   "type": "module",
   "scripts": {

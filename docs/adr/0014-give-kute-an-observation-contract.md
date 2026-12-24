@@ -1,0 +1,18 @@
+# ADR-SCM-0014: Give KUTE an observation contract
+
+Status: **Proposed** (not yet accepted by the steward). Source: "SpaceChild Morphogenesis, Stage 14, development directive", version 0.2, section 4, ADR-SCM-0014. The source of this record is that directive, not the PRD. This record is our own short restatement; the directive holds the full text.
+
+Context. A tokenizer learns whatever is in its input. If the input holds identifiers, the boundary between two sessions, or the habits of a renderer, the vocabulary can be built from those and not from the run.
+
+Decision. A corpus is partitioned by law version, topology, observation schema and scope. One record is one run. A record keeps the changes of each tick in order, names ports by an anchored role, and keeps a time of no change as a length of its own. Answer keys, raw inputs and provenance go into a separate evaluation record that a learner never reads. A decoder is asked to give back the declared selected stream and nothing else.
+
+Tradeoff and test. Smaller partitions leave less to train on. Three checks go with the contract: a boundary audit (no learned token spans two runs), a negative control in which only the metadata changes, and a round trip of a symbol the vocabulary has never seen. A plain-symbol adapter stays available for the case that a learned vocabulary adds nothing of use.
+
+In this stage: built for the E3 law, as development work on development seeds. Nothing it prints is evidence, and nothing is known yet about KUTE adding value.
+
+- `src/observe/stream-e3.js`: schema `scm/observation/e3-anchored/0.1`, scope `structure`. It is handed the states of one run and the port count and nothing else, so no seed, input file, label, digest or file name can enter a stream. No node number is in a symbol: a change is named by the role of its port and by a distance from that port. A tick with no change is the tick marker alone. The loss is declared in every record (resource, which of several nodes at one depth, the type of a new node, the order inside a tick). A change the grammar cannot say is refused (`E_OBS_DOMAIN`); a partial stream is never returned.
+- `tools/kute/observe.mjs`: one file per run for the learner, each line exactly `{"event":"<symbol>"}`; the answer key and the partition record in a separate folder; a split by group (a schedule with its reversal) made before anything is fitted; an audit of the learner folder; a plain-symbol adapter that fits on the fit runs only and decodes exactly, with an escape for a symbol it has not seen.
+- The three checks are tests (`tests/kute-observe.test.mjs`): the metadata-only negative control changes the key and leaves every learner file byte for byte the same; an unseen symbol makes the round trip through the escape; the boundary rule is audited on the learner files.
+- The path that drives the KUTE executable is **written and not run**. It follows the flags `docs/KUTE.md` records and accepts only the pinned executable. No executable was on the build machine, so its one test is skipped by name, no vocabulary exists, and no learned grouping was produced. A grouping record of this stage always says `learned: false`.
+- Measured after the first review (development): the window after the last feed tick is not a relaxation. No state of the 80 runs changes after tick 14, resource included, so that window holds a one-tick echo of the last feeds in 5 runs and nothing else; a stream with resource in it would not change that. `docs/KUTE.md`, "The two windows".
+- Not built: a stream for any other law; resource in the stream; a reader of learned token spans; any comparison of a learned vocabulary with the plain adapter. `docs/KUTE.md`, "The observation corpus".

@@ -32,7 +32,7 @@ test('ui source: only the imports the contract allows', () => {
     /^\.\.\/kernel\/protocols\/index\.js$/, // the protocol registry
     /^\.\.\/kernel\/e0\/(ops|selfcheck|presets|protocol)\.js$/,
     /^\.\.\/kernel\/laws\/(presets|protocol|convergence)\.js$/,
-    /^\.\.\/observe\/(witness|glyphs)\.js$/,
+    /^\.\.\/observe\/(witness|glyphs|pairs|equivalence|layout-ports|stream-e3)\.js$/, // the pair viewer: buildPair gives it the frames; it imports no kernel file
     /^\.\.\/projection\.js$/,
     /^\.\.\/overlay\/(schema|compile)\.js$/, // artist overlays: the pane hands them a layout and the finished witness, never a run
     /^\.\.\/play\/(catalog|seeds|play|notebook)\.js$/, // play mode: its own laws, seeds and notebook lines

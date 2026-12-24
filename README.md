@@ -26,6 +26,10 @@ This repository is the first vertical slice of the research track described in "
 | Round-two tools | Plan, runner and analysis for protocol 0.3 (`e1-e2-v0.3`). The training pass was run once, from the commit of the training grant; **the result is null on both laws and the list of candidates is empty**. Round two is closed: no held-out pass is ever made and the held-out seeds stay unspent (`docs/ROUND-TWO.md`). The tools refuse protocol 0.2 by name (retired). The open readings of version 0.2 were ruled on, each by the stricter reading; version 0.3 writes the rulings down | `tools/round2/`, `docs/ROUND-TWO.md`, `docs/V0.3-RULINGS.md`, `docs/ROUND-TWO-DECISIONS.md` |
 | E3, bounded growth | A fourth law in the catalog: typed nodes and bonds that grow under hand-written rule tables, with hard limits. Designed, not a finding. Its protocol text exists, and **no run on its protocol seeds exists** | `src/kernel/e3/`, `docs/E3.md` |
 | E3 plan and analysis | The plan module and the analysis of protocol e3-growth-v0.1. Built and tried on development seeds only; **not frozen, not run** | `tools/lab/protocols/e3-growth-v0.1/`, `docs/E3.md` |
+| Three equivalences (Stage 14) | For two E3 states: the same bytes, the same graph with the ports fixed, the same future under named probes; each `true`, `false` or `unknown`. A bounded canonicalizer, and a second checker in Python by the same builder (**not a blind one**). Development work | `src/observe/equivalence.js`, `src/observe/continuation.js`, `tools/oracle/equiv_ref.py`, `docs/E3.md` |
+| Pair fixture (Stage 14) | `scm pairs`: 40 pairs of each of four kinds on development seeds, one JSON row for each pair and the counts. **A development fixture, not evidence** | `src/observe/pairs.js`, `scripts/commands/pairs.mjs`, `docs/E3.md` |
+| Observation stream (Stage 14) | One ordered stream of structural changes for each E3 run, with ports named by role and no node number; the answer key in a separate file; audits and a plain-symbol adapter. The part that drives the KUTE executable is **written and not run**. Development work | `src/observe/stream-e3.js`, `tools/kute/observe.mjs`, `docs/KUTE.md` |
+| Pair viewer (Stage 14) | A studio pane with two plates on one tick, a port-anchored layout and the diagnostic ring, a filmstrip, a text description, and a separate artwork view that is never the witness. Tried on the tests' stand-in page and in Chromium, no other browser | `src/observe/layout-ports.js`, `src/ui/pairs.js`, `docs/E3.md`, `docs/OVERLAY.md` |
 | Calibration of the decision rule | A protocol that measures how often the round-two decision rule marks one control against the others. Built and tried on development seeds only; **not frozen, not run** | `tools/lab/protocols/calibration-v0.1/`, `docs/CALIBRATION.md` |
 | Candidate registry | Anyone may propose; only a curator changes a status; nothing seen in play is promoted. **No candidate exists and no curator is appointed** | `src/registry/`, `tools/registry/`, `docs/REGISTRY.md` |
 | Signing | Detached Ed25519 signatures of artifacts, tool side only. No key ships; an unsigned file is reported as "unsigned" | `tools/sign/`, `docs/SIGNING.md` |
@@ -51,6 +55,46 @@ This repository is the first vertical slice of the research track described in "
 
 Nothing below is a finding. No protocol has been frozen by the gate. One grant exists, the training grant of `e1-e2-v0.3`; its 20 training seeds are the only reserved seeds of any protocol that have been run since the dry run of round one, and the result is null.
 
+### Stage 14: two histories, one structure (development work)
+
+Source: "SpaceChild Morphogenesis, Stage 14, development directive", version 0.2. One command, from a clean checkout, with nothing to install:
+
+```
+node scripts/scm.mjs pairs
+```
+
+It runs 160 pairs of E3 runs on development seeds and prints one JSON line for each pair and the counts last (`--counts` prints the counts alone; about a minute). **Every number below is a development fixture, not evidence.** The 40 pairs are exploratory for ever and are never data for any protocol.
+
+| Kind of pair, 40 of each (development) | `historyDifferent` | `rawDifferent` | `summaryEqual` | `canonicalEqual` |
+|---|---|---|---|---|
+| `reversal`: a feed schedule and its reversal in time, on one run seed | 40 | 40 | 40 | 40 |
+| `identical`: the same schedule twice (control) | 0 | 0 | 40 | 40 |
+| `other-schedule`: another schedule of the same class (control) | 40 | 40 | 14 | 5 |
+| `other-class`: a schedule of another class (control) | 40 | 40 | 0 | 0 |
+
+The four columns are the four counters of the directive's Appendix A: the per-tick histories of ten features differ; the raw numbered endpoints differ; the final feature vectors are equal; the endpoints are equal as graphs once the inner nodes are renumbered with the four ports fixed. The first row is the directive's 40 of 40, four times. Also printed, all development: 960 renumbered copies of the endpoints, 960 kept the structural key and 960 changed the raw bytes; no endpoint was outside the canonicalizer's domain; on the 40 reversal pairs, six port-only probes over 24 further ticks found no divergence between the two endpoints (40 of 40 agree) or between an endpoint and its renumbered copies (80 of 80). That agreement says nothing about node numbering either way: over the 1,920 probe futures the law added 0 bridge bonds and rejected 0 proposals, so it never reached a decision that reads a node number, and the command prints that exposure beside the counts. A hand-built case shows that the numbering effect exists at the first tick after the start and that the comparison can see it. After tick 14 no state of these runs changes, resource included, so nothing here is known about a trace of timing kept after feeding. The counts of the `other-schedule` row are reported and nothing is drawn from them.
+
+What this supports is one sentence, the directive's: **the measured path distinguishes some histories that the final unnumbered structure merges.** It says nothing yet about whether a decoder, a viewer or KUTE adds value. The rule tables are written by hand, so everything grown here is designed (`docs/E3.md`).
+
+The same pairs can be looked at in the studio (the pane "Two histories, one structure?") and are exported as an observation stream for a learner, with the answer key kept apart (`docs/KUTE.md`). The audit sheet of the stage is `docs/STAGE-14.md`, and the one-page decision, written from the reports of two independent reviewers, is `docs/STAGE-14-DECISION.md`. `docs/E5-DRAFT.md` is a draft of a later protocol: not registered, not frozen, no seed reserved, no run.
+
+### Where each claim comes from
+
+| Claim | Protocol | Split | Commit | File |
+|---|---|---|---|---|
+| The text of round two was frozen before its pass | `e1-e2-v0.3` | none (no run) | `5163e8b6041bcad3298bd731f277bcda033df1ef` | [`experiments/protocols/e1-e2-v0.3.md`](experiments/protocols/e1-e2-v0.3.md) |
+| One training grant exists, and the pass was run from its commit | `e1-e2-v0.3` | train | `97af8995b15ef6c6403a9bd71180ee52f2d40e6d` | [`src/kernel/protocols/grants.js`](src/kernel/protocols/grants.js) |
+| The training pass: 20 seeds, 6961 data lines, null on both laws, no candidate | `e1-e2-v0.3` | train | `9f327a48c44778ba9d113bab421e3c34ad7f44ce` | [`experiments/reports/e1-e2-v0.3/train/report.md`](experiments/reports/e1-e2-v0.3/train/report.md), with `analysis.json` and the data lines beside it |
+| Round two is closed; no held-out pass is ever made | `e1-e2-v0.3` | held-out (never run) | `5d9c561256556bc455bb8d0662c05ad1be5ba471` | [`docs/ROUND-TWO.md`](docs/ROUND-TWO.md) |
+| Round one is a dry run, excluded from evidence | `e1-e2-v0.1` | train (dry run) | none: the sweep ran before the repository had a commit | [`experiments/reports/e1-e2-v0.1-train.md`](experiments/reports/e1-e2-v0.1-train.md) |
+| The Stage 14 counts above | none: no protocol, development work | development seeds | the commit that holds this sentence | `node scripts/scm.mjs pairs`, `src/observe/pairs.js`, `tests/e3-pairs.test.mjs` |
+
+Three groups, kept apart:
+
+- **Completed training.** `e1-e2-v0.3`, the one pass that counts: null on both laws, no candidate. Its 20 training seeds (`a5000001` to `a5000014`) are spent. The door refuses those 20 seeds as spent (`E_SEED_SPENT`) for E1 and E2, for every caller, since Stage 14: the training grant stays in the grant list as a record, and a list of sealed passes in the door closes what that record alone left open (`docs/ROUND-TWO.md`, `tests/door-spent.test.mjs`). The Rust core refuses the same seeds with its older word, `E_SEED_NOT_RELEASED` (`crates/RUST.md`).
+- **Unspent held-out data.** The 20 held-out seeds of `e1-e2-v0.3` (`b5000001` to `b5000014`) have never been run, stepped or prepared, and never are. The door refuses them, as it refuses every held-out seed of every version.
+- **Exploratory tooling.** E3 and E4: a text and tools each, and **no run on any protocol seed of either exists**. The pair fixture, the continuation probes, the observation stream and the pair viewer of Stage 14 are development work on development seeds; none of it is a protocol and none of it is evidence.
+
 **Built and checked on development seeds or exact fixtures**
 
 - E0 and its oracle; the kernel, manifests, runs and replay; the studio with its overlay, play, Compose and Candidates panes; composition; the candidate registry and signing tools (no candidate, no curator, no key).
@@ -75,6 +119,7 @@ Nothing below is a finding. No protocol has been frozen by the gate. One grant e
 - E4: whether to keep a primary statistic that cannot be positive, the reading of the fifth baseline, and whether the one development run at 4,000 ticks (three seeds, made by a reviewer and made again in the repair) may stand as disclosed, all before the text is committed (`docs/CONTRACTS.md`, 12.23).
 - KUTE and the calibration: the freeze and the grants.
 - The registry: a curator and a trusted key, added together (`docs/REGISTRY.md`).
+- Stage 14: whether to take the next step of the decision page (`docs/STAGE-14-DECISION.md`): one development measurement of how long anything moves after the last feed, before any blank of the E5 draft is filled. Also owed: the pair viewer in a second browser engine.
 - Whether more than one frozen protocol may be open at a time (a freeze pins the shared lists), and whether the door should refuse play seeds for the shipped laws.
 - Not built at all: the measures of E1 and E2 in Rust, the studio slot for the WebAssembly module, a second machine, a second person.
 
@@ -94,6 +139,7 @@ node scripts/scm.mjs replay runs/fg/manifest.json --verify
 node scripts/scm.mjs system run --system experiments/systems/system-e0-gate.json --out runs/gate
 node scripts/scm.mjs system replay runs/gate --verify
 node scripts/scm.mjs play list
+node scripts/scm.mjs pairs --counts     the Stage 14 pair fixture on development seeds: the counts (not evidence)
 node scripts/scm.mjs protocol status
 node scripts/bundle.mjs                writes dist/index.html (one file)
 node scripts/serve.mjs --dist          serves it on the loopback address
@@ -118,18 +164,21 @@ The owner asked for this slice to be built for the Space Child builder, where an
 - `docs/CONTRACTS.md`: exact names, shapes and encodings; section 12 is the interface added around the frozen files
 - `docs/LAWS.md`: E1, E2, the generator and the sine, specified so that a second implementation can be written from the text
 - `docs/FOLD.md`: the fold (a Toffoli gate), its reversibility proof by exhaustion, and the exact specification of the shuffled control
-- `docs/KUTE.md`: the export, the dry run and its measured result, and the utility benchmark (not measured yet)
+- `docs/KUTE.md`: the export, the dry run and its measured result, the utility benchmark (not measured yet), and the observation corpus of Stage 14 (development work)
 - `docs/COMPOSE.md`: expressions, ports and coupled systems
 - `docs/OVERLAY.md`: what an artist overlay may hold and what it can never do
 - `docs/PLAY.md`: the play space and the one door from play to a claim
 - `docs/ROUND-TWO.md`: how the round-two run was made under protocol 0.3, its close with a null result, and what the tools refuse
 - `docs/ROUND-TWO-DECISIONS.md`: the open readings of protocol 0.2, each with a recommended ruling; all are ruled on (`docs/V0.3-RULINGS.md`)
-- `docs/E3.md`: the growth law, its limits, rule tables and controls
+- `docs/E3.md`: the growth law, its limits, rule tables and controls; the pair fixture, the three equivalences, the continuation probes and the port-anchored layout of Stage 14
+- `docs/STAGE-14.md`: the audit sheet of Stage 14 (replay command, observation fields, split, baseline table, counterexample, version pins), corrected after two reviews
+- `docs/STAGE-14-DECISION.md`: the one-page decision of Stage 14: what was shown, what was not, and one next step
+- `docs/E5-DRAFT.md`: a DRAFT of a later protocol on what the path of a growth tells an observer. Not registered, not frozen, no seed reserved, no run
 - `docs/CALIBRATION.md`: the calibration of the decision rule (protocol `experiments/protocols/calibration-v0.1.md`; not frozen, not run)
 - `docs/AGENT.md`: the verbs shared by the studio and the agent tool surface, their bounds and their nevers
 - `docs/REGISTRY.md`: the candidate registry. Anyone may propose; only a curator changes a status; nothing seen in play is promoted. No candidate exists yet.
 - `docs/SIGNING.md`: signing of artifacts. No key ships; an unsigned file is reported as "unsigned".
 - `docs/REPRODUCE.md`: how to re-run everything from a clean checkout
-- `docs/adr/`: the twelve architecture decision records, all Proposed
+- `docs/adr/`: the sixteen architecture decision records, all Proposed (twelve from the PRD, four from the Stage 14 directive)
 
 Status of the slice: built and tested on one machine. Two reviewers have attacked it once (the builders' account; the files do not show who reviewed) (one re-derived both laws in Python and regenerated the sweep with the same digests); their findings and what was done about each are in the errata file and in section 10 of the report. A collaborator then reviewed the fold specification and asked for five changes before a second, timestamped round; they are made (the Toffoli line, the shuffled control written into the specification, round one marked as a dry run, its marked statistic dropped as a lead, and protocol 0.2). A second machine and a second person are still owed, and the ADRs are not accepted.

@@ -14,7 +14,7 @@
 import { CATALOG, lawFor } from '../kernel/lawkit/catalog.js';
 import { normalizeLaw } from '../kernel/lawkit/shape.js';
 import { stepCheck } from '../kernel/lawkit/stepcheck.js';
-import { createSim, runSim, runManifest, makeManifest, validateManifest, parseJsonStrict, emptyInputs, seedRefusalOf } from '../kernel/manifest2.js';
+import { createSim, runSim, runManifest, makeManifest, validateManifest, parseJsonStrict, emptyInputs, seedRefusalOf, SEED_SPENT } from '../kernel/manifest2.js';
 import { digestOf } from '../kernel/digest.js';
 import { compareRuns } from '../kernel/compare.js';
 import { LIMITS, LAW, LAW_VERSION } from '../kernel/contracts.js';
@@ -191,7 +191,8 @@ export function reservedSeedNote(lawId) {
  * does not have). It says "refused" only for a seed the door of this checkout refuses (seedRefusalOf of
  * src/kernel/manifest2.js: the pinned rule for e1-e2, the grant list for every other REGISTERED protocol).
  * A protocol that is handed in here and is not registered has no lock: for its seeds the note says plainly
- * that the kernel, the command line and this page do NOT refuse them.
+ * that the kernel, the command line and this page do NOT refuse them. The training seeds of a protocol whose
+ * training pass is sealed are spent (E_SEED_SPENT): the note says they are refused for every caller.
  */
 export function reservedSeedNoteOf(protocols, lawId) {
   const refused = (s) => seedRefusalOf(lawId, s) !== null;
@@ -203,7 +204,11 @@ export function reservedSeedNoteOf(protocols, lawId) {
   if (heldRefused.length) note += ' The ' + heldRefused.length + ' held-out seeds of the protocols ' + seedSpan(heldRefused) + ' are refused: they are reserved.';
   if (heldOpen.length) note += ' The ' + heldOpen.length + ' held-out seeds of the protocols ' + seedSpan(heldOpen) + ' are reserved, and NOTHING HERE REFUSES THEM: this page and the kernel do not hold them back. Do not run them by hand.';
   for (const p of protocols) {
-    const unused = p.seeds.train.filter((s) => !p.seeds.spent.includes(s));
+    // A training seed of a sealed pass is spent: refused for every caller, and no grant will open it again.
+    const isSpent = (s) => { const r = seedRefusalOf(lawId, s); return r !== null && r.code === SEED_SPENT; };
+    const sealed = p.seeds.train.filter(isSpent);
+    if (sealed.length) note += ' The ' + sealed.length + ' training seeds of protocol ' + p.id + ' ' + seedSpan(sealed) + ' are spent: the training pass of that protocol is sealed, and they are refused for every caller.';
+    const unused = p.seeds.train.filter((s) => !p.seeds.spent.includes(s) && !isSpent(s));
     const closed = unused.filter(refused);
     const open = unused.filter((s) => !refused(s));
     if (closed.length) note += ' The ' + closed.length + ' training seeds of protocol ' + p.id + ' ' + seedSpan(closed) + ' are refused until the training grant of that protocol is committed.';

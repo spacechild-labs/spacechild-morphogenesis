@@ -1,6 +1,6 @@
 # Architecture decision records
 
-Twelve records, all **Proposed**. Each is a short restatement, in our own words, of the record with the same number in "SpaceChild Morphogenesis, Product Requirements Document and Architecture Decision Records", version 0.1, section 11, followed by what this slice does and does not build of it. A record becomes Accepted only when the steward says so; change the status line then, and nothing else.
+Sixteen records, all **Proposed**. Each of the first twelve is a short restatement, in our own words, of the record with the same number in "SpaceChild Morphogenesis, Product Requirements Document and Architecture Decision Records", version 0.1, section 11, followed by what this slice does and does not build of it. Records 0013 to 0016 come from another source: "SpaceChild Morphogenesis, Stage 14, development directive", version 0.2, section 4; each is our restatement of the record of that number there, followed by what Stage 14 builds of it. A record becomes Accepted only when the steward says so; change the status line then, and nothing else.
 
 | Record | Title | Built in this slice |
 |---|---|---|
@@ -16,3 +16,7 @@ Twelve records, all **Proposed**. Each is a short restatement, in our own words,
 | [ADR-SCM-0010](0010-adapters-to-the-ecosystem-no-vendor-in-the-core.md) | Adapters to the ecosystem, no vendor in the core | KUTE export only |
 | [ADR-SCM-0011](0011-bounded-data-only-experiments-with-digests-on-every-artifact.md) | Bounded, data-only experiments with digests on every artifact | bounds and digests; no signing |
 | [ADR-SCM-0012](0012-reproducibility-first-adoption-is-reversible.md) | Reproducibility first; adoption is reversible | recipe; no CI |
+| [ADR-SCM-0013](0013-record-three-kinds-of-equivalence.md) | Record three kinds of equivalence | yes, for E3: three fields, each true, false or unknown; a second checker in Python by the same builder, not blind (`docs/E3.md`) |
+| [ADR-SCM-0014](0014-give-kute-an-observation-contract.md) | Give KUTE an observation contract | for E3: stream, separate answer key, audits, plain adapter; the executable path written and not run (`docs/KUTE.md`) |
+| [ADR-SCM-0015](0015-separate-the-visual-witness-from-the-artists-interpretation.md) | Separate the visual witness from the artist's interpretation | as far as the pair viewer needs: two layouts and a separate artwork view; no drawing tools, no gallery |
+| [ADR-SCM-0016](0016-promote-a-reusable-action-through-an-independent-task.md) | Promote a reusable action through an independent task | text only |

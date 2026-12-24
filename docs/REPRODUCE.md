@@ -251,6 +251,34 @@ node scripts/scm.mjs call --replay <journal.jsonl>                       makes t
 
 No seed of `e4-v0.1` (`a4......`, `a41.....`, `b4......`, `b41.....`) has been run; the door refuses them for E1. Do not run them. A development pass is not a result and is never cited. What the verbs may and may never do is in `docs/AGENT.md`.
 
+## 16. Stage 14: the pair fixture, the equivalences, the stream, the pair viewer
+
+Development work on development seeds (`dd......`). Every number these commands print is a development fixture, not evidence.
+
+```
+node scripts/scm.mjs pairs                      160 pairs, one JSON line each, the counts last; exit 0 when the expectations hold
+node scripts/scm.mjs pairs --counts             the counts alone (about a minute)
+node scripts/scm.mjs pairs --kind reversal --index 0      one pair
+python -B tools/oracle/equiv_ref.py --self-test           the second checker of the structural key, alone
+node tools/kute/observe.mjs baselines           the development baseline table; writes nothing
+node tools/kute/observe.mjs corpus --work <folder outside the repository>      learner files, answer key, partition record, audit
+node tools/kute/observe.mjs audit --work <that folder>
+node --test tests/e3-equivalence.test.mjs           10 tests
+node --test tests/e3-equivalence-oracle.test.mjs    3 tests; needs Python
+node --test tests/e3-pairs.test.mjs                 8 tests
+node --test tests/e3-continuation.test.mjs          8 tests
+node --test tests/e3-stream.test.mjs                11 tests
+node --test tests/kute-observe.test.mjs             15 tests, 1 skipped by name without SCM_KUTE
+node --test tests/door-spent.test.mjs               6 tests; decisions of the door only, no manifest is built
+node --test tests/e3-layout.test.mjs                6 tests
+node --test tests/ui-pairs.test.mjs                 7 tests
+node --test tests/stage14-docs.test.mjs             the documents of the stage against the tree
+```
+
+Run the test files one at a time, in the foreground: the build machine was short of memory and the stage was never run as one suite. The expected counts are in `docs/E3.md` ("The pair fixture", "Continuation") and `docs/KUTE.md` ("The observation corpus"); the audit sheet is `docs/STAGE-14.md` and the one-page decision is `docs/STAGE-14-DECISION.md`. Always start Python with `-B` (`docs/ROUND-TWO.md`, "Python and the clean tree"). In the studio the pane is "Two histories, one structure?": choose a kind and a pair number, press "Run this pair", step or scrub, then "Reveal the structural comparison".
+
+Not done in Stage 14: the KUTE executable was not run on the observation corpus (none was on the machine); the pane was looked at in Chromium only; no protocol was registered, frozen, granted or run; `tests/laws-sweep.test.mjs` and the round-two tools on a reserved split were not started.
+
 ## What was and was not checked by the builders
 
 Checked on one Windows machine: everything above; the studio in Edge, Firefox and WebKit builds driven by script, at 1500, 1280 and 360 pixels wide, with and without reduced motion, by keyboard and by touch, and inside the sandboxed frame.

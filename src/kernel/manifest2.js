@@ -14,9 +14,16 @@
 // under ./protocols/release.js; that is untouched. This door adds the same refusal for EVERY OTHER registered
 // protocol, for every law it covers: a held-out seed (E_HELD_OUT_SEED) and an unused training seed
 // (E_SEED_NOT_RELEASED) are refused, before a model is built, until the grant of that protocol and split is
-// in ./protocols/grants.js. That list is empty. A protocol that covers no law but whose corpus is made of runs
+// in ./protocols/grants.js. A protocol that covers no law but whose corpus is made of runs
 // of laws (kute-utility-v0.1) names those laws under `reserves`; the door reads that list for this refusal
 // and for nothing else, so no manifest is "under" such a protocol.
+//
+// Spent seeds. A grant stays in grants.js for ever as a record, so by the grant alone the training seeds of a
+// protocol would stay open to every caller after its pass. SEALED_PASSES below closes that: once the analysis
+// of a split is sealed and committed, every seed of that split is refused as spent (E_SEED_SPENT), for every
+// caller, the tools of the protocol included. The grant is still readable (protocolGrant, grantStatus are
+// unchanged): the sealed analysis reads it, and builds nothing. The list is written by hand, one line for
+// each sealed pass; the door reads no file. tests/door-spent.test.mjs ties each line to the file it names.
 //
 // doorWith is for tests: the same door over the shipped lists PLUS laws, protocols and grants given by the
 // caller. It can only add. A given law cannot take the id of a shipped one, a given protocol cannot take the
@@ -45,6 +52,25 @@ const WALL_LAW_IDS = Object.freeze(LAWS.map((l) => l.id));
 const WALL_PROTOCOL_IDS = Object.freeze(PROTOCOLS_E1_E2.map((p) => p.id));
 const COMMIT_ID = /^[0-9a-f]{40}$/;
 const GRANT_KEYS = Object.freeze(['commit', 'protocol', 'protocolDigest', 'split']);
+
+/** The refusal word for a seed of a split whose pass is sealed. (contracts.js is behind the wall, so the word lives here.) */
+export const SEED_SPENT = 'E_SEED_SPENT';
+
+/**
+ * The passes that are sealed: the analysis of that split is committed under `folder`, with that SHA-256 of
+ * its analysis.json, in that commit. Every seed of a sealed split is spent.
+ */
+export const SEALED_PASSES = Object.freeze([
+  Object.freeze({
+    protocol: 'e1-e2-v0.3', split: 'train', folder: 'experiments/reports/e1-e2-v0.3/train',
+    analysisSha256: 'ba589980ec8e3ef5acbfa7f5d745a1430fc5f3c1738d9f159dc06b3b8fd87985',
+    commit: '9f327a48c44778ba9d113bab421e3c34ad7f44ce',
+  }),
+]);
+
+function isSealed(protocolId, split) {
+  return SEALED_PASSES.some((s) => s.protocol === protocolId && s.split === split);
+}
 
 function isWallLaw(id) {
   return WALL_LAW_IDS.indexOf(id) >= 0;
@@ -112,13 +138,16 @@ function build(laws, protocols, grants) {
     return typeof id === 'string' && !isWallLaw(id) && laws.some((l) => l.id === id);
   }
 
-  /** Throw for a seed that a protocol other than e1-e2 reserves for this law and has not released. */
+  /** Throw for a seed that a protocol other than e1-e2 reserves for this law and has not released, or has spent in a sealed pass. */
   function refuseReserved(lawId, seed) {
     for (const p of protocols) {
       if (WALL_PROTOCOL_IDS.indexOf(p.id) >= 0 || !(p.reserves || p.laws).some((l) => l.id === lawId)) continue;
       const r = status.released[p.id] || { train: false, heldOut: false };
       if (p.seeds.heldOut.indexOf(seed) >= 0 && !r.heldOut) {
         throw new ScmError(ERR.HELD_OUT_SEED, 'seed ' + seed + ' is a held-out seed of protocol ' + p.id + '; it is reserved and is not run');
+      }
+      if (p.seeds.train.indexOf(seed) >= 0 && isSealed(p.id, 'train')) {
+        throw new ScmError(SEED_SPENT, 'seed ' + seed + ' is a training seed of protocol ' + p.id + ' whose training pass is sealed; it is spent and is not run again, by any caller');
       }
       if (p.seeds.train.indexOf(seed) >= 0 && p.seeds.spent.indexOf(seed) < 0 && !r.train) {
         throw new ScmError(ERR.SEED_NOT_RELEASED, 'seed ' + seed + ' is a training seed of protocol ' + p.id + '; it is not run until the training grant of that protocol is committed');

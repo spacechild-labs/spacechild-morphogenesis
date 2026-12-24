@@ -25,7 +25,7 @@ import { fileURLToPath } from 'node:url';
 
 import { canonicalJson, digestFileText } from '../src/kernel/digest.js';
 import { createRng, hexToSeed } from '../src/prng.js';
-import { makeManifest, seedRefusalOf } from '../src/kernel/manifest2.js';
+import { makeManifest, seedRefusalOf, SEALED_PASSES } from '../src/kernel/manifest2.js';
 import { PROTOCOL_GRANTS } from '../src/kernel/protocols/grants.js';
 import { protocolsForLaw } from '../src/kernel/protocols/index.js';
 import {
@@ -157,13 +157,16 @@ test('the door refuses every seed of this version that the grant list of this ch
     assert.match(g.commit, /^[0-9a-f]{40}$/, 'a grant names a commit in full');
   }
   assert.ok(listed.length <= 2 && (of('held-out') === null || of('train') !== null), 'at most one grant a split, and no held-out grant before the training grant');
-  // The door's DECISION for every run seed (seedRefusalOf builds nothing): a training seed is refused until the training grant
-  // and let through from it on; a held-out seed is refused until the held-out grant. No manifest and no model is made on a
-  // seed the door lets through: a run on one that the runner did not make in the pass would be void and would spend the seed.
+  // The door's DECISION for every run seed (seedRefusalOf builds nothing): a training seed is refused until the training grant,
+  // let through from the grant until the training pass is sealed, and refused as spent (E_SEED_SPENT) for every caller from
+  // the seal on (SEALED_PASSES of the door, read here and not assumed); a held-out seed is refused until the held-out grant.
+  // No manifest and no model is made on a seed the door lets through: a run on one that the runner did not make in the pass
+  // would be void and would spend the seed.
+  const sealed = SEALED_PASSES.some((s) => s.protocol === PROTOCOL.id && s.split === 'train');
   for (const law of [LAWS.e1, LAWS.e2]) {
     for (const seed of TRAIN_SEEDS) {
       const r = seedRefusalOf(law, seed);
-      assert.equal(r === null ? null : r.code, of('train') === null ? 'E_SEED_NOT_RELEASED' : null, law + ' ' + seed);
+      assert.equal(r === null ? null : r.code, sealed ? 'E_SEED_SPENT' : of('train') === null ? 'E_SEED_NOT_RELEASED' : null, law + ' ' + seed);
     }
     for (const seed of HELD_OUT_SEEDS) {
       const r = seedRefusalOf(law, seed);

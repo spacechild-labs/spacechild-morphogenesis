@@ -60,8 +60,11 @@ export function isHidden(node) {
   return false;
 }
 
-/** Start the bundle on a fresh stand-in page. */
-export function startStudio() {
+/**
+ * Start the bundle on a fresh stand-in page.
+ * @param {{reducedMotion?: boolean}} [opts] reducedMotion: the page of a person who asked for less motion
+ */
+export function startStudio(opts) {
   const html = bundle({ write: false }).html;
   const js = /<script>([\s\S]*?)<\/script>/.exec(html)[1];
   const root = new FakeNode('main');
@@ -78,7 +81,7 @@ export function startStudio() {
     execCommand() { return true; },
   });
   const context = vm.createContext({
-    document, window: {}, navigator: {}, console, performance, Date, Math,
+    document, window: opts && opts.reducedMotion ? { matchMedia: (q) => ({ matches: /prefers-reduced-motion: reduce/.test(q) }) } : {}, navigator: {}, console, performance, Date, Math,
     setTimeout(fn) { timers.push(fn); return timers.length; }, clearTimeout(id) { if (id >= 1) timers[id - 1] = null; },
   });
   context.globalThis = context;

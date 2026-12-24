@@ -72,6 +72,16 @@
    `fixtures/reserved-seeds.json` was written again and says `grantsEmpty: false`. The held-out
    seeds of that protocol are refused on both sides. No run of that protocol is made by this core.
 
+   **Since the training pass of `e1-e2-v0.3` was sealed.** The paragraph above is the state from
+   the grant to the seal. The JavaScript door now holds a record of sealed passes (`SEALED_PASSES`
+   in `src/kernel/manifest2.js`) and refuses every training seed of a sealed training pass as
+   spent, for every caller: `E_SEED_SPENT`. So the door refuses all 1,092 pairs again (E1: 464,
+   E2: 384). The Rust core and the WebAssembly module read no seal, as they read no grant, and
+   still answer `E_SEED_NOT_RELEASED` for those 40 pairs: **both sides refuse, with different
+   words**, and for the other 1,052 pairs with the same word. `scm-model/tests/model.rs` states
+   this, and `fixtures/reserved-seeds.json` was written again (the 40 pairs carry `E_SEED_SPENT`
+   there). The grant itself is unchanged and still readable, as a record.
+
    One difference in order: the JavaScript door refuses a seed of the later protocols before it
    looks at the shape of the manifest; this core refuses it after the shape, the law and the form
    of the seed are checked. A manifest with one fault gets the same code on both sides.
@@ -173,7 +183,7 @@ file, nothing from the page. Bytes go in and come out one at a time and no point
 boundary. It steps E1 and E2 only (E0 validates and is not stepped), keeps one run at a time, and
 refuses every reserved seed in `validate` and `init` as the native programs do: the Node test
 hands it every (law, reserved seed) pair the door refuses for E0, E1 and E2 (1,012 pairs since the training grant of `e1-e2-v0.3`: 204 for E0, 444 for E1,
-364 for E2; before that grant 1,052, with 464 for E1 and 384 for E2. The 40 pairs the grant released at the door are refused by this module all the same, and `scm-wasm/tests/api.rs` holds that from the module's own lists; the figure that stood here before, 892, was from before `e4-v0.1` was listed) and checks the code and that nothing steps.
+364 for E2; before that grant 1,052, with 464 for E1 and 384 for E2. The 40 pairs the grant released at the door are refused by this module all the same, and `scm-wasm/tests/api.rs` holds that from the module's own lists; the figure that stood here before, 892, was from before `e4-v0.1` was listed. Since the training pass of `e1-e2-v0.3` was sealed the door refuses those 40 pairs again, as spent, so the test hands over 1,052 pairs once more and expects `E_SEED_NOT_RELEASED` from this module where the door says `E_SEED_SPENT`) and checks the code and that nothing steps.
 
 **It is not wired into anything.** The studio does not load it, `dist/index.html` does not name it,
 `scripts/serve.mjs` does not serve it, and there is no `src/ui/engine.js`. The one-file studio keeps

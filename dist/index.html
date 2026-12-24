@@ -586,6 +586,36 @@ summary { cursor: pointer; color: var(--ink); min-height: 2rem; padding: 0.25rem
 .compose-outcome > * + *, .cand-made > * + * { margin-top: var(--space-3); }
 .compose-outcome, .cand-list li { overflow-wrap: anywhere; }
 .compose-standing { font-family: var(--font-mono); font-size: var(--step--1); color: var(--ink-dim); }
+
+/* the pair viewer: two plates on one tick, a filmstrip of stills, marks told by shape as well as colour */
+.pairs-shown > * + * { margin-top: var(--space-3); }
+.pairs-stack { border: 1px solid var(--line); }
+.pairs-side .plate-svg { max-height: min(60vh, 32rem); }
+.pane-pairs .line-name { display: none; }
+/* in the port-anchored views only the ports are named, by role; a slot name is in the title of its mark */
+.pairs-stage:not([data-view="ring"]) .site-name { display: none; }
+.pairs-stage:not([data-view="ring"]) .site[data-site="A"] .site-name,
+.pairs-stage:not([data-view="ring"]) .site[data-site="B"] .site-name,
+.pairs-stage:not([data-view="ring"]) .site[data-site="C"] .site-name,
+.pairs-stage:not([data-view="ring"]) .site[data-site="D"] .site-name { display: inline; }
+.pair-moved { fill: none; stroke: var(--bloom); stroke-width: 3; stroke-dasharray: 10 7; }
+.pair-feed { fill: var(--neon); stroke: var(--ground); stroke-width: 2; }
+.pair-feed-text { font-family: var(--font-mono); font-size: 24px; fill: var(--ink); paint-order: stroke; stroke: var(--ground); stroke-width: 6px; }
+.pairs-first { display: flex; flex-wrap: wrap; gap: var(--space-3); align-items: center; }
+.pairs-film { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.film-frame { display: grid; grid-template-columns: 6.4rem 6.4rem; gap: 0.15rem 0.3rem; padding: 0.3rem; min-height: 0; text-align: center; }
+.film-frame[aria-current="true"] { border-color: var(--neon); border-width: 2px; }
+.film-thumb { display: block; width: 6.4rem; height: auto; background: var(--ground-sunk); }
+.film-words { grid-column: 1 / -1; font-size: var(--step--2); color: var(--ink-dim); }
+.film-bond { fill: none; stroke: var(--ink-faint); stroke-width: 12; }
+.film-node { stroke: var(--aurora); stroke-width: 12; fill: var(--aurora); }
+.film-node.is-tip { fill: var(--ground-sunk); stroke: var(--ink-dim); }
+.pairs-verdict > * + *, .pairs-verdict-body > * + *, .pairs-art > * + *, .pairs-grouping > * + *, .pairs-groups > * + * { margin-top: var(--space-3); }
+.pairs-group-list { font-size: var(--step--1); max-height: 16rem; overflow: auto; }
+.pairs-group { overflow-wrap: anywhere; border-left: 3px solid transparent; padding-left: var(--space-2); }
+.pairs-group.is-now { border-left-color: var(--neon); }
+.pairs-group-label { font-weight: 650; }
+.pairs-art-caption { margin-top: var(--space-2); font-size: var(--step--1); color: var(--ink); border-left: 3px solid var(--ember); padding-left: var(--space-3); font-weight: 650; }
 </style>
 </head>
 <body>
@@ -7947,9 +7977,16 @@ __defs["src/kernel/manifest2.js"] = function (__exports, __req) {
 // under ./protocols/release.js; that is untouched. This door adds the same refusal for EVERY OTHER registered
 // protocol, for every law it covers: a held-out seed (E_HELD_OUT_SEED) and an unused training seed
 // (E_SEED_NOT_RELEASED) are refused, before a model is built, until the grant of that protocol and split is
-// in ./protocols/grants.js. That list is empty. A protocol that covers no law but whose corpus is made of runs
+// in ./protocols/grants.js. A protocol that covers no law but whose corpus is made of runs
 // of laws (kute-utility-v0.1) names those laws under `reserves`; the door reads that list for this refusal
 // and for nothing else, so no manifest is "under" such a protocol.
+//
+// Spent seeds. A grant stays in grants.js for ever as a record, so by the grant alone the training seeds of a
+// protocol would stay open to every caller after its pass. SEALED_PASSES below closes that: once the analysis
+// of a split is sealed and committed, every seed of that split is refused as spent (E_SEED_SPENT), for every
+// caller, the tools of the protocol included. The grant is still readable (protocolGrant, grantStatus are
+// unchanged): the sealed analysis reads it, and builds nothing. The list is written by hand, one line for
+// each sealed pass; the door reads no file. tests/door-spent.test.mjs ties each line to the file it names.
 //
 // doorWith is for tests: the same door over the shipped lists PLUS laws, protocols and grants given by the
 // caller. It can only add. A given law cannot take the id of a shipped one, a given protocol cannot take the
@@ -7975,6 +8012,25 @@ const WALL_LAW_IDS = Object.freeze(LAWS.map((l) => l.id));
 const WALL_PROTOCOL_IDS = Object.freeze(PROTOCOLS_E1_E2.map((p) => p.id));
 const COMMIT_ID = /^[0-9a-f]{40}$/;
 const GRANT_KEYS = Object.freeze(['commit', 'protocol', 'protocolDigest', 'split']);
+
+/** The refusal word for a seed of a split whose pass is sealed. (contracts.js is behind the wall, so the word lives here.) */
+const SEED_SPENT = 'E_SEED_SPENT';
+
+/**
+ * The passes that are sealed: the analysis of that split is committed under `folder`, with that SHA-256 of
+ * its analysis.json, in that commit. Every seed of a sealed split is spent.
+ */
+const SEALED_PASSES = Object.freeze([
+  Object.freeze({
+    protocol: 'e1-e2-v0.3', split: 'train', folder: 'experiments/reports/e1-e2-v0.3/train',
+    analysisSha256: 'ba589980ec8e3ef5acbfa7f5d745a1430fc5f3c1738d9f159dc06b3b8fd87985',
+    commit: '9f327a48c44778ba9d113bab421e3c34ad7f44ce',
+  }),
+]);
+
+function isSealed(protocolId, split) {
+  return SEALED_PASSES.some((s) => s.protocol === protocolId && s.split === split);
+}
 
 function isWallLaw(id) {
   return WALL_LAW_IDS.indexOf(id) >= 0;
@@ -8042,13 +8098,16 @@ function build(laws, protocols, grants) {
     return typeof id === 'string' && !isWallLaw(id) && laws.some((l) => l.id === id);
   }
 
-  /** Throw for a seed that a protocol other than e1-e2 reserves for this law and has not released. */
+  /** Throw for a seed that a protocol other than e1-e2 reserves for this law and has not released, or has spent in a sealed pass. */
   function refuseReserved(lawId, seed) {
     for (const p of protocols) {
       if (WALL_PROTOCOL_IDS.indexOf(p.id) >= 0 || !(p.reserves || p.laws).some((l) => l.id === lawId)) continue;
       const r = status.released[p.id] || { train: false, heldOut: false };
       if (p.seeds.heldOut.indexOf(seed) >= 0 && !r.heldOut) {
         throw new ScmError(ERR.HELD_OUT_SEED, 'seed ' + seed + ' is a held-out seed of protocol ' + p.id + '; it is reserved and is not run');
+      }
+      if (p.seeds.train.indexOf(seed) >= 0 && isSealed(p.id, 'train')) {
+        throw new ScmError(SEED_SPENT, 'seed ' + seed + ' is a training seed of protocol ' + p.id + ' whose training pass is sealed; it is spent and is not run again, by any caller');
       }
       if (p.seeds.train.indexOf(seed) >= 0 && p.seeds.spent.indexOf(seed) < 0 && !r.train) {
         throw new ScmError(ERR.SEED_NOT_RELEASED, 'seed ' + seed + ' is a training seed of protocol ' + p.id + '; it is not run until the training grant of that protocol is committed');
@@ -8264,6 +8323,8 @@ __exports.simFromValidated = simFromValidated;
 __exports.runSim = runSim;
 __exports.grantStatus = grantStatus;
 __exports.doorWith = doorWith;
+__exports.SEED_SPENT = SEED_SPENT;
+__exports.SEALED_PASSES = SEALED_PASSES;
 __exports.validateManifest = validateManifest;
 __exports.makeManifest = makeManifest;
 __exports.createSim = createSim;
@@ -8946,7 +9007,7 @@ __defs["src/ui/session.js"] = function (__exports, __req) {
 const { CATALOG, lawFor } = __req("src/kernel/lawkit/catalog.js");
 const { normalizeLaw } = __req("src/kernel/lawkit/shape.js");
 const { stepCheck } = __req("src/kernel/lawkit/stepcheck.js");
-const { createSim, runSim, runManifest, makeManifest, validateManifest, parseJsonStrict, emptyInputs, seedRefusalOf } = __req("src/kernel/manifest2.js");
+const { createSim, runSim, runManifest, makeManifest, validateManifest, parseJsonStrict, emptyInputs, seedRefusalOf, SEED_SPENT } = __req("src/kernel/manifest2.js");
 const { digestOf } = __req("src/kernel/digest.js");
 const { compareRuns } = __req("src/kernel/compare.js");
 const { LIMITS, LAW, LAW_VERSION } = __req("src/kernel/contracts.js");
@@ -9123,7 +9184,8 @@ function reservedSeedNote(lawId) {
  * does not have). It says "refused" only for a seed the door of this checkout refuses (seedRefusalOf of
  * src/kernel/manifest2.js: the pinned rule for e1-e2, the grant list for every other REGISTERED protocol).
  * A protocol that is handed in here and is not registered has no lock: for its seeds the note says plainly
- * that the kernel, the command line and this page do NOT refuse them.
+ * that the kernel, the command line and this page do NOT refuse them. The training seeds of a protocol whose
+ * training pass is sealed are spent (E_SEED_SPENT): the note says they are refused for every caller.
  */
 function reservedSeedNoteOf(protocols, lawId) {
   const refused = (s) => seedRefusalOf(lawId, s) !== null;
@@ -9135,7 +9197,11 @@ function reservedSeedNoteOf(protocols, lawId) {
   if (heldRefused.length) note += ' The ' + heldRefused.length + ' held-out seeds of the protocols ' + seedSpan(heldRefused) + ' are refused: they are reserved.';
   if (heldOpen.length) note += ' The ' + heldOpen.length + ' held-out seeds of the protocols ' + seedSpan(heldOpen) + ' are reserved, and NOTHING HERE REFUSES THEM: this page and the kernel do not hold them back. Do not run them by hand.';
   for (const p of protocols) {
-    const unused = p.seeds.train.filter((s) => !p.seeds.spent.includes(s));
+    // A training seed of a sealed pass is spent: refused for every caller, and no grant will open it again.
+    const isSpent = (s) => { const r = seedRefusalOf(lawId, s); return r !== null && r.code === SEED_SPENT; };
+    const sealed = p.seeds.train.filter(isSpent);
+    if (sealed.length) note += ' The ' + sealed.length + ' training seeds of protocol ' + p.id + ' ' + seedSpan(sealed) + ' are spent: the training pass of that protocol is sealed, and they are refused for every caller.';
+    const unused = p.seeds.train.filter((s) => !p.seeds.spent.includes(s) && !isSpent(s));
     const closed = unused.filter(refused);
     const open = unused.filter((s) => !refused(s));
     if (closed.length) note += ' The ' + closed.length + ' training seeds of protocol ' + p.id + ' ' + seedSpan(closed) + ' are refused until the training grant of that protocol is committed.';
@@ -11954,6 +12020,1330 @@ function createComparator(app) {
 __exports.createComparator = createComparator;
 };
 
+// ---- src/observe/equivalence.js ----
+__defs["src/observe/equivalence.js"] = function (__exports, __req) {
+// Three kinds of "the same", kept apart (docs/adr/0013). For two E3 states:
+//
+//   exactState    the serialized states are the same bytes. Never unknown.
+//   rootedGraph   the graphs are the same once the INNER nodes are renumbered, with the fixed ports kept as
+//                 they are and node type, resource, bond type and the halt word kept. Unknown outside the
+//                 domain of the canonicalizer below.
+//   continuation  the two states stay rooted-graph equal under the same future feeds, for a named probe set
+//                 and horizon. This file does not step anything: the answer is handed in by the caller
+//                 (src/observe/continuation.js) and is 'unknown' when it is not. Beside it the record
+//                 keeps numberingExercised: 'false' when no probe future came near a decision that reads a
+//                 node number, and the continuation answer then says nothing about numbering.
+//
+// Each is 'true', 'false' or 'unknown'. One being true says nothing about another: law scm.e3.growth 0.1.0
+// decides some things by node number, so two rooted-graph-equal states can have different futures.
+//
+// THE CANONICALIZER (scm/canon/e3-rooted 0.1.0). Domain: every connected component holds exactly one of the
+// fixed ports (nodes 1..ports). It answers with a reason word, never a guess, outside that domain:
+//   'bad-ports'                 ports is not a whole number from 1 to the node count
+//   'component-without-port'    a component holds no port (there is no root to number it from)
+//   'component-with-two-ports'  a component holds two ports or more
+//   'search-bound'              a component would need more than CANONICALIZER.maxOrderings orderings
+// How: (1) colour refinement, started from (port number or 'inner', type, resource) and refined by the sorted
+// (bond type, colour) of the neighbours until the number of classes stops growing; the classes are ranked by
+// their sorted signature text, so no node number enters. (2) For the component of each port, every ordering
+// that keeps the port first and the classes in rank order (nodes change places inside a class only) is
+// written out as the list of [type, resource, sorted [[position, bond type]]]; the smallest text is kept.
+// (3) The key is JSON.stringify([halt, the texts in port order]). In port order: what hangs on port 1 and
+// what hangs on port 2 are not interchangeable.
+//
+// The original state is never replaced by its canonical form: a record carries both state digests and the
+// caller keeps the serialized states, so a stored run still replays from its own bytes.
+// Pure. No clock, no random source of its own; the one seeded function takes its seed as an argument and
+// takes development seeds only. Runs unchanged in node and in a browser. Second checker, in another language
+// and by another algorithm: tools/oracle/equiv_ref.py.
+
+const { canonicalJson } = __req("src/kernel/digest.js");
+const { ScmError } = __req("src/kernel/errors.js");
+const { makeState, checkState, serializeState, stateDigest } = __req("src/kernel/e3/graph.js");
+const { createRng, hexToSeed } = __req("src/prng.js");
+
+const CANONICALIZER = Object.freeze({ id: 'scm/canon/e3-rooted', version: '0.1.0', maxOrderings: 40320 });
+const TRI = Object.freeze(['true', 'false', 'unknown']);
+const EQUIVALENCE_SCHEMA = 'scm/equivalence/0.1';
+const DEFAULT_PORTS = 4;
+const DEV_SEED = /^dd[0-9a-f]{6}$/;
+
+const unknown = (reason) => Object.freeze({ ok: false, reason });
+
+function adjacencyOf(state) {
+  const adj = state.types.map(() => []);
+  for (const [a, b, t] of state.bonds) { adj[a - 1].push([b - 1, t]); adj[b - 1].push([a - 1, t]); }
+  return adj;
+}
+
+/**
+ * The final colour of each node (entry k is node k + 1): a rank among sorted signature texts.
+ * A colour is written as one character (a rank is below 64), so a signature sorts as its ranks do.
+ */
+function refine(state, ports, adj) {
+  const n = state.types.length;
+  const mark = (k) => String.fromCharCode(48 + k);
+  const rank = (sig) => {
+    const sorted = [...new Set(sig)].sort();
+    const at = new Map(sorted.map((s, k) => [s, k]));
+    return { colour: sig.map((s) => at.get(s)), count: sorted.length };
+  };
+  let now = rank(state.types.map((t, i) => (i < ports ? 'p' + mark(i) : 'inner') + mark(t) + mark(state.res[i])));
+  for (let round = 0; round < n; round++) {
+    const c = now.colour;
+    const next = rank(c.map((own, i) => mark(own) + '|' + adj[i].map((x) => mark(x[1]) + mark(c[x[0]])).sort().join('')));
+    if (next.count === now.count) break;
+    now = next;
+  }
+  return now.colour;
+}
+
+/**
+ * The smallest text of one component over the allowed orderings: {text, order, tried, ties}.
+ * Twins are not tried twice: two nodes of one class with the same neighbours over the same bond types can
+ * change places with nothing else moving, so an ordering that starts a place with the second gives the text
+ * of the one that starts it with the first. tried counts the orderings written out; ties counts every allowed
+ * ordering that reaches the smallest text, the ones left out as twins included.
+ */
+function smallestOf(state, adj, cells) {
+  const twin = new Map();
+  let twinOrders = 1;
+  for (const cell of cells) {
+    const sizes = new Map();
+    for (const i of cell) {
+      const sig = adj[i].map((x) => x[0] + ':' + x[1]).sort().join(',');
+      twin.set(i, sig);
+      sizes.set(sig, (sizes.get(sig) || 0) + 1);
+      twinOrders *= sizes.get(sig);
+    }
+  }
+  const place = new Array(state.types.length).fill(0);
+  const order = [];
+  let best = null;
+  let tried = 0;
+  let ties = 0;
+  // The text is what JSON.stringify gives for the list of [type, resource, [[position, bond type], ...]],
+  // the inner list sorted by position; it is built by hand because this is the inner loop.
+  const write = () => {
+    tried += 1;
+    let text = '[';
+    for (let p = 0; p < order.length; p++) {
+      const i = order[p];
+      const near = adj[i].map((x) => place[x[0]] * 2 + x[1]).sort((x, y) => x - y);
+      text += (p ? ',[' : '[') + state.types[i] + ',' + state.res[i] + ',[';
+      for (let q = 0; q < near.length; q++) text += (q ? ',[' : '[') + (near[q] >> 1) + ',' + (near[q] & 1) + ']';
+      text += ']]';
+    }
+    text += ']';
+    if (best === null || text < best.text) { best = { text, order: order.slice() }; ties = 1; } else if (text === best.text) ties += 1;
+  };
+  const fill = (c, left) => {
+    if (c === cells.length) { write(); return; }
+    if (left.length === 0) { fill(c + 1, c + 1 < cells.length ? cells[c + 1].slice() : []); return; }
+    const begun = new Set();
+    for (let k = 0; k < left.length; k++) {
+      const node = left[k];
+      if (begun.has(twin.get(node))) continue;
+      begun.add(twin.get(node));
+      place[node] = order.length;
+      order.push(node);
+      fill(c, left.filter((x, j) => j !== k));
+      order.pop();
+    }
+  };
+  fill(0, cells[0].slice());
+  return { text: best.text, order: best.order, tried, ties: ties * twinOrders };
+}
+
+/**
+ * The structural key of a state with fixed ports 1..ports.
+ * @param {Object} state an E3 state; a malformed one is refused by checkState (E_STATE_RANGE), not answered
+ * @param {number} ports
+ * @returns {{ok: true, key: string, order: number[], orderings: number, symmetries: number} | {ok: false, reason: string}}
+ *   order[k] is the old node number that becomes k + 1 (ports stay 1..ports; then the inner nodes of the
+ *   component of port 1 in the order found, then of port 2, and so on). orderings is the number of orderings
+ *   written out, over all components. symmetries is the number of ways the smallest texts were reached:
+ *   above 1, some inner nodes can change places with nothing in the key changing.
+ */
+function structuralKey(state, ports) {
+  checkState(state);
+  const n = state.types.length;
+  if (typeof ports !== 'number' || !Number.isInteger(ports) || ports < 1 || ports > n) return unknown('bad-ports');
+  const adj = adjacencyOf(state);
+  const owner = new Array(n).fill(-1);
+  const members = [];
+  for (let root = 0; root < ports; root++) {
+    if (owner[root] >= 0) return unknown('component-with-two-ports');
+    const list = [root];
+    owner[root] = root;
+    for (let k = 0; k < list.length; k++) {
+      for (const [j] of adj[list[k]]) {
+        if (owner[j] === root) continue;
+        if (owner[j] >= 0 || j < ports) return unknown('component-with-two-ports');
+        owner[j] = root;
+        list.push(j);
+      }
+    }
+    members.push(list);
+  }
+  if (owner.some((o) => o < 0)) return unknown('component-without-port');
+  const colour = refine(state, ports, adj);
+  const plans = [];
+  for (let root = 0; root < ports; root++) {
+    const byColour = new Map();
+    for (const i of members[root]) {
+      if (i === root) continue;
+      if (!byColour.has(colour[i])) byColour.set(colour[i], []);
+      byColour.get(colour[i]).push(i);
+    }
+    const cells = [[root]].concat([...byColour.keys()].sort((x, y) => x - y).map((c) => byColour.get(c)));
+    let product = 1;
+    for (const cell of cells) for (let k = 2; k <= cell.length; k++) product = Math.min(product * k, CANONICALIZER.maxOrderings + 1);
+    if (product > CANONICALIZER.maxOrderings) return unknown('search-bound');
+    plans.push(cells);
+  }
+  const parts = [];
+  const order = [];
+  for (let root = 0; root < ports; root++) order.push(root + 1);
+  let orderings = 0;
+  let symmetries = 1;
+  for (let root = 0; root < ports; root++) {
+    const found = smallestOf(state, adj, plans[root]);
+    parts.push(found.text);
+    for (const i of found.order) if (i !== root) order.push(i + 1);
+    orderings += found.tried;
+    symmetries *= found.ties;
+  }
+  return Object.freeze({ ok: true, key: JSON.stringify([state.halt, parts]), order: Object.freeze(order), orderings, symmetries });
+}
+
+/**
+ * The state with node k + 1 taken from old node order[k]. Bonds are sorted again (makeState).
+ * Refused (E_PARAM): an order that is not a permutation of the node numbers, or one that moves a port.
+ * @param {number} [ports] the fixed ports; 4 when left out, or every node when the state has fewer
+ */
+function relabelState(state, order, ports) {
+  checkState(state);
+  const n = state.types.length;
+  const fixed = Math.min(ports === undefined ? DEFAULT_PORTS : ports, n);
+  if (!Array.isArray(order) || order.length !== n) throw new ScmError('E_PARAM', 'an order names every node of the state once');
+  const to = new Array(n).fill(0);
+  for (let k = 0; k < n; k++) {
+    const old = order[k];
+    if (typeof old !== 'number' || !Number.isInteger(old) || old < 1 || old > n || to[old - 1] !== 0) throw new ScmError('E_PARAM', 'an order is a permutation of the node numbers 1 to ' + n);
+    to[old - 1] = k + 1;
+  }
+  for (let k = 0; k < fixed; k++) if (order[k] !== k + 1) throw new ScmError('E_PARAM', 'an order may not move a port: node ' + (k + 1) + ' stays node ' + (k + 1));
+  const bonds = state.bonds.map(([a, b, t]) => (to[a - 1] < to[b - 1] ? [to[a - 1], to[b - 1], t] : [to[b - 1], to[a - 1], t]));
+  return makeState(order.map((old) => state.types[old - 1]), order.map((old) => state.res[old - 1]), bonds, state.halt);
+}
+
+/** The state in the numbering the canonicalizer found, or null when the key is unknown. */
+function canonicalState(state, ports) {
+  const k = structuralKey(state, ports);
+  return k.ok ? relabelState(state, k.order.slice(), ports) : null;
+}
+
+/**
+ * An order that moves inner nodes only, drawn from a development seed: copy k of that seed.
+ * @param {string} seedHex dd......; any other seed is refused (E_PARAM) before anything is drawn
+ * @returns {number[]} an order for relabelState
+ */
+function seededRelabel(state, ports, seedHex, k) {
+  if (typeof seedHex !== 'string' || !DEV_SEED.test(seedHex)) throw new ScmError('E_PARAM', 'a relabel seed is a development seed: dd followed by 6 lower-case hex digits');
+  checkState(state);
+  const n = state.types.length;
+  if (typeof ports !== 'number' || !Number.isInteger(ports) || ports < 1 || ports > n) throw new ScmError('E_PARAM', 'ports is a whole number from 1 to the node count');
+  const rng = createRng(hexToSeed(seedHex)).fork('relabel-' + k);
+  const inner = [];
+  for (let i = ports + 1; i <= n; i++) inner.push(i);
+  for (let i = inner.length - 1; i > 0; i--) {
+    const j = rng.int(i + 1);
+    const t = inner[i]; inner[i] = inner[j]; inner[j] = t;
+  }
+  const order = [];
+  for (let i = 1; i <= ports; i++) order.push(i);
+  return order.concat(inner);
+}
+
+/** True when the two serialized states are the same bytes. */
+function exactEqual(a, b) {
+  return canonicalJson(serializeState(a)) === canonicalJson(serializeState(b));
+}
+
+/**
+ * Rooted attributed graph equivalence with fixed ports.
+ * @returns {{value: 'true'|'false'|'unknown', reason: string|null}} reason names the side and the reason word
+ */
+function rootedGraphEqual(a, b, ports) {
+  const ka = structuralKey(a, ports);
+  const kb = structuralKey(b, ports);
+  if (!ka.ok) return { value: 'unknown', reason: 'a: ' + ka.reason };
+  if (!kb.ok) return { value: 'unknown', reason: 'b: ' + kb.reason };
+  return { value: ka.key === kb.key ? 'true' : 'false', reason: null };
+}
+
+/**
+ * The equivalence record of two states.
+ * @param {{ports: number, continuation?: Object}} opts continuation is what continuationOfPair of
+ *        src/observe/continuation.js returned; without it the continuation field is 'unknown'
+ * @returns {Object} schema scm/equivalence/0.1 (docs/E3.md has the fields)
+ */
+function equivalenceRecord(a, b, opts) {
+  const ports = opts && opts.ports !== undefined ? opts.ports : DEFAULT_PORTS;
+  const rooted = rootedGraphEqual(a, b, ports);
+  const c = opts && opts.continuation ? opts.continuation : null;
+  const fixedPorts = [];
+  if (typeof ports === 'number' && Number.isInteger(ports)) for (let k = 1; k <= ports && k <= 64; k++) fixedPorts.push(k);
+  return {
+    schema: EQUIVALENCE_SCHEMA,
+    exactState: exactEqual(a, b) ? 'true' : 'false',
+    rootedGraph: rooted.value,
+    continuation: c && TRI.indexOf(c.asNumbered.agree) >= 0 ? c.asNumbered.agree : 'unknown',
+    // whether any probe future came near a decision that reads a node number (a bridge bond added or a
+    // proposal rejected). 'false': the continuation answer says nothing about numbering.
+    numberingExercised: c && c.exposure && typeof c.exposure.numberingExercised === 'boolean' ? String(c.exposure.numberingExercised) : 'unknown',
+    canonicalizer: { id: CANONICALIZER.id, version: CANONICALIZER.version, maxOrderings: CANONICALIZER.maxOrderings },
+    fixedPorts,
+    unknownReason: rooted.reason,
+    probeSet: c ? { id: c.probeSet.id, version: c.probeSet.version, digest: c.probeSet.digest } : null,
+    horizon: c ? c.horizon : null,
+    firstDivergence: c && c.asNumbered.firstDivergence ? { probe: c.asNumbered.firstDivergence.probe, tick: c.asNumbered.firstDivergence.tick } : null,
+    stateDigests: { a: stateDigest(a), b: stateDigest(b) },
+  };
+}
+
+__exports.structuralKey = structuralKey;
+__exports.relabelState = relabelState;
+__exports.canonicalState = canonicalState;
+__exports.seededRelabel = seededRelabel;
+__exports.exactEqual = exactEqual;
+__exports.rootedGraphEqual = rootedGraphEqual;
+__exports.equivalenceRecord = equivalenceRecord;
+__exports.CANONICALIZER = CANONICALIZER;
+__exports.TRI = TRI;
+};
+
+// ---- src/observe/continuation.js ----
+__defs["src/observe/continuation.js"] = function (__exports, __req) {
+// Continuation probes: the same future feeds given to two E3 states, and where their futures part.
+// Development work on development seeds (dd......). Nothing this file returns is evidence.
+//
+// WHAT THIS IS, AND WHAT IT IS NOT.
+//   - A run through the door always starts from the law's first state, and no manifest field holds a start
+//     state. So an endpoint, and above all a RELABELED copy of one, cannot be continued through the door.
+//     This file steps a state directly: the model comes from the door (validateManifest of manifest2.js, for
+//     a development-seed manifest), and the law's step is called on the state at the real tick, 48 and up
+//     (the bridge draw of the law reads seed, tick and node number, so the tick must be the true one).
+//     It is the SIXTH stepping loop, written down in tests/no-stray-door.test.mjs, and
+//     tests/e3-continuation.test.mjs holds it to the run loop on every unrelabeled endpoint.
+//   - A state stepped here is NOT a run: it has no trace, no run digest and no replay through the door.
+//   - Law scm.e3.growth 0.1.0 has no numbering-free future. Every continuation is the future of ONE numbering.
+//     The comparison of two canonical forms is the future of the canonical numbering, nothing more general.
+//   - A finite probe set supports only its stated horizon. "No divergence found" is a statement about these
+//     six probes and 24 ticks; the planted case below shows that a numbering effect exists and that the
+//     comparison can see one. It does NOT show that the probes bring a given endpoint to a decision that reads
+//     a node number: that is what the exposure counts are for.
+//   - EXPOSURE. Law 0.1.0 reads node numbers in three places only (src/kernel/e3/rules.js): the order of
+//     bridge targets, the bridge draw (seed, tick, proposing node), and the order in which proposals are
+//     taken, which matters only when one is rejected. Every bridge proposal ends as a bridge bond or as a
+//     rejected proposal. So each stepped future is counted: bridge bonds added, and 'rejected-proposal'
+//     numeric events returned by the law's step. Both zero means that no decision that reads a node number
+//     was reached in that future, and agreement there says NOTHING about numbering, either way. Above zero
+//     means only that such a decision may have been reached (a bridge with one target reads no number).
+//   - Probes feed PORTS only. A feed to an inner node number would itself put the numbering into the input.
+//
+// Futures are compared tick by tick by rooted-graph key (src/observe/equivalence.js). A key that is unknown
+// before any difference makes the answer 'unknown'.
+// Three comparisons per pair, so that numbering is kept apart from state:
+//   asNumbered  endpoint A against endpoint B, as the runs left them
+//   relabeled   each endpoint against 3 seeded relabeled copies of itself: the structure is the same, so a
+//               divergence here can only come from the numbering
+//   canonical   the canonical form of A against the canonical form of B. When the endpoints are rooted-graph
+//               equal these are the same bytes: agreement then holds for every horizon by construction and is
+//               reported as sameBytes, not as a measurement.
+// Pure but for the model it asks the door for. No clock. Runs unchanged in node and in a browser.
+
+const { digestOf } = __req("src/kernel/digest.js");
+const { ScmError } = __req("src/kernel/errors.js");
+const { makeManifest, validateManifest, emptyInputs } = __req("src/kernel/manifest2.js");
+const { makeState, checkState, BRIDGE } = __req("src/kernel/e3/graph.js");
+const { E3_LAW_ID } = __req("src/kernel/e3/law.js");
+const { stimulusEvents } = __req("src/kernel/e3/stimulus.js");
+const { structuralKey, canonicalState, relabelState, seededRelabel, exactEqual } = __req("src/observe/equivalence.js");
+
+const DEV_SEED = /^dd[0-9a-f]{6}$/;
+const TICK_LIMIT = 200;
+const RELABEL_COPIES = 3;
+
+function seededProbe(id, index) {
+  const seed = 'dd0040' + index.toString(16).padStart(2, '0');
+  return { id, events: stimulusEvents('random', seed).events.map((e) => ({ offset: e.tick, site: e.site, amount: e.amount })) };
+}
+
+function freezeDeep(value) {
+  if (value && typeof value === 'object' && !Object.isFrozen(value)) {
+    Object.freeze(value);
+    for (const k of Object.keys(value)) freezeDeep(value[k]);
+  }
+  return value;
+}
+
+/** The probe set: six future feed schedules, by offset from the start tick, ports only. */
+const PROBE_SET = freezeDeep({
+  id: 'scm/probes/e3-ports',
+  version: '0.1.0',
+  horizon: 24,
+  startTick: 48,
+  probes: [
+    { id: 'none', events: [] },
+    { id: 'all-ports', events: [1, 2, 3, 4].map((site) => ({ offset: 0, site, amount: 6 })) },
+    { id: 'port-1-twice', events: [{ offset: 0, site: 1, amount: 6 }, { offset: 3, site: 1, amount: 6 }] },
+    { id: 'burst', events: [
+      { offset: 0, site: 1, amount: 8 }, { offset: 0, site: 2, amount: 8 },
+      { offset: 1, site: 3, amount: 8 }, { offset: 1, site: 4, amount: 8 },
+      { offset: 2, site: 1, amount: 8 },
+    ] },
+    seededProbe('seeded-1', 0),
+    seededProbe('seeded-2', 1),
+  ],
+});
+
+const PROBE_SET_REF = Object.freeze({ id: PROBE_SET.id, version: PROBE_SET.version, digest: digestOf(PROBE_SET) });
+
+/**
+ * The planted positive control: a 7-node state P and its copy Q with nodes 6 and 7 changed over. Equal
+ * rooted-graph keys; one step at tick 48 with no input, under the model of run seed dd002000, makes them
+ * differ (node 5 bridges to node 6, which holds resource 0 in P and 1 in Q).
+ */
+const PLANTED = Object.freeze({
+  p: makeState([1, 0, 0, 0, 0, 0, 0], [1, 0, 0, 0, 2, 0, 1], [[1, 5, 0], [1, 6, 0], [1, 7, 0]], 'none'),
+  q: makeState([1, 0, 0, 0, 0, 0, 0], [1, 0, 0, 0, 2, 1, 0], [[1, 5, 0], [1, 6, 0], [1, 7, 0]], 'none'),
+});
+const PLANTED_RUN_SEED = 'dd002000';
+
+function refuse(message) {
+  throw new ScmError('E_PARAM', message);
+}
+
+/** The one loop: the states of a probe future and its exposure counts. Every refusal comes before the first step. */
+function stepProbe(checked, state, probe, startTick, horizon) {
+  if (!checked || !checked.manifest || !checked.law || !checked.model) refuse('continueState takes what validateManifest of the door returned');
+  if (typeof checked.manifest.seed !== 'string' || !DEV_SEED.test(checked.manifest.seed)) refuse('a continuation probe steps development seeds only: dd followed by 6 lower-case hex digits');
+  if (checked.law.id !== E3_LAW_ID) refuse('a continuation probe is for law ' + E3_LAW_ID);
+  if (!Number.isInteger(startTick) || startTick < 0 || !Number.isInteger(horizon) || horizon < 0 || startTick + horizon > TICK_LIMIT) {
+    refuse('a continuation ends at tick ' + TICK_LIMIT + ' at the latest: start tick plus horizon is above it, or not a whole number');
+  }
+  if (!probe || !Array.isArray(probe.events)) refuse('a probe is {id, events}');
+  const ports = checked.model.ports;
+  for (const ev of probe.events) {
+    if (!Number.isInteger(ev.site) || ev.site < 1 || ev.site > ports) refuse('a probe feeds ports only (1 to ' + ports + '): a feed to an inner node number would put the numbering into the input');
+    if (!Number.isInteger(ev.offset) || ev.offset < 0 || !Number.isInteger(ev.amount)) refuse('a probe event is {offset, site, amount} in whole numbers');
+  }
+  let now = checkState(state);
+  const states = [now];
+  const exposure = { bridgeBondsAdded: 0, rejectedProposals: 0 };
+  const bridges = (s) => s.bonds.reduce((n, b) => n + (b[2] === BRIDGE ? 1 : 0), 0);
+  for (let k = 0; k < horizon; k++) {
+    const events = probe.events.filter((ev) => ev.offset === k).map((ev) => ({ kind: 'feed', site: ev.site, amount: ev.amount }));
+    const stepped = checked.law.step(checked.model, now, events, startTick + k);
+    // the law never removes a bond, so the difference is the number of bridge bonds this tick added
+    exposure.bridgeBondsAdded += bridges(stepped.state) - bridges(now);
+    for (const ev of stepped.numericEvents || []) if (ev.kind === 'rejected-proposal') exposure.rejectedProposals += 1;
+    now = stepped.state;
+    states.push(now);
+  }
+  return { states, exposure };
+}
+
+/**
+ * Step a state on under one probe. Every refusal comes before the first step.
+ * @param {Object} checked what validateManifest of manifest2.js returned for a development-seed E3 manifest
+ * @param {Object} state any state that passes checkState (a relabeled one included)
+ * @param {{id: string, events: {offset, site, amount}[]}} probe
+ * @param {number} startTick the absolute tick the state stands at
+ * @param {number} horizon the number of ticks to take
+ * @returns {Object[]} horizon + 1 states: entry k is the state at tick startTick + k
+ */
+function continueState(checked, state, probe, startTick, horizon) {
+  return stepProbe(checked, state, probe, startTick, horizon).states;
+}
+
+/**
+ * The exposure of one stepped future: how often the law came near a decision that reads a node number.
+ * See EXPOSURE in the header. Both counts zero: numbering was never exercised in this future.
+ * @returns {{bridgeBondsAdded: number, rejectedProposals: number}}
+ */
+function exposureOf(checked, state, probe, startTick, horizon) {
+  return stepProbe(checked, state, probe, startTick, horizon).exposure;
+}
+
+/** True when two states hold the same values (the same bytes when serialized). */
+function unchanged(a, b) {
+  if (a.halt !== b.halt || a.types.length !== b.types.length || a.bonds.length !== b.bonds.length) return false;
+  for (let i = 0; i < a.types.length; i++) if (a.types[i] !== b.types[i] || a.res[i] !== b.res[i]) return false;
+  for (let i = 0; i < a.bonds.length; i++) if (a.bonds[i][0] !== b.bonds[i][0] || a.bonds[i][1] !== b.bonds[i][1] || a.bonds[i][2] !== b.bonds[i][2]) return false;
+  return true;
+}
+
+/**
+ * The future of one state under every probe: [{states, keys, exposure}] in probe order; a key is null when
+ * unknown. `tally`, when given, takes the exposure of every future stepped.
+ */
+function futuresOf(checked, state, tally) {
+  const ports = checked.model.ports;
+  return PROBE_SET.probes.map((probe) => {
+    const { states, exposure } = stepProbe(checked, state, probe, PROBE_SET.startTick, PROBE_SET.horizon);
+    if (tally) {
+      tally.futures += 1;
+      tally.bridgeBondsAdded += exposure.bridgeBondsAdded;
+      tally.rejectedProposals += exposure.rejectedProposals;
+    }
+    // A state that did not change keeps its key: most ticks of a probe are such ticks.
+    const keys = [];
+    states.forEach((s, t) => {
+      if (t > 0 && unchanged(states[t - 1], s)) { keys.push(keys[t - 1]); return; }
+      const k = structuralKey(s, ports);
+      keys.push(k.ok ? k.key : null);
+    });
+    return { states, keys, exposure };
+  });
+}
+
+/** Two futures, probe by probe: {agree, firstDivergence, perProbe}. */
+function compareFutures(fa, fb) {
+  const perProbe = [];
+  let first = null;
+  let unknown = false;
+  PROBE_SET.probes.forEach((probe, p) => {
+    let divergent = null;
+    let testedTo = PROBE_SET.startTick + PROBE_SET.horizon;
+    for (let k = 0; k <= PROBE_SET.horizon; k++) {
+      const ka = fa[p].keys[k];
+      const kb = fb[p].keys[k];
+      if (ka === null || kb === null) { unknown = true; testedTo = PROBE_SET.startTick + k - 1; break; }
+      if (ka !== kb) { divergent = PROBE_SET.startTick + k; testedTo = divergent; break; }
+    }
+    if (divergent !== null && (first === null || divergent < first.tick)) first = { probe: probe.id, tick: divergent };
+    perProbe.push({ probe: probe.id, firstDivergentTick: divergent, testedTo });
+  });
+  return { agree: first !== null ? 'false' : unknown ? 'unknown' : 'true', firstDivergence: first, perProbe };
+}
+
+function brief(c) {
+  return { agree: c.agree, firstDivergence: c.firstDivergence };
+}
+
+function worst(list) {
+  let first = null;
+  let unknown = false;
+  for (const c of list) {
+    if (c.agree === 'unknown') unknown = true;
+    if (c.firstDivergence && (first === null || c.firstDivergence.tick < first.tick)) first = c.firstDivergence;
+  }
+  return { agree: first !== null ? 'false' : unknown ? 'unknown' : 'true', firstDivergence: first };
+}
+
+/**
+ * The continuation result of one pair of src/observe/pairs.js (its two endpoints at tick 48).
+ * attribution: 'unknown' when any comparison is unknown; 'state' when the endpoints are not rooted-graph
+ * equal to begin with (they differ at the start tick); 'numbering' when the endpoints are rooted-graph equal
+ * and a future still differs, between them or between an endpoint and a relabeled copy of itself;
+ * 'none' when nothing differed within the horizon.
+ * exposure: over every future stepped for this pair (both endpoints, their relabeled copies, and the canonical
+ * forms when those were stepped): the number of futures, bridge bonds added, rejected proposals, and
+ * numberingExercised, which is false when both counts are zero. With numberingExercised false, 'agree' and
+ * attribution 'none' say nothing about numbering.
+ * @returns {Object} see docs/E3.md, "Continuation"
+ */
+function continuationOfPair(pair) {
+  const side = pair.sides.a;
+  const checked = validateManifest(side.manifest, side.inputs);
+  const ports = checked.model.ports;
+  const last = pair.frames[pair.frames.length - 1];
+  if (last.tick !== PROBE_SET.startTick) refuse('the probe set starts at tick ' + PROBE_SET.startTick + '; this pair ends at tick ' + last.tick);
+  const a = last.a.state;
+  const b = last.b.state;
+  const tally = { futures: 0, bridgeBondsAdded: 0, rejectedProposals: 0 };
+  const fa = futuresOf(checked, a, tally);
+  const fb = futuresOf(checked, b, tally);
+  const asNumbered = compareFutures(fa, fb);
+  const relabelSeed = (0xdd003000 + pair.row.index).toString(16);
+  const copiesOf = (state, own, from) => {
+    const list = [];
+    for (let k = 0; k < RELABEL_COPIES; k++) {
+      const copy = relabelState(state, seededRelabel(state, ports, relabelSeed, from + k), ports);
+      list.push(compareFutures(own, futuresOf(checked, copy, tally)));
+    }
+    return worst(list);
+  };
+  const relabeled = { copies: RELABEL_COPIES, a: copiesOf(a, fa, 10), b: copiesOf(b, fb, 20) };
+  const ca = canonicalState(a, ports);
+  const cb = canonicalState(b, ports);
+  let canonical;
+  if (ca === null || cb === null) canonical = { sameBytes: false, agree: 'unknown', firstDivergence: null };
+  else if (exactEqual(ca, cb)) canonical = { sameBytes: true, agree: 'true', firstDivergence: null };
+  else canonical = Object.assign({ sameBytes: false }, brief(compareFutures(futuresOf(checked, ca, tally), futuresOf(checked, cb, tally))));
+  const still = (f) => f[0].states.every((s) => unchanged(s, f[0].states[0]));
+  const all = [asNumbered, relabeled.a, relabeled.b, canonical];
+  let attribution = 'none';
+  if (all.some((c) => c.agree === 'unknown')) attribution = 'unknown';
+  else if (fa[0].keys[0] !== fb[0].keys[0]) attribution = 'state';
+  else if (all.some((c) => c.agree === 'false')) attribution = 'numbering';
+  return {
+    probeSet: { id: PROBE_SET_REF.id, version: PROBE_SET_REF.version, digest: PROBE_SET_REF.digest },
+    horizon: PROBE_SET.horizon,
+    asNumbered,
+    relabeled,
+    canonical,
+    noInput: { changed: !(still(fa) && still(fb)) },
+    exposure: {
+      futures: tally.futures,
+      bridgeBondsAdded: tally.bridgeBondsAdded,
+      rejectedProposals: tally.rejectedProposals,
+      numberingExercised: tally.bridgeBondsAdded + tally.rejectedProposals > 0,
+    },
+    attribution,
+  };
+}
+
+/**
+ * The planted case, run: P against Q under the probe set, on the model of run seed dd002000.
+ * It shows that the COMPARISON can see a numbering effect when the law reaches one (its exposure is above
+ * zero). It says nothing about whether the probes reach one from a given endpoint.
+ * @returns {{keysEqualBefore: boolean, firstDivergentTick: number|null, attribution: string, exposure: Object}}
+ */
+function plantedCase() {
+  const inputs = emptyInputs();
+  const manifest = makeManifest({ modelId: 'e3-planted', lawId: E3_LAW_ID, seed: PLANTED_RUN_SEED, maxTicks: PROBE_SET.startTick, parameters: { ruleSet: 'branch-v1' } }, inputs);
+  const checked = validateManifest(manifest, inputs);
+  const tally = { futures: 0, bridgeBondsAdded: 0, rejectedProposals: 0 };
+  const fp = futuresOf(checked, PLANTED.p, tally);
+  const fq = futuresOf(checked, PLANTED.q, tally);
+  const c = compareFutures(fp, fq);
+  const keysEqualBefore = fp[0].keys[0] !== null && fp[0].keys[0] === fq[0].keys[0];
+  return {
+    keysEqualBefore,
+    firstDivergentTick: c.firstDivergence ? c.firstDivergence.tick : null,
+    attribution: c.agree === 'unknown' ? 'unknown' : !keysEqualBefore ? 'state' : c.agree === 'false' ? 'numbering' : 'none',
+    exposure: { futures: tally.futures, bridgeBondsAdded: tally.bridgeBondsAdded, rejectedProposals: tally.rejectedProposals },
+  };
+}
+
+__exports.continueState = continueState;
+__exports.exposureOf = exposureOf;
+__exports.continuationOfPair = continuationOfPair;
+__exports.plantedCase = plantedCase;
+__exports.PROBE_SET = PROBE_SET;
+__exports.PLANTED = PLANTED;
+};
+
+// ---- src/observe/pairs.js ----
+__defs["src/observe/pairs.js"] = function (__exports, __req) {
+// The pair fixture of Stage 14: 40 pairs of E3 runs that share a run seed and differ in their feed schedule.
+//
+// STANDING: a development fixture, not evidence. Development seeds only (dd......); the 40 pairs are
+// exploratory for ever and no number made here may be cited as a result. docs/E3.md, "The pair fixture".
+//
+// Each pair runs twice through the one door (src/kernel/manifest2.js): law scm.e3.growth 0.1.0, rule table
+// branch-v1, 4 ports, 48 ticks, the same run seed on both sides. Side a is the stimulus focus-4 of the pattern
+// seed of the index. Side b depends on the kind:
+//   reversal        a with every feed tick t replaced by 11 - t (the pair of the directive's Appendix A)
+//   identical       the same schedule again: the exact-copy control
+//   other-schedule  focus-4 of the pattern seed of the next index: is a merge particular to reversal?
+//   other-class     focus-2 of the same pattern seed: a control the structural key is expected to separate
+// Seeds, i = 0..39: pattern dd001000 + i, run dd002000 + i, relabel dd003000 + i. Any other seed, and any
+// index outside 0..39, is refused before anything is built.
+//
+// What a row says: whether the two histories of ten features differ, whether the raw numbered endpoints
+// differ, whether the final feature vectors are equal, whether the endpoints are equal as rooted graphs with
+// the four ports fixed (src/observe/equivalence.js), and what renumbering the inner nodes does to the key.
+// The counts say how often. Nothing here reads a clock or writes a file.
+
+const { ScmError } = __req("src/kernel/errors.js");
+const { canonicalJson, digestOf, digestText } = __req("src/kernel/digest.js");
+const { makeManifest, runManifest, modelDigest } = __req("src/kernel/manifest2.js");
+const { serializeState } = __req("src/kernel/e3/graph.js");
+const { E3_LAW, E3_LAW_ID, E3_LAW_VERSION } = __req("src/kernel/e3/law.js");
+const { stimulusEvents, STIMULUS } = __req("src/kernel/e3/stimulus.js");
+const { E3_GROWTH_DIGEST } = __req("src/kernel/protocols/e3-growth-v0.1.js");
+const { featuresE3, featureVector } = __req("src/observe/features-e3.js");
+const { structuralKey, relabelState, seededRelabel, exactEqual, equivalenceRecord } = __req("src/observe/equivalence.js");
+const { continuationOfPair, plantedCase } = __req("src/observe/continuation.js");
+
+const PAIR_COUNT = 40;
+const PAIR_KINDS = Object.freeze(['reversal', 'identical', 'other-schedule', 'other-class']);
+const PAIR_STANDING = 'development fixture, not evidence';
+
+const DEV_SEED = /^dd[0-9a-f]{6}$/;
+const RULE_SET = 'branch-v1';
+const PORTS = STIMULUS.PORTS;
+const MAX_TICKS = STIMULUS.RUN_TICKS;
+const COPIES_PER_SIDE = 3;
+const COUNTERS = Object.freeze(['historyDifferent', 'rawDifferent', 'summaryEqual', 'canonicalEqual']);
+
+function refuse(message) {
+  throw new ScmError('E_PARAM', message);
+}
+
+function devSeed(seed) {
+  if (typeof seed !== 'string' || !DEV_SEED.test(seed)) refuse('the pair fixture takes development seeds only: dd followed by 6 lower-case hex digits');
+  return seed;
+}
+
+const seedOf = (base, index) => devSeed((base + index).toString(16));
+
+/**
+ * What one pair is, with nothing built.
+ * @param {string} kind one of PAIR_KINDS
+ * @param {number} index 0..39
+ */
+function pairSpec(kind, index) {
+  if (PAIR_KINDS.indexOf(kind) < 0) refuse('no pair kind named ' + String(kind).slice(0, 40) + '; the kinds are ' + PAIR_KINDS.join(', '));
+  if (typeof index !== 'number' || !Number.isInteger(index) || index < 0 || index >= PAIR_COUNT) refuse('a pair index is a whole number from 0 to ' + (PAIR_COUNT - 1));
+  const own = seedOf(0xdd001000, index);
+  const b = kind === 'reversal' ? { class: 'focus-4', patternSeed: own, transform: 'reverse' }
+    : kind === 'identical' ? { class: 'focus-4', patternSeed: own, transform: 'none' }
+      : kind === 'other-schedule' ? { class: 'focus-4', patternSeed: seedOf(0xdd001000, (index + 1) % PAIR_COUNT), transform: 'none' }
+        : { class: 'focus-2', patternSeed: own, transform: 'none' };
+  return {
+    kind, index, runSeed: seedOf(0xdd002000, index), maxTicks: MAX_TICKS, ruleSet: RULE_SET, ports: PORTS,
+    a: { class: 'focus-4', patternSeed: own, transform: 'none' },
+    b,
+  };
+}
+
+function inputsOf(stimulus) {
+  const base = stimulusEvents(stimulus.class, devSeed(stimulus.patternSeed));
+  if (stimulus.transform !== 'reverse') return base;
+  const events = base.events.map((e) => Object.assign({}, e, { tick: STIMULUS.TICKS - 1 - e.tick })).sort((x, y) => (x.tick - y.tick) || (x.site - y.site));
+  return { schema: base.schema, events };
+}
+
+function runSide(spec, stimulus) {
+  const inputs = inputsOf(stimulus);
+  const manifest = makeManifest({
+    modelId: 'e3-check', lawId: E3_LAW_ID, seed: devSeed(spec.runSeed), maxTicks: spec.maxTicks,
+    parameters: { ruleSet: spec.ruleSet }, protocolDigest: E3_GROWTH_DIGEST,
+  }, inputs);
+  const result = runManifest(manifest, inputs);
+  if (result.status !== 'complete') throw new ScmError('E_RUN_STATE', 'a run of the pair fixture ended ' + result.status);
+  const frames = [];
+  for (const rec of result.trace) {
+    const state = E3_LAW.parseState(rec.state);
+    const applied = inputs.events.filter((e) => e.tick === rec.tick);
+    const before = frames.length ? frames[frames.length - 1] : null;
+    if (before !== null && before.stateDigest === rec.stateDigest) {
+      // the state did not change in this tick: its features and its key are the ones of the tick before
+      frames.push({ state, stateDigest: rec.stateDigest, features: before.features, key: before.key, keyDigest: before.keyDigest, applied });
+      continue;
+    }
+    const key = structuralKey(state, spec.ports);
+    frames.push({
+      state, stateDigest: rec.stateDigest, features: featureVector(featuresE3(state)),
+      key: key.ok ? key.key : null,
+      keyDigest: key.ok ? digestText(key.key) : null,
+      applied,
+    });
+  }
+  return { stimulus, inputs, manifest, result, frames };
+}
+
+function firstTick(frames, differs) {
+  for (const f of frames) if (differs(f)) return f.tick;
+  return null;
+}
+
+/**
+ * Build one pair: both runs, a frame for each tick, the row.
+ * @param {string} kind
+ * @param {number} index
+ * @param {{continuation?: boolean}} [opts] continuation true: the probes of src/observe/continuation.js are
+ *        run and the row carries their result; otherwise the continuation field of the row is null and the
+ *        equivalence record says 'unknown'
+ * @returns {{row, sides: {a, b}, frames: Object[], firstDifferent: {features, rootedGraph, raw}}}
+ *   frames[t] is tick t (0..48). frames[t].a.applied holds the feeds of the input file at tick t: the ones
+ *   that enter in the step from this frame to the next.
+ */
+function buildPair(kind, index, opts) {
+  const spec = pairSpec(kind, index);
+  const a = runSide(spec, spec.a);
+  const b = runSide(spec, spec.b);
+  if (kind === 'reversal' && canonicalJson(a.inputs.events) === canonicalJson(b.inputs.events)) {
+    throw new ScmError('E_PARAM', 'the reversed schedule of pair ' + index + ' is the schedule itself: not a pair');
+  }
+  const view = (f) => ({ state: f.state, stateDigest: f.stateDigest, features: f.features, keyDigest: f.keyDigest, applied: f.applied });
+  const frames = a.frames.map((fa, t) => {
+    const fb = b.frames[t];
+    return {
+      tick: t, a: view(fa), b: view(fb),
+      rawEqual: fa.stateDigest === fb.stateDigest,
+      featuresEqual: canonicalJson(fa.features) === canonicalJson(fb.features),
+      rootedGraph: fa.key === null || fb.key === null ? 'unknown' : fa.key === fb.key ? 'true' : 'false',
+    };
+  });
+  const firstDifferent = {
+    features: firstTick(frames, (f) => !f.featuresEqual),
+    rootedGraph: firstTick(frames, (f) => f.rootedGraph === 'false'),
+    raw: firstTick(frames, (f) => !f.rawEqual),
+  };
+  const last = frames[frames.length - 1];
+  const endA = a.frames[a.frames.length - 1];
+  const endB = b.frames[b.frames.length - 1];
+  const relabelSeed = seedOf(0xdd003000, index);
+  const numbering = { copies: 2 * COPIES_PER_SIDE, keyPreserved: 0, rawChanged: 0 };
+  [endA, endB].forEach((end, s) => {
+    for (let k = 0; k < COPIES_PER_SIDE; k++) {
+      const copy = relabelState(end.state, seededRelabel(end.state, spec.ports, relabelSeed, s * COPIES_PER_SIDE + k), spec.ports);
+      const key = structuralKey(copy, spec.ports);
+      if (end.key !== null && key.ok && key.key === end.key) numbering.keyPreserved += 1;
+      if (!exactEqual(copy, end.state)) numbering.rawChanged += 1;
+    }
+  });
+  const sideRow = (side, end) => ({
+    stimulus: side.stimulus,
+    inputDigest: side.manifest.inputDigest,
+    modelDigest: modelDigest(side.manifest),
+    finalStateDigest: side.result.digests.finalState,
+    traceDigest: side.result.digests.trace,
+    structuralKeyDigest: end.keyDigest,
+    finalState: serializeState(end.state),
+  });
+  const pair = {
+    row: {
+      schema: 'scm/pair-row/0.1',
+      standing: PAIR_STANDING,
+      kind, index,
+      law: { id: E3_LAW_ID, version: E3_LAW_VERSION, ruleSet: spec.ruleSet, ports: spec.ports },
+      runSeed: spec.runSeed,
+      maxTicks: spec.maxTicks,
+      a: sideRow(a, endA),
+      b: sideRow(b, endB),
+      historyDifferent: firstDifferent.features !== null,
+      firstDifferentTick: firstDifferent,
+      rawDifferent: !last.rawEqual,
+      summaryEqual: last.featuresEqual,
+      canonicalEqual: last.rootedGraph === 'true',
+      equivalence: null,
+      numbering,
+      continuation: null,
+    },
+    sides: {
+      a: { manifest: a.manifest, inputs: a.inputs, status: a.result.status },
+      b: { manifest: b.manifest, inputs: b.inputs, status: b.result.status },
+    },
+    frames,
+    firstDifferent,
+  };
+  if (opts && opts.continuation) pair.row.continuation = continuationOfPair(pair);
+  pair.row.equivalence = equivalenceRecord(endA.state, endB.state, { ports: spec.ports, continuation: pair.row.continuation || undefined });
+  return pair;
+}
+
+/** The row of a built pair: one JSON line of `scm pairs`. */
+function pairRow(pair) {
+  return pair.row;
+}
+
+/**
+ * The counts over a list of rows, and whether the expectations of the fixture hold.
+ * Expectations (each only when rows of its kind are present): reversal: all four counters equal the number of
+ * reversal rows; identical: no history and no raw difference, every key equal; every relabeled copy kept its
+ * key; no row has rootedGraph 'unknown'; other-class: the negative control of the key, at least one pair must
+ * NOT be equal as rooted graphs (a key that called every endpoint equal would meet every other expectation).
+ * The counts of other-schedule are reported and not asserted. The continuation counts are over the reversal
+ * rows that carry a continuation result; relabeled counts endpoints (two for each pair). exposure sums the
+ * exposure of those rows (src/observe/continuation.js, EXPOSURE): with pairsNumberingExercised 0 the agree
+ * counts say nothing about numbering, and numberingRead says so in words.
+ * pairs is the number of different indexes among the rows (40 for the whole fixture).
+ * @returns {Object} schema scm/pair-counts/0.1
+ */
+function countsOf(rows) {
+  const out = { schema: 'scm/pair-counts/0.1', standing: PAIR_STANDING, pairs: new Set(rows.map((r) => r.index)).size };
+  const failed = [];
+  const numbering = { copies: 0, keyPreserved: 0, rawChanged: 0 };
+  for (const kind of PAIR_KINDS) {
+    const own = rows.filter((r) => r.kind === kind);
+    const c = { historyDifferent: 0, rawDifferent: 0, summaryEqual: 0, canonicalEqual: 0, rootedGraphUnknown: 0 };
+    for (const r of own) {
+      for (const k of COUNTERS) c[k] += r[k] ? 1 : 0;
+      if (r.equivalence.rootedGraph === 'unknown') c.rootedGraphUnknown += 1;
+    }
+    out[kind] = c;
+    if (kind === 'reversal' && own.length) for (const k of COUNTERS) if (c[k] !== own.length) failed.push('reversal ' + k + ' is ' + c[k] + ' of ' + own.length);
+    if (kind === 'identical' && own.length) {
+      if (c.historyDifferent !== 0) failed.push('identical historyDifferent is ' + c.historyDifferent);
+      if (c.rawDifferent !== 0) failed.push('identical rawDifferent is ' + c.rawDifferent);
+      if (c.canonicalEqual !== own.length) failed.push('identical canonicalEqual is ' + c.canonicalEqual + ' of ' + own.length);
+    }
+    if (kind === 'other-class' && own.length && c.canonicalEqual === own.length) failed.push('other-class canonicalEqual is ' + c.canonicalEqual + ' of ' + own.length + ': the structural key separates nothing');
+    if (c.rootedGraphUnknown !== 0) failed.push(kind + ' has ' + c.rootedGraphUnknown + ' rows with rootedGraph unknown');
+  }
+  for (const r of rows) for (const k of Object.keys(numbering)) numbering[k] += r.numbering[k];
+  if (numbering.keyPreserved !== numbering.copies) failed.push('numbering: ' + numbering.keyPreserved + ' of ' + numbering.copies + ' relabeled copies kept the key');
+  out.numbering = numbering;
+  const probed = rows.filter((r) => r.kind === 'reversal' && r.continuation);
+  if (probed.length) {
+    const tally = () => ({ agree: 0, diverge: 0, unknown: 0 });
+    const add = (t, agree) => { t[agree === 'true' ? 'agree' : agree === 'false' ? 'diverge' : 'unknown'] += 1; };
+    const asNumbered = tally();
+    const relabeled = tally();
+    let noInputChanged = 0;
+    const exposure = { futures: 0, bridgeBondsAdded: 0, rejectedProposals: 0, pairsNumberingExercised: 0 };
+    for (const r of probed) {
+      const e = r.continuation.exposure;
+      exposure.futures += e.futures;
+      exposure.bridgeBondsAdded += e.bridgeBondsAdded;
+      exposure.rejectedProposals += e.rejectedProposals;
+      if (e.numberingExercised) exposure.pairsNumberingExercised += 1;
+      add(asNumbered, r.continuation.asNumbered.agree);
+      add(relabeled, r.continuation.relabeled.a.agree);
+      add(relabeled, r.continuation.relabeled.b.agree);
+      if (r.continuation.noInput.changed) noInputChanged += 1;
+    }
+    const planted = plantedCase();
+    out.continuation = {
+      probeSet: probed[0].continuation.probeSet,
+      horizon: probed[0].continuation.horizon,
+      asNumbered, relabeled, noInputChanged,
+      exposure,
+      numberingRead: exposure.pairsNumberingExercised === 0
+        ? 'numbering never exercised: no bridge bond and no rejected proposal in any probe future, so agreement says nothing about numbering'
+        : 'numbering may have been exercised in ' + exposure.pairsNumberingExercised + ' of ' + probed.length + ' pairs',
+      plantedNumberingCase: { keysEqualBefore: planted.keysEqualBefore, firstDivergentTick: planted.firstDivergentTick, exposure: planted.exposure },
+    };
+    if (!planted.keysEqualBefore || planted.firstDivergentTick === null) failed.push('the planted numbering case was not seen: the probe would be blind to a numbering effect');
+  } else {
+    out.continuation = null;
+  }
+  out.rowsDigest = digestOf(rows);
+  out.expected = { met: failed.length === 0, failed };
+  return out;
+}
+
+__exports.pairSpec = pairSpec;
+__exports.buildPair = buildPair;
+__exports.pairRow = pairRow;
+__exports.countsOf = countsOf;
+__exports.PAIR_COUNT = PAIR_COUNT;
+__exports.PAIR_KINDS = PAIR_KINDS;
+__exports.PAIR_STANDING = PAIR_STANDING;
+};
+
+// ---- src/observe/layout-ports.js ----
+__defs["src/observe/layout-ports.js"] = function (__exports, __req) {
+// A picture layout for an E3 graph that is anchored on its ports and uses no node number (docs/adr/0015).
+//
+// STANDING: a way of drawing. A layout is not a finding, and no position in it is part of the law: law
+// scm.e3.growth 0.1.0 has no geometry. The layout is computed beside a run, from one state.
+//
+// WHY. The diagnostic ring (./layout-graph.js) gives every node number a fixed place, and a node number is
+// the order of creation: two graphs that are the same with the ports fixed are drawn differently when they
+// were built in another order. A picture on the ring can therefore show history that the graph does not hold.
+// Here the place of a node comes from the structure alone:
+//   column  the port of its component (port 1 is role 'A' and the first column, and so on)
+//   row     its depth: the number of bonds from that port
+//   place   its rank among the nodes of that row, in the order the canonicalizer found (./equivalence.js)
+// A site is named by its slot, never by its node number: 'A' for a port, 'A.2.1' for the first node of depth 2
+// under port A. The node number is kept in the field `node` so a caller can follow one node from frame to
+// frame; nothing draws it. Two states with the same structural key get the same sites, positions, types and
+// edges (tests/e3-layout.test.mjs), whatever their numbering.
+//
+// WHAT IT COSTS, said in every layout (loss):
+//   - Between two frames a node can be drawn in another place with nothing about it changed: the order
+//     inside a row is found again for each state. layoutMoves lists those nodes, so a viewer is told and the
+//     picture can mark them. Such a move is made by the layout. It is not motion in the run.
+//   - When several orderings tie for the canonical form (ambiguity.orderings above 1), alike branches can
+//     change places from frame to frame. Which of them is drawn where then says nothing.
+//   - Outside the domain of the canonicalizer there is no layout: the answer is null, and the caller shows the
+//     comparison as text.
+// Pure. Whole-number coordinates. Runs unchanged in node and in a browser.
+
+const { NODE_TYPES, BOND_TYPES } = __req("src/kernel/e3/graph.js");
+const { E3_LAW } = __req("src/kernel/e3/law.js");
+const { structuralKey } = __req("src/observe/equivalence.js");
+const { ringLayout } = __req("src/observe/layout-graph.js");
+
+const PORT_ANCHORED_PROJECTION = 'scm/projection/e3-port-anchored/0.1';
+/** The glyph an E3 state is drawn with on a plate (registered by the law's own module). */
+const PLATE_GLYPH = E3_LAW.glyph;
+
+const ROLES = 'ABCDEFGH';
+const BOX = 1000;
+const TOP = 100;        // the row of the ports
+const ROW_STEP = 100;   // from one depth to the next, while the graph is at most ROWS deep
+const ROWS = 8;
+const PLACE_STEP = 70;  // from one place of a row to the next, while the row fits its column
+const MARGIN = 35;      // kept free at each side of a column
+const SITE_RADIUS = 26;
+
+/** Place k of a row, as steps from the middle of the column: 0, +1, -1, +2, -2, ... A place never moves when the row grows. */
+function offsetOf(k) {
+  return k === 0 ? 0 : (k % 2 === 1 ? (k + 1) / 2 : -k / 2);
+}
+
+/**
+ * The port-anchored layout of one state.
+ * @param {Object} state an E3 state (a malformed one is refused with E_STATE_RANGE, as the canonicalizer does)
+ * @param {number} ports the fixed ports are nodes 1..ports
+ * @returns {Object|null} {projectionId, viewBox, sites: [{id, node, x, y, type}], edges: [{id, sites, label}],
+ *          siteRadius, loss, scaffold, ambiguity: {orderings}}; null when the structural key is unknown
+ *          (the caller then shows no picture). sites are in the order column, row, place.
+ */
+function portAnchoredLayout(state, ports) {
+  const key = structuralKey(state, ports);
+  if (!key.ok || ports > ROLES.length) return null;
+  const n = state.types.length;
+  const rank = new Array(n).fill(0);
+  key.order.forEach((old, k) => { rank[old - 1] = k; });
+  const adj = state.types.map(() => []);
+  for (const [a, b] of state.bonds) { adj[a - 1].push(b - 1); adj[b - 1].push(a - 1); }
+
+  // depth from the port of the component; the key is known, so every node is reached from exactly one port
+  const depth = new Array(n).fill(-1);
+  const rows = [];
+  let deepest = 0;
+  for (let root = 0; root < ports; root++) {
+    depth[root] = 0;
+    const list = [root];
+    const own = [[root]];
+    for (let k = 0; k < list.length; k++) {
+      for (const j of adj[list[k]]) {
+        if (depth[j] >= 0) continue;
+        depth[j] = depth[list[k]] + 1;
+        list.push(j);
+        if (!own[depth[j]]) own[depth[j]] = [];
+        own[depth[j]].push(j);
+      }
+    }
+    for (const row of own) row.sort((x, y) => rank[x] - rank[y]);
+    rows.push(own);
+    if (own.length - 1 > deepest) deepest = own.length - 1;
+  }
+
+  const width = BOX / ports;
+  const rowStep = deepest <= ROWS ? ROW_STEP : (BOX - 2 * TOP) / deepest;
+  const sites = [];
+  const slotOf = new Array(n).fill('');
+  const indexOf = new Array(n).fill(0);
+  rows.forEach((own, root) => {
+    const middle = width * root + width / 2;
+    own.forEach((row, d) => {
+      const reach = Math.ceil((row.length - 1) / 2);
+      const step = reach === 0 ? 0 : Math.min(PLACE_STEP, (width / 2 - MARGIN) / reach);
+      row.forEach((i, k) => {
+        const id = d === 0 ? ROLES[root] : ROLES[root] + '.' + d + '.' + (k + 1);
+        slotOf[i] = id;
+        indexOf[i] = sites.length;
+        sites.push({ id, node: i + 1, x: Math.round(middle + offsetOf(k) * step), y: Math.round(TOP + d * rowStep), type: NODE_TYPES[state.types[i]] });
+      });
+    });
+  });
+
+  const edges = state.bonds.map(([a, b, t]) => {
+    const first = indexOf[a - 1] < indexOf[b - 1] ? a - 1 : b - 1;
+    const second = first === a - 1 ? b - 1 : a - 1;
+    return { at: [indexOf[first], indexOf[second]], id: 'bond-' + slotOf[first] + '-' + slotOf[second], sites: [slotOf[first], slotOf[second]], label: BOND_TYPES[t] + ' bond ' + slotOf[first] + ' to ' + slotOf[second] };
+  }).sort((x, y) => (x.at[0] - y.at[0]) || (x.at[1] - y.at[1])).map((e) => ({ id: e.id, sites: e.sites, label: e.label }));
+
+  return {
+    projectionId: PORT_ANCHORED_PROJECTION,
+    viewBox: [0, 0, BOX, BOX],
+    sites,
+    edges,
+    siteRadius: SITE_RADIUS,
+    loss: [
+      'A column is a port, a row is the number of bonds from that port, and the place in a row is a rank the canonicalizer found. Distances and crossings carry no information.',
+      'Node numbers are not drawn and decide no position, so the order of creation is not in this picture.',
+      'From one frame to the next a node can be drawn in another place with nothing about it changed. Such a move is made by the layout and is not motion in the run.',
+      'A grown bond and a bridge bond are drawn with the same stroke; the title of a stroke says which it is.',
+    ],
+    scaffold: {
+      summary: 'A graph of ' + n + ' nodes and ' + state.bonds.length + ' bonds, drawn under its ' + ports + ' ports.',
+      encoding: 'Each straight stroke is one bond between two nodes. A port is at the top of its column.',
+      loss: 'The strokes show which nodes are bonded and nothing of the rule that made the bonds.',
+    },
+    ambiguity: { orderings: key.symmetries },
+  };
+}
+
+/** The value of each site of a port-anchored layout (the resource of its node), in the order of layout.sites. */
+function layoutValues(state, layout) {
+  return layout.sites.map((site) => state.res[site.node - 1]);
+}
+
+/**
+ * The nodes that were there in the frame before and are drawn somewhere else now: another slot or another
+ * position. Every one of them is a move the layout made.
+ * @returns {number[]} node numbers, ascending; empty when either layout is missing
+ */
+function layoutMoves(prevState, prevLayout, state, layout) {
+  if (!prevLayout || !layout || !prevState || !state) return [];
+  const before = new Map();
+  for (const site of prevLayout.sites) before.set(site.node, site);
+  const moved = [];
+  for (const site of layout.sites) {
+    const was = before.get(site.node);
+    if (!was) continue;
+    if (was.id !== site.id || was.x !== site.x || was.y !== site.y) moved.push(site.node);
+  }
+  return moved.sort((x, y) => x - y);
+}
+
+/**
+ * The diagnostic layout: the law's own ring, a fixed place for each node number. Site ids ARE node numbers
+ * here, and the place of a node shows when it was made: this view can show history the graph does not hold.
+ */
+function ringDiagnosticLayout(state) {
+  return ringLayout(state.types.map((t) => ({ name: NODE_TYPES[t] })), state.bonds.map((b) => [b[0], b[1], BOND_TYPES[b[2]]]));
+}
+
+__exports.portAnchoredLayout = portAnchoredLayout;
+__exports.layoutValues = layoutValues;
+__exports.layoutMoves = layoutMoves;
+__exports.ringDiagnosticLayout = ringDiagnosticLayout;
+__exports.PORT_ANCHORED_PROJECTION = PORT_ANCHORED_PROJECTION;
+__exports.PLATE_GLYPH = PLATE_GLYPH;
+};
+
+// ---- src/observe/stream-e3.js ----
+__defs["src/observe/stream-e3.js"] = function (__exports, __req) {
+// The observation stream of an E3 run (docs/adr/0014): ordered per-tick changes of the graph, named by the
+// anchored role of a port and by a distance from it. No node number is in the stream.
+//
+// STANDING: a development tool. What it emits is what a learner or a decoder may read; whether anything in it
+// is of use is not known. A stream is not a finding.
+//
+// WHAT GOES IN. The parsed states of one run (entry t is tick t) and the port count. Nothing else: no
+// manifest, no seed, no input file, no label, no rule name, no digest. So none of them can enter the stream by
+// construction (tests/e3-stream.test.mjs checks the imports of this file). The E3 law is observed, not
+// changed; its own four observer symbols (scm.e3.node-added and the rest) stay as they are.
+//
+// SCHEMA scm/observation/e3-anchored/0.1, scope 'structure'. Roles: port 1 is 'A', port 2 is 'B', and so on.
+// The symbols, in order:
+//   scm.run.begin
+//   for each tick t of the window, from + 1 to to:
+//     e3.t                            the tick marker. A tick with no change is the marker alone, so a time
+//                                     of no change is a run of markers and is kept.
+//     then the changes of that tick, sorted by their text (a change that happened twice is there twice):
+//     e3.<R>.sprout.d<k>              a new node, bonded by a grown bond to a node at depth k
+//     e3.<R>.bridge.d<i>.d<j>         a new bridge bond between nodes at depths i and j, i <= j
+//     e3.<R>.type.<from>-<to>.d<k>    a node at depth k changed type (words tip, stem, hub)
+//     e3.halt.<nodes|bonds|ticks>     the halt word changed to this
+//   scm.run.end
+// <R> is the role of the port whose component the change is in. Depth is the number of bonds from that port in
+// the state BEFORE the tick; a node made in the tick counts as one deeper than the node it grew from.
+// These symbols are not kernel event symbols (they do not match SYMBOL_RE of src/kernel/contracts.js and are
+// never written to a run folder): the stream is made beside a run, from its states.
+//
+// DECLARED LOSS (the list is in every record): resource is not in this scope, so a feed is seen only through
+// what grows from it; which of several nodes at one depth a change touched; the type of a new node; the
+// order of changes inside one tick.
+//
+// DOMAIN. As the canonicalizer of ./equivalence.js: every connected component holds exactly one port. And the
+// change between two states must be one the grammar can say: nodes and bonds are added and never removed, a
+// new node hangs by exactly one grown bond on an older node, every other new bond is a bridge. Anything else
+// is refused with E_OBS_DOMAIN; a partial stream is never returned.
+// Pure. Runs unchanged in node and in a browser.
+
+const { SYM } = __req("src/kernel/contracts.js");
+const { digestOf, digestText } = __req("src/kernel/digest.js");
+const { ScmError } = __req("src/kernel/errors.js");
+const { E3, NODE_TYPES, GROWN, BRIDGE, checkState } = __req("src/kernel/e3/graph.js");
+
+const OBS_SCHEMA_E3 = 'scm/observation/e3-anchored/0.1';
+const OBS_SCOPE = 'structure';
+const TICK = 'e3.t';
+const ROLES = 'ABCDEFGH';
+const DEV_SEED = /^dd[0-9a-f]{6}$/;
+const WORDS = NODE_TYPES.join('|');
+/** One symbol of the stream that is not a run boundary. */
+const OBS_SYMBOL_RE = new RegExp('^e3\\.(?:t|[A-H]\\.sprout\\.d\\d{1,2}|[A-H]\\.bridge\\.d\\d{1,2}\\.d\\d{1,2}|[A-H]\\.type\\.(?:' + WORDS + ')-(?:' + WORDS + ')\\.d\\d{1,2}|halt\\.(?:nodes|bonds|ticks))$');
+const BLIND_SYMBOL_RE = new RegExp('^e3\\.(?:t|[A-Hx]\\.sprout\\.d\\d{1,2}|[A-Hx]\\.bridge\\.d\\d{1,2}\\.d\\d{1,2}|[A-Hx]\\.type\\.(?:' + WORDS + ')-(?:' + WORDS + ')\\.d\\d{1,2}|halt\\.(?:nodes|bonds|ticks))$');
+const LOSS = Object.freeze([
+  'Resource is not in this scope: a feed is seen only through what grows from it.',
+  'Which of several nodes at one depth a change touched is not said.',
+  'The type of a new node is not said.',
+  'The order of the changes inside one tick is not kept: they are sorted by their text.',
+]);
+
+const outside = (message) => { throw new ScmError('E_OBS_DOMAIN', message); };
+const refuse = (message) => { throw new ScmError('E_PARAM', message); };
+
+/** For each node (entry k is node k + 1) the port of its component and its depth; refuses a state outside the domain. */
+function anchor(state, ports, tick) {
+  const n = state.types.length;
+  const adj = state.types.map(() => []);
+  for (const [a, b] of state.bonds) { adj[a - 1].push(b - 1); adj[b - 1].push(a - 1); }
+  const owner = new Array(n).fill(-1);
+  const depth = new Array(n).fill(-1);
+  for (let root = 0; root < ports; root++) {
+    if (owner[root] >= 0) outside('tick ' + tick + ': a component holds two ports; the stream has no role for it');
+    owner[root] = root;
+    depth[root] = 0;
+    const list = [root];
+    for (let k = 0; k < list.length; k++) {
+      for (const j of adj[list[k]]) {
+        if (owner[j] === root) continue;
+        if (owner[j] >= 0 || j < ports) outside('tick ' + tick + ': a component holds two ports; the stream has no role for it');
+        owner[j] = root;
+        depth[j] = depth[list[k]] + 1;
+        list.push(j);
+      }
+    }
+  }
+  if (owner.some((o) => o < 0)) outside('tick ' + tick + ': a component holds no port; the stream has no role for it');
+  return { owner, depth };
+}
+
+/** The changes of one tick, sorted. prev is the state before, at is its anchor. */
+function changesOf(prev, at, state, now, ports, tick) {
+  const n0 = prev.types.length;
+  const n1 = state.types.length;
+  if (n1 < n0) outside('tick ' + tick + ': a node was removed; the stream cannot say that');
+  const out = [];
+  const role = (i) => ROLES[now.owner[i]];
+  const old = new Set();
+  const typeOf = new Map();
+  for (const b of prev.bonds) { const key = b[0] * (E3.NODE_CAP + 1) + b[1]; old.add(key); typeOf.set(key, b[2]); }
+  const depth = at.depth.slice();           // depth before the tick; a new node: one deeper than its parent
+  const parentOf = new Array(n1).fill(0);
+  const bridges = [];
+  let kept = 0;
+  for (const b of state.bonds) {
+    const key = b[0] * (E3.NODE_CAP + 1) + b[1];
+    if (old.has(key)) {
+      if (typeOf.get(key) !== b[2]) outside('tick ' + tick + ': a bond changed type; the stream cannot say that');
+      kept += 1;
+      continue;
+    }
+    if (b[2] === GROWN) {
+      // a grown bond hangs one new node on a node that is older than it
+      if (b[1] <= n0 || parentOf[b[1] - 1] !== 0) outside('tick ' + tick + ': a new grown bond does not hang one new node on an older node');
+      parentOf[b[1] - 1] = b[0];
+    } else if (b[2] === BRIDGE) {
+      bridges.push(b);
+    } else {
+      outside('tick ' + tick + ': a bond of an unknown type');
+    }
+  }
+  if (kept !== prev.bonds.length) outside('tick ' + tick + ': a bond was removed; the stream cannot say that');
+  for (let i = n0; i < n1; i++) {
+    const parent = parentOf[i];
+    if (parent === 0) outside('tick ' + tick + ': a new node hangs on no grown bond');
+    depth.push(depth[parent - 1] + 1);    // the parent has a lower number, so its depth is known
+    out.push('e3.' + role(i) + '.sprout.d' + depth[parent - 1]);
+  }
+  for (const b of bridges) {
+    const i = depth[b[0] - 1];
+    const j = depth[b[1] - 1];
+    out.push('e3.' + role(b[0] - 1) + '.bridge.d' + Math.min(i, j) + '.d' + Math.max(i, j));
+  }
+  for (let i = 0; i < n0; i++) {
+    if (prev.types[i] !== state.types[i]) out.push('e3.' + role(i) + '.type.' + NODE_TYPES[prev.types[i]] + '-' + NODE_TYPES[state.types[i]] + '.d' + depth[i]);
+  }
+  if (prev.halt !== state.halt) {
+    if (state.halt === 'none') outside('tick ' + tick + ': the halt word went back to none; the stream cannot say that');
+    out.push('e3.halt.' + state.halt);
+  }
+  return out.sort();
+}
+
+/**
+ * The observation stream of a run.
+ * @param {Object[]} states parsed E3 states; entry t is tick t
+ * @param {{ports: number, from?: number, to?: number}} opts the window: ticks from + 1 .. to are emitted, and
+ *        the depths of tick from + 1 are read from the real state of tick from. Default: the whole run.
+ * @returns {{schema, scope, roles: string[], window: number[], symbols: string[], digest: string, loss: string[]}}
+ * @throws ScmError E_OBS_DOMAIN outside the domain (never a partial stream); E_PARAM for a bad window or port count
+ */
+function observeStates(states, opts) {
+  if (!Array.isArray(states) || states.length < 1) refuse('observeStates takes the list of the states of a run');
+  const ports = opts ? opts.ports : undefined;
+  if (typeof ports !== 'number' || !Number.isInteger(ports) || ports < 1 || ports > E3.PORTS_MAX) refuse('ports is a whole number from 1 to ' + E3.PORTS_MAX);
+  const from = opts.from === undefined ? 0 : opts.from;
+  const to = opts.to === undefined ? states.length - 1 : opts.to;
+  const whole = (v) => typeof v === 'number' && Number.isInteger(v);
+  if (!whole(from) || !whole(to) || from < 0 || to < from || to > states.length - 1) refuse('a window is two whole ticks, 0 <= from <= to <= the last tick of the list');
+  const symbols = [SYM.RUN_BEGIN];
+  let prev = checkState(states[from]);
+  if (ports > prev.types.length) refuse('ports is above the node count');
+  let at = anchor(prev, ports, from);
+  for (let t = from + 1; t <= to; t++) {
+    const state = checkState(states[t]);
+    const now = anchor(state, ports, t);
+    symbols.push(TICK);
+    for (const s of changesOf(prev, at, state, now, ports, t)) symbols.push(s);
+    prev = state;
+    at = now;
+  }
+  symbols.push(SYM.RUN_END);
+  return {
+    schema: OBS_SCHEMA_E3,
+    scope: OBS_SCOPE,
+    roles: ROLES.slice(0, ports).split(''),
+    window: [from, to],
+    symbols,
+    digest: digestOf(symbols),
+    loss: LOSS.slice(),
+  };
+}
+
+/**
+ * The per-tick change lists of a symbol list: entry k is the k-th tick of the window, without its marker.
+ * Decoding a stream gives exactly these lists back. Takes a role-blind list too.
+ * @throws ScmError E_PARAM when the list is not one run of this schema
+ */
+function framesOf(symbols) {
+  if (!Array.isArray(symbols) || symbols.length < 2 || symbols[0] !== SYM.RUN_BEGIN || symbols[symbols.length - 1] !== SYM.RUN_END) refuse('a stream is one run: it begins and ends with its run boundaries');
+  const frames = [];
+  for (let k = 1; k < symbols.length - 1; k++) {
+    const s = symbols[k];
+    if (typeof s !== 'string' || !BLIND_SYMBOL_RE.test(s)) refuse('not a symbol of ' + OBS_SCHEMA_E3 + ' at place ' + k);
+    if (s === TICK) frames.push([]);
+    else if (!frames.length) refuse('a change before the first tick marker');
+    else frames[frames.length - 1].push(s);
+  }
+  return frames;
+}
+
+function unframe(frames) {
+  const out = [SYM.RUN_BEGIN];
+  for (const f of frames) { out.push(TICK); for (const s of f) out.push(s); }
+  out.push(SYM.RUN_END);
+  return out;
+}
+
+/**
+ * The port-independent view: every role replaced by 'x', each tick sorted again (so that the order inside a
+ * tick does not say which role a change had).
+ */
+function roleBlind(symbols) {
+  return unframe(framesOf(symbols).map((f) => f.map((s) => s.replace(/^e3\.[A-H]\./, 'e3.x.')).sort()));
+}
+
+/**
+ * The same frames in another order: every tick keeps its change list, the order of the ticks is a seeded
+ * permutation. Same frame contents, order destroyed.
+ * @param {string} seedHex a development seed, dd......; any other is refused (E_PARAM) before anything is moved
+ */
+function shuffledFrames(symbols, seedHex) {
+  if (typeof seedHex !== 'string' || !DEV_SEED.test(seedHex)) refuse('a shuffle seed is a development seed: dd followed by 6 lower-case hex digits');
+  const frames = framesOf(symbols);
+  // the order of the hashes of (seed, place): a permutation that depends on the seed and the frame count only
+  const order = frames.map((f, k) => ({ k, h: digestText(seedHex + '/frame/' + k) })).sort((x, y) => (x.h < y.h ? -1 : x.h > y.h ? 1 : 0));
+  return unframe(order.map((o) => frames[o.k]));
+}
+
+__exports.observeStates = observeStates;
+__exports.framesOf = framesOf;
+__exports.roleBlind = roleBlind;
+__exports.shuffledFrames = shuffledFrames;
+__exports.OBS_SCHEMA_E3 = OBS_SCHEMA_E3;
+__exports.OBS_SCOPE = OBS_SCOPE;
+__exports.OBS_SYMBOL_RE = OBS_SYMBOL_RE;
+};
+
 // ---- src/overlay/schema.js ----
 __defs["src/overlay/schema.js"] = function (__exports, __req) {
 // The overlay document (scm/overlay/0.1): what an artist overlay may contain, and nothing else.
@@ -12586,6 +13976,735 @@ __exports.NOT_THE_WITNESS = NOT_THE_WITNESS;
 __exports.VIEW_LABEL = VIEW_LABEL;
 __exports.COMPOSITION_SCHEMA = COMPOSITION_SCHEMA;
 __exports.OVERLAY_DERIVATION = OVERLAY_DERIVATION;
+};
+
+// ---- src/ui/pairs.js ----
+__defs["src/ui/pairs.js"] = function (__exports, __req) {
+// The pane "Two histories, one structure?": the pair fixture of Stage 14, both sides on one tick scale
+// (docs/adr/0015, docs/E3.md "The pair fixture").
+//
+// STANDING: a development fixture, not evidence. Development seeds only. Nothing shown here is a result.
+//
+// Three views of the same frames:
+//   port-anchored  the comparison layout of src/observe/layout-ports.js: no node number decides a position
+//                  and none is drawn. The default.
+//   ring           the law's own diagnostic layout: a fixed place for each node number. The place of a node
+//                  shows when it was made, so this view can show history that the graph does not hold.
+//   artwork        an artist overlay above the port-anchored view. Not the witness, and says so.
+// By default nothing names the input: the feeds are marked only when the box is ticked, and the structural
+// comparison stays hidden until it is asked for, so a viewer can say first what they expect.
+//
+// What the pane is handed: buildPair gives the frames and the row; this file steps nothing and imports no
+// kernel file. The overlay code is handed a layout only. No view writes anything back: the frames and the row
+// of a pair are made once, before any view is drawn. The pane writes no file; what it makes is in a text area.
+// Motion: nothing moves until Play is pressed, and with the reduced-motion preference Play starts no
+// animation; the filmstrip of still frames is there either way.
+
+const { el, button, copyText } = __req("src/ui/dom.js");
+const { createViewport } = __req("src/ui/viewport.js");
+const { attempt } = __req("src/ui/session.js");
+const { buildPair, PAIR_KINDS, PAIR_COUNT, PAIR_STANDING } = __req("src/observe/pairs.js");
+const { portAnchoredLayout, layoutMoves, layoutValues, ringDiagnosticLayout, PORT_ANCHORED_PROJECTION, PLATE_GLYPH } = __req("src/observe/layout-ports.js");
+const { observeStates, OBS_SCHEMA_E3 } = __req("src/observe/stream-e3.js");
+const { parseOverlayText } = __req("src/overlay/schema.js");
+const { compileOverlay, overlayElements, captionTree, captionOf, NOT_THE_WITNESS } = __req("src/overlay/compile.js");
+
+const SVGNS = 'http://www.w3.org/2000/svg';
+const PORTS = 4;
+const BEAT_MS = 400;
+const FILM_EVERY = 6;
+const GROUPING_SCHEMA = 'scm/obs-grouping/0.1';
+const GROUPING_TEXT_MAX = 200000;
+const GROUPS_SHOWN = 200;
+const ROLES = 'ABCD';
+
+const KIND_WORDS = Object.freeze({
+  reversal: 'Reversal: the same feeds, with their timing turned round',
+  identical: 'Identical: the same schedule twice (the exact-copy control)',
+  'other-schedule': 'Other schedule: another schedule of the same class',
+  'other-class': 'Other class: a schedule that feeds two ports, not four',
+});
+
+const VIEW_WORDS = Object.freeze({
+  canonical: 'Port-anchored (canonical)',
+  ring: 'Raw IDs on the ring (diagnostic)',
+  art: 'Artwork over the port-anchored view (not the witness)',
+});
+
+/** The built-in example: a synthetic drawing with position anchors only, so it touches no site of any graph. */
+const EXAMPLE_PAIR_OVERLAY = Object.freeze({
+  schema: 'scm/overlay/0.1',
+  id: 'four-arches',
+  title: 'An arch over each port and a line under the rows',
+  artist: 'artist-01',
+  source: 'synthetic example written for this repository',
+  licence: 'CC0-1.0',
+  revision: 1,
+  fidelity: { class: 'aesthetic' },
+  identity: { related: false },
+  target: { projectionId: PORT_ANCHORED_PROJECTION, viewBox: [0, 0, 1000, 1000] },
+  anchors: [
+    { id: 'crown', kind: 'position', ref: [0.5, 0.1], origin: 'derived' },
+    { id: 'foot', kind: 'position', ref: [0.5, 0.95], origin: 'derived' },
+  ],
+  layers: [
+    { id: 'arches', label: 'Arches', items: [
+      { kind: 'path', d: [['M', -470, 0], ['Q', -375, -110, -280, 0], ['M', -220, 0], ['Q', -125, -110, -30, 0], ['M', 30, 0], ['Q', 125, -110, 220, 0], ['M', 280, 0], ['Q', 375, -110, 470, 0]], stroke: 'phase', width: 3, fill: 'none', opacity: 0.85, at: 'crown' },
+    ] },
+    { id: 'words', label: 'Words', items: [
+      { kind: 'line', x1: -300, y1: -28, x2: 300, y2: -28, stroke: 'dim', width: 1, at: 'foot' },
+      { kind: 'text', x: 0, y: 0, text: 'four ports, drawn by hand', size: 24, align: 'middle', fill: 'dim', at: 'foot' },
+    ] },
+  ],
+});
+
+function sv(tag, attrs, text) {
+  const node = document.createElementNS(SVGNS, tag);
+  for (const k of Object.keys(attrs)) node.setAttribute(k, String(attrs[k]));
+  if (text !== undefined) node.textContent = text;
+  return node;
+}
+
+function countsOf(state) {
+  const c = [0, 0, 0];
+  for (const t of state.types) c[t] += 1;
+  return state.types.length + ' nodes (' + c[0] + ' tips, ' + c[1] + ' stems, ' + c[2] + ' hubs) and ' + state.bonds.length + (state.bonds.length === 1 ? ' bond' : ' bonds');
+}
+
+function kv(key, ...value) {
+  return [el('dt', { text: key }), el('dd', null, ...value)];
+}
+
+/** True when the groups tile `count` symbols in order with no gap and no overlap. */
+function tiles(groups, count) {
+  let at = 0;
+  for (const g of groups) {
+    if (!Array.isArray(g) || g.length !== 2 || g[0] !== at || !Number.isInteger(g[1]) || g[1] < 1) return false;
+    at += g[1];
+  }
+  return at === count;
+}
+
+const FULL_BOX = '-80 -80 1160 1160'; // the whole drawing area with the margin the plate gives it
+
+/**
+ * The part of the drawing area that a list of layouts uses, as a view box of full width. One crop is taken for
+ * the whole pair (both sides, every tick), so nothing jumps between frames and no side is drawn larger.
+ * It is a matter of the page only: the layouts, their coordinates and every digest stay as they are.
+ */
+function cropOf(layouts) {
+  let top = Infinity;
+  let bottom = -Infinity;
+  for (const lay of layouts) {
+    if (!lay) continue;
+    const r = lay.siteRadius || 24;
+    for (const p of lay.sites) {
+      top = Math.min(top, p.y - r - 100); // room for the port name and the feed mark
+      bottom = Math.max(bottom, p.y + r + 50);
+    }
+  }
+  return top < bottom ? '-20 ' + top + ' 1040 ' + (bottom - top) : FULL_BOX;
+}
+
+/** A small still of one layout: strokes and marks only, for the filmstrip. */
+function thumb(layout, box) {
+  const svg = sv('svg', { viewBox: box, class: 'film-thumb', 'aria-hidden': 'true', focusable: 'false' });
+  if (!layout) return svg;
+  const at = new Map();
+  for (const p of layout.sites) at.set(p.id, p);
+  let d = '';
+  for (const e of layout.edges) {
+    const p = at.get(e.sites[0]);
+    const q = at.get(e.sites[1]);
+    if (p && q) d += 'M' + p.x + ' ' + p.y + 'L' + q.x + ' ' + q.y;
+  }
+  if (d) svg.append(sv('path', { d, class: 'film-bond' }));
+  const r = Math.max(18, layout.siteRadius || 24);
+  for (const p of layout.sites) {
+    if (p.type === 'hub') svg.append(sv('circle', { cx: p.x, cy: p.y, r: r + 12, class: 'film-node is-tip' }));
+    svg.append(sv('circle', { cx: p.x, cy: p.y, r, class: 'film-node is-' + (p.type || 'tip') }));
+  }
+  return svg;
+}
+
+/**
+ * @param {Object} app the studio (not read: the pane has its own pair and its own tick)
+ * @param {{reduced: boolean}} opts reduced: the person asked for less motion; Play then starts no animation
+ */
+function createPairPanel(app, opts) {
+  const reduced = !!(opts && opts.reduced);
+  let pair = null;
+  let problem = null;
+  let layouts = [];        // per tick: {a: {canon, ring}, b: {...}}, made when first shown
+  let crop = null; // the view box of the port-anchored view, worked out once for a pair
+  let tick = 0;
+  let view = 'canonical';
+  let revealed = false;
+  let playing = false;
+  let timer = null;
+  let art = { doc: null, refusal: null };
+  let grouping = { record: null, refusal: null };
+  let streams = null;      // {a, b}: the observation stream of each side, made when a grouping record asks
+  let rowText = '';
+  let artText = '';
+
+  // ---- controls
+  const kindSelect = el('select', { id: 'pairs-kind' }, PAIR_KINDS.map((k) => el('option', { value: k, text: KIND_WORDS[k] || k })));
+  const indexInput = el('input', { type: 'number', id: 'pairs-index', min: 0, max: PAIR_COUNT - 1, step: 1, value: 0 });
+  const status = el('p', { class: 'status', role: 'status', 'aria-live': 'polite', id: 'pairs-desc', text: 'No pair is loaded. Choose a kind and a number and press "Run this pair". ' + PAIR_STANDING + '.' });
+  const playBtn = button('Play', () => (playing ? stop() : play()), { id: 'pairs-play', 'aria-pressed': 'false', 'aria-describedby': 'pairs-motion' });
+  const backBtn = button('Step back', () => { stop(); show(tick - 1); }, { id: 'pairs-back' });
+  const nextBtn = button('Step forward', () => { stop(); show(tick + 1); }, { id: 'pairs-forward' });
+  const restartBtn = button('Restart', () => { stop(); show(0); }, { id: 'pairs-restart' });
+  const firstBtn = button('Go to the first different frame', () => goFirst(), { id: 'pairs-first', 'aria-describedby': 'pairs-first-help' });
+  const endBtn = button('Go to the end', () => { stop(); show(lastTick()); }, { id: 'pairs-end' });
+  const firstOut = el('output', { class: 'tick-out', id: 'pairs-first-out', for: 'pairs-first' });
+  const scrub = el('input', { type: 'range', id: 'pairs-scrub', min: 0, max: 48, step: 1, value: 0 });
+  const tickOut = el('output', { for: 'pairs-scrub', class: 'tick-out' });
+  const motion = el('p', { class: 'help', id: 'pairs-motion', text: reduced
+    ? 'You asked for less motion, so Play starts no animation. Use the filmstrip or the step buttons.'
+    : 'Nothing moves until you press Play. The filmstrip below shows the same frames as stills.' });
+  scrub.addEventListener('input', () => { stop(); show(Number(scrub.value) || 0); });
+
+  const radios = {};
+  const viewBar = el('fieldset', { class: 'overlay-views' }, el('legend', { text: 'View' }),
+    Object.keys(VIEW_WORDS).map((v) => {
+      const id = 'pairs-view-' + v;
+      const input = el('input', { type: 'radio', name: 'pairs-view', id, value: v, checked: v === 'canonical', 'aria-describedby': v === 'ring' ? 'pairs-ring-help' : null });
+      input.addEventListener('change', () => { if (input.checked) setView(v); });
+      radios[v] = input;
+      return el('label', { class: 'check', for: id }, input, el('span', { text: VIEW_WORDS[v] }));
+    }));
+  const ringHelp = el('p', { class: 'help', id: 'pairs-ring-help', text: 'On the ring, the place of a node is set by its number, and a number is the order of creation: ring position shows creation order and can leak history. Use it to diagnose, not to compare.' });
+  const feedsBox = el('input', { type: 'checkbox', id: 'pairs-feeds' });
+  feedsBox.addEventListener('change', () => draw());
+
+  // ---- the two plates
+  const sides = {};
+  for (const s of ['a', 'b']) {
+    const plate = createViewport({ compact: true });
+    const marks = sv('g', { class: 'pair-marks', 'aria-hidden': 'true' });
+    plate.node.append(marks);
+    const stack = el('div', { class: 'overlay-stack pairs-stack' }, plate.node);
+    const withheld = el('p', { class: 'problem', hidden: true });
+    const artCap = el('p', { class: 'pairs-art-caption', hidden: true });
+    const cap = el('figcaption');
+    sides[s] = { plate, marks, stack, withheld, artCap, cap, over: null, figure: el('figure', { class: 'cmp-pane pairs-side', 'data-side': s }, stack, withheld, artCap, cap) };
+  }
+  const stage = el('div', { class: 'cmp-stage pairs-stage', 'data-view': view }, sides.a.figure, sides.b.figure);
+  const moveNote = el('p', { class: 'help pairs-moves', id: 'pairs-moves' });
+
+  // ---- the filmstrip
+  const film = el('div', { class: 'pairs-film', role: 'group', 'aria-label': 'Filmstrip: still frames of both sides' });
+  let filmFrames = [];
+
+  // ---- the comparison, hidden until asked for
+  const revealBtn = button('Reveal the structural comparison', () => { revealed = true; firstOut.textContent = ''; buildFilm(); draw(); }, { id: 'pairs-reveal', class: 'btn btn-go', 'aria-expanded': 'false', 'aria-controls': 'pairs-verdict' });
+  const probeBtn = button('Run the continuation probes', () => probe(), { id: 'pairs-probe' });
+  const verdictBody = el('div', { class: 'pairs-verdict-body' });
+  const rowArea = el('textarea', { id: 'pairs-row', class: 'code-area', rows: 4, readonly: true, spellcheck: 'false' });
+  const rowCopied = el('span', { class: 'quiet', role: 'status', 'aria-live': 'polite' });
+  const verdict = el('div', { class: 'pairs-verdict', id: 'pairs-verdict', hidden: true },
+    verdictBody,
+    el('p', null, probeBtn),
+    el('p', { class: 'help', text: 'The probes feed both endpoints the same six future schedules for 24 ticks and take a moment. No difference found says something about those six schedules and 24 ticks, and nothing more.' }),
+    el('div', { class: 'field' }, el('label', { for: 'pairs-row', text: 'The row of this pair (one JSON line, as "scm pairs" prints it)' }), rowArea,
+      el('p', null, button('Copy', () => { copyText(rowText, rowArea).then((ok) => { rowCopied.textContent = ok ? 'Copied.' : 'Select the text and copy it by hand.'; }); }, { class: 'btn btn-small', id: 'pairs-row-copy' }), ' ', rowCopied)));
+
+  // ---- artwork
+  const artSource = el('textarea', { id: 'pairs-art-text', class: 'code-area', rows: 5, spellcheck: 'false', 'aria-describedby': 'pairs-art-help' });
+  const artSay = el('p', { class: 'status', role: 'status', 'aria-live': 'polite', text: 'No artwork is in use.' });
+  const artRecord = el('textarea', { id: 'pairs-art-record', class: 'code-area', rows: 5, readonly: true, spellcheck: 'false' });
+  const artCopied = el('span', { class: 'quiet', role: 'status', 'aria-live': 'polite' });
+  const artPart = el('div', { class: 'pairs-art' },
+    el('h3', { text: 'Artwork (a separate layer)' }),
+    el('p', { class: 'help', text: 'An artist may trace a curve or stress a moment on top of the port-anchored view. The drawing is authored: it is handed the layout only, never a state or a run, and it changes no state digest and no byte of the row. A picture that holds it is not the witness. A motif can be kept for its own sake; that changes nothing about what is known.' }),
+    el('div', { class: 'field' }, el('label', { for: 'pairs-art-text', text: 'Overlay document (JSON)' }), artSource,
+      el('p', { class: 'help', id: 'pairs-art-help', text: 'The typed format of the pane "Artist overlay", drawn for ' + PORT_ANCHORED_PROJECTION + '. Use position anchors: the sites of this view change from frame to frame.' })),
+    el('p', { class: 'overlay-buttons' },
+      button('Use this artwork', () => useArt(artSource.value), { id: 'pairs-art-use' }), ' ',
+      button('Load the example', () => { artSource.value = JSON.stringify(EXAMPLE_PAIR_OVERLAY, null, 1); useArt(artSource.value); }, { id: 'pairs-art-example' }), ' ',
+      button('Remove the artwork', () => { art = { doc: null, refusal: null }; if (view === 'art') setView('canonical'); else draw(); }, { id: 'pairs-art-remove' })),
+    artSay,
+    el('div', { class: 'field' }, el('label', { for: 'pairs-art-record', text: 'Record of the artwork view (kept apart from the row of the pair)' }), artRecord,
+      el('p', null, button('Copy', () => { copyText(artText, artRecord).then((ok) => { artCopied.textContent = ok ? 'Copied.' : 'Select the text and copy it by hand.'; }); }, { class: 'btn btn-small', id: 'pairs-art-copy' }), ' ', artCopied)));
+
+  // ---- groupings (absent until a record that fits is given)
+  const groupSource = el('textarea', { id: 'pairs-group-text', class: 'code-area', rows: 3, spellcheck: 'false', 'aria-describedby': 'pairs-group-help' });
+  const groupSay = el('p', { class: 'status', role: 'status', 'aria-live': 'polite', text: 'No grouping record is in use, so no grouping view is shown.' });
+  const groupView = el('div', { class: 'pairs-groups', id: 'pairs-groups', hidden: true });
+  const groupPart = el('div', { class: 'pairs-grouping' },
+    el('h3', { text: 'Groupings from a tokenizer (optional)' }),
+    el('div', { class: 'field' }, el('label', { for: 'pairs-group-text', text: 'Grouping record (JSON, schema ' + GROUPING_SCHEMA + ')' }), groupSource,
+      el('p', { class: 'help', id: 'pairs-group-help', text: 'What "node tools/kute/observe.mjs grouping" prints. It is shown only when its stream digest is the digest of the observation stream of one side of the pair on show and its groups cover that stream exactly. The studio cannot check a vocabulary file or the executable that made it, so no record is marked as learned here, whatever it says.' })),
+    el('p', { class: 'overlay-buttons' },
+      button('Use this record', () => useGrouping(groupSource.value), { id: 'pairs-group-use' }), ' ',
+      button('Remove the record', () => { grouping = { record: null, refusal: null }; draw(); }, { id: 'pairs-group-remove' })),
+    groupSay, groupView);
+
+  const shown = el('div', { class: 'pairs-shown', hidden: true },
+    el('div', { class: 'transport', role: 'group', 'aria-label': 'Move both sides through the run' }, restartBtn, backBtn, playBtn, nextBtn, endBtn),
+    motion,
+    el('div', { class: 'timeline' }, el('label', { for: 'pairs-scrub', text: 'Tick for both sides' }), scrub, tickOut),
+    el('p', { class: 'pairs-first' }, firstBtn, ' ', firstOut),
+    el('p', { class: 'help', id: 'pairs-first-help', text: 'Before the reveal this is the first tick where the ten measures of the two sides differ, which the pictures show anyway. After the reveal it is the first tick where the two structures differ.' }),
+    viewBar, ringHelp,
+    el('label', { class: 'check', for: 'pairs-feeds' }, feedsBox, el('span', { text: 'Show input feeds (annotation, not observed)' })),
+    stage, moveNote,
+    el('p', { class: 'help', text: 'Open ring: a tip. Filled disc: a stem. A smaller disc inside a ring: a hub. The number in a mark is the resource of the node. Dashed ring: its resource changed in the last step. Dashed square: the layout moved it. Triangle with "fed": an input feed, shown only when the box is ticked.' }),
+    el('h3', { text: 'Filmstrip' }),
+    el('p', { class: 'help', text: 'Tick 0, every sixth tick, the first different frame (by the ten measures before the reveal, by structure after it) and the endpoint. Each still is a button that goes to its tick.' }),
+    film,
+    el('h3', { text: 'The structural comparison' }),
+    el('p', { class: 'help', text: 'Look first: will the two histories settle alike? Then reveal what was compared.' }),
+    el('p', null, revealBtn),
+    verdict, artPart, groupPart);
+
+  const node = el('section', { class: 'pane pane-pairs', 'aria-labelledby': 'sec-pairs' },
+    el('h2', { id: 'sec-pairs', text: 'Two histories, one structure?' }),
+    el('div', { class: 'pane-body' },
+      el('p', { class: 'play-label', text: PAIR_STANDING }),
+      el('p', { class: 'lede', text: 'Two runs of the growth law on the same four ports and the same run seed, fed on different schedules, on one tick scale. Watch how each forms, say whether you expect them to settle alike, then reveal the comparison.' }),
+      el('p', { class: 'help', text: 'Development seeds only. The 40 pairs are exploratory for ever: nothing seen here is a result. What the fixture supports is one sentence: the measured path distinguishes some histories that the final unnumbered structure merges. It says nothing yet about a decoder, a viewer or a tokenizer adding anything.' }),
+      el('div', { class: 'cmp-controls' },
+        el('div', { class: 'field' }, el('label', { for: 'pairs-kind', text: 'Kind of pair' }), kindSelect),
+        el('div', { class: 'field' }, el('label', { for: 'pairs-index', text: 'Pair number (0 to ' + (PAIR_COUNT - 1) + ')' }), indexInput),
+        el('div', { class: 'field field-go' }, button('Run this pair', () => load(false), { class: 'btn btn-go', id: 'pairs-load' }))),
+      status, shown));
+
+  // ---- the pair
+
+  const lastTick = () => (pair ? pair.frames.length - 1 : 0);
+
+  function load(withProbes) {
+    stop();
+    const kind = kindSelect.value;
+    const index = Math.floor(Number(indexInput.value));
+    const got = attempt(() => buildPair(kind, index, { continuation: !!withProbes }));
+    if (!got.ok) {
+      pair = null;
+      problem = got;
+      shown.hidden = true;
+      status.className = 'status is-problem';
+      status.textContent = 'Not run. ' + got.code + ': ' + got.message;
+      return;
+    }
+    const same = withProbes && pair && pair.row.kind === kind && pair.row.index === index;
+    pair = got.value;
+    problem = null;
+    layouts = [];
+    crop = null;
+    streams = null;
+    scrub.setAttribute('max', String(lastTick()));
+    if (!same) {
+      tick = 0;
+      revealed = false;
+      firstOut.textContent = '';
+    }
+    shown.hidden = false;
+    buildFilm();
+    draw();
+  }
+
+  function probe() {
+    if (!pair) return;
+    kindSelect.value = pair.row.kind;
+    indexInput.value = String(pair.row.index);
+    load(true);
+  }
+
+  // the crop of the port-anchored view, the same for both sides and every tick; artwork may use the whole area
+  function canonBox() {
+    if (crop === null) {
+      const all = [];
+      for (let t = 0; t <= lastTick(); t += 1) for (const s of ['a', 'b']) all.push(layoutAt(s, t).canon);
+      crop = cropOf(all);
+    }
+    return crop;
+  }
+
+  function layoutAt(side, t) {
+    if (!layouts[t]) layouts[t] = {};
+    if (!layouts[t][side]) {
+      const state = pair.frames[t][side].state;
+      const canon = attempt(() => portAnchoredLayout(state, PORTS));
+      layouts[t][side] = { canon: canon.ok ? canon.value : null, ring: ringDiagnosticLayout(state) };
+    }
+    return layouts[t][side];
+  }
+
+  // ---- moving
+
+  function show(t) {
+    if (!pair) return;
+    tick = Math.max(0, Math.min(lastTick(), Math.floor(t) || 0));
+    draw();
+  }
+
+  // Before the reveal the tick of the first different STRUCTURE is part of the verdict ("never" says the
+  // endpoints are equal), so the button and the filmstrip use the ten measures until the reveal.
+  const firstShown = () => (revealed ? pair.firstDifferent.rootedGraph : pair.firstDifferent.features);
+  const firstWords = () => (revealed ? 'structures' : 'measures');
+
+  function goFirst() {
+    if (!pair) return;
+    stop();
+    const first = firstShown();
+    if (first === null) {
+      firstOut.textContent = 'the ' + firstWords() + ' never differ, over ' + lastTick() + ' ticks';
+      return;
+    }
+    firstOut.textContent = 'tick ' + first + ' (' + firstWords() + ')';
+    show(first);
+  }
+
+  function play() {
+    if (!pair) return;
+    if (reduced) {
+      // no animation was asked for: the stills are the way through
+      status.textContent = 'Play starts no animation, because you asked for less motion. The filmstrip and the step buttons show every frame. ' + describe();
+      return;
+    }
+    if (tick >= lastTick()) show(0);
+    playing = true;
+    playBtn.textContent = 'Pause';
+    playBtn.setAttribute('aria-pressed', 'true');
+    status.setAttribute('aria-live', 'off');
+    const beat = () => {
+      timer = null;
+      if (!playing || !pair) return;
+      if (tick >= lastTick()) { stop(); return; }
+      show(tick + 1);
+      if (playing) timer = setTimeout(beat, BEAT_MS);
+    };
+    timer = setTimeout(beat, BEAT_MS);
+  }
+
+  function stop() {
+    playing = false;
+    if (timer !== null) { clearTimeout(timer); timer = null; }
+    playBtn.textContent = 'Play';
+    playBtn.setAttribute('aria-pressed', 'false');
+    status.setAttribute('aria-live', 'polite');
+  }
+
+  function setView(v) {
+    view = v;
+    if (v === 'art' && !art.doc) {
+      // the artwork view with nothing to draw: the built-in example is put in use
+      artSource.value = JSON.stringify(EXAMPLE_PAIR_OVERLAY, null, 1);
+      const got = attempt(() => parseOverlayText(artSource.value));
+      art = got.ok ? { doc: got.value, refusal: null } : { doc: null, refusal: got };
+    }
+    buildFilm();
+    draw();
+  }
+
+  function useArt(text) {
+    const got = attempt(() => parseOverlayText(text));
+    art = got.ok ? { doc: got.value, refusal: null } : { doc: null, refusal: got };
+    if (!got.ok && view === 'art') view = 'canonical';
+    draw();
+  }
+
+  function useGrouping(text) {
+    grouping = { record: null, refusal: null };
+    if (typeof text !== 'string' || text.trim() === '') grouping.refusal = 'the box is empty';
+    else if (text.length > GROUPING_TEXT_MAX) grouping.refusal = 'the record is longer than ' + GROUPING_TEXT_MAX + ' characters';
+    else {
+      const got = attempt(() => JSON.parse(text));
+      if (!got.ok || !got.value || typeof got.value !== 'object' || Array.isArray(got.value)) grouping.refusal = 'the record is not a JSON object';
+      else grouping.record = got.value;
+    }
+    draw();
+  }
+
+  // ---- drawing
+
+  function describe() {
+    const f = pair.frames[tick];
+    let text = 'Tick ' + tick + ' of ' + lastTick() + '. Side A: ' + countsOf(f.a.state) + '. Side B: ' + countsOf(f.b.state) + '. ';
+    if (revealed) {
+      const first = pair.firstDifferent.rootedGraph;
+      text += 'With the four ports fixed, the two structures at this tick are ' + (f.rootedGraph === 'true' ? 'equal' : f.rootedGraph === 'false' ? 'different' : 'not known to be equal or different (outside what the canonicalizer can answer)') + '. '
+        + 'First different frame: ' + (first === null ? 'never, over ' + lastTick() + ' ticks' : 'tick ' + first) + '. ';
+    } else {
+      text += 'Whether the structures are equal is hidden until you reveal the comparison. ';
+    }
+    return text + 'View: ' + VIEW_WORDS[view] + '. ' + PAIR_STANDING + '.';
+  }
+
+  function sideWords(s, f) {
+    const letter = s === 'a' ? 'A' : 'B';
+    return 'Side ' + letter + ' at tick ' + tick + ': ' + countsOf(f[s].state) + '. ' + VIEW_WORDS[view] + '.';
+  }
+
+  function drawSide(s, artCompiled) {
+    const part = sides[s];
+    const f = pair.frames[tick];
+    const state = f[s].state;
+    const lay = layoutAt(s, tick);
+    const ring = view === 'ring';
+    const layout = ring ? lay.ring : lay.canon;
+    part.marks.replaceChildren();
+    if (part.over) { part.over.remove(); part.over = null; }
+    part.artCap.hidden = true;
+    part.withheld.hidden = !!layout;
+    if (!layout) {
+      // graph-only evidence: the renderer cannot place this state without a node number, so it draws nothing
+      part.plate.render({ description: sideWords(s, f) + ' The picture is withheld.' });
+      part.withheld.textContent = 'The picture is withheld: this state is outside what the canonicalizer can number without node numbers, so the port-anchored view has no honest place for its nodes. The comparison is given as text. The diagnostic ring can still draw it.';
+    } else {
+      const before = tick > 0 ? pair.frames[tick - 1][s].state : null;
+      const values = ring ? state.res.slice() : layoutValues(state, layout);
+      const previous = !before ? null : ring ? before.res.slice() : layout.sites.map((p) => (p.node <= before.res.length ? before.res[p.node - 1] : null));
+      part.plate.render({
+        glyph: PLATE_GLYPH, layout, triples: [], pairs: [], values, previous,
+        tick, head: tick, horizon: lastTick(), description: sideWords(s, f),
+        layers: { raw: false, derived: true, labels: false },
+        selection: { line: null, target: null, site: null }, applied: [], diff: null,
+      });
+      // the plate sets its own box when the layout changes; the port-anchored view is then cropped to what the pair uses
+      if (!ring) part.plate.node.setAttribute('viewBox', view === 'art' ? FULL_BOX : canonBox());
+      const r = layout.siteRadius || 24;
+      const siteOfNode = (n) => (ring ? layout.sites[n - 1] : layout.sites.find((p) => p.node === n));
+      if (!ring && before) {
+        for (const n of layoutMoves(before, layoutAt(s, tick - 1).canon, state, layout)) {
+          const p = siteOfNode(n);
+          part.marks.append(sv('rect', { x: p.x - r - 9, y: p.y - r - 9, width: 2 * r + 18, height: 2 * r + 18, class: 'pair-moved' }));
+        }
+      }
+      if (feedsBox.checked && tick > 0) {
+        for (const e of pair.frames[tick - 1][s].applied) {
+          const p = siteOfNode(e.site);
+          if (!p) continue;
+          part.marks.append(
+            sv('path', { class: 'pair-feed', d: 'M' + (p.x - 16) + ' ' + (p.y - r - 40) + 'L' + (p.x + 16) + ' ' + (p.y - r - 40) + 'L' + p.x + ' ' + (p.y - r - 12) + 'Z' }),
+            sv('text', { class: 'pair-feed-text', x: p.x, y: p.y - r - 48, 'text-anchor': 'middle' }, 'fed ' + e.amount));
+        }
+      }
+      if (view === 'art' && artCompiled && artCompiled[s] && artCompiled[s].ok) {
+        const c = artCompiled[s].value;
+        const svg = sv('svg', { viewBox: part.plate.node.getAttribute('viewBox'), class: 'overlay-svg is-over', role: 'img', 'aria-label': 'Artwork ' + c.doc.id + ': ' + c.doc.title + '. Not the witness.' });
+        svg.append(overlayElements(c.tree, document), overlayElements(captionTree(c), document));
+        part.stack.append(svg);
+        part.over = svg;
+        part.artCap.hidden = false;
+        part.artCap.textContent = captionOf(c).replace(/^n/, 'N') + '.';
+      }
+    }
+    const letter = s === 'a' ? 'A' : 'B';
+    const bits = [el('strong', { text: 'Side ' + letter }), ' ', el('span', { class: 'quiet', text: countsOf(state) })];
+    if (feedsBox.checked) {
+      const st = pair.row[s].stimulus;
+      const fed = tick > 0 ? pair.frames[tick - 1][s].applied : [];
+      bits.push(el('br'), el('span', { class: 'quiet pairs-input', text: 'Input (annotation, not observed): schedule ' + st.class + ' of pattern seed ' + st.patternSeed + (st.transform === 'reverse' ? ', timing reversed' : '') + '. Fed in the step that led here: ' + (fed.length ? fed.map((e) => 'port ' + ROLES[e.site - 1] + ' by ' + e.amount).join(', ') : 'nothing') + '.' }));
+    }
+    if (revealed) bits.push(el('br'), el('code', { class: 'digest', 'data-side': s, text: f[s].stateDigest }));
+    part.cap.replaceChildren(...bits);
+    return layout;
+  }
+
+  function drawMoves() {
+    if (view === 'ring') {
+      moveNote.textContent = 'On the ring no node ever moves: each keeps the place of its number. That is why this view can show the order of creation.';
+      return;
+    }
+    const parts = [];
+    for (const s of ['a', 'b']) {
+      const lay = layoutAt(s, tick).canon;
+      const letter = s === 'a' ? 'A' : 'B';
+      if (!lay) { parts.push('Side ' + letter + ': no picture.'); continue; }
+      const moved = tick > 0 ? layoutMoves(pair.frames[tick - 1][s].state, layoutAt(s, tick - 1).canon, pair.frames[tick][s].state, lay).length : 0;
+      parts.push('Side ' + letter + ': ' + (tick > 0 ? moved + (moved === 1 ? ' node was' : ' nodes were') + ' moved by the layout only since tick ' + (tick - 1) : 'the first frame') + '; orderings tied for the canonical form: ' + lay.ambiguity.orderings + '.');
+    }
+    moveNote.textContent = parts.join(' ') + ' A dashed square marks a node the layout moved: nothing about that node changed place in the run, because the law has no places. Where more than one ordering ties, alike branches can swap between frames.';
+  }
+
+  function buildFilm() {
+    filmFrames = [];
+    if (!pair) { film.replaceChildren(); return; }
+    const first = firstShown();
+    const ticks = [];
+    for (let t = 0; t <= lastTick(); t += FILM_EVERY) ticks.push(t);
+    if (first !== null && !ticks.includes(first)) ticks.push(first);
+    if (!ticks.includes(lastTick())) ticks.push(lastTick());
+    ticks.sort((x, y) => x - y);
+    const box = view === 'ring' ? '-40 -40 1080 1080' : canonBox();
+    for (const t of ticks) {
+      const words = 'Tick ' + t + (t === first ? ', the first frame where the ' + firstWords() + ' differ' : '') + (t === lastTick() ? ', the endpoint' : '');
+      const pick = (s) => { const lay = layoutAt(s, t); return view === 'ring' ? lay.ring : lay.canon; };
+      const btn = button('', () => { stop(); show(t); }, { class: 'btn film-frame', 'data-tick': t, 'aria-label': 'Go to ' + words.charAt(0).toLowerCase() + words.slice(1) });
+      btn.append(thumb(pick('a'), box), thumb(pick('b'), box), el('span', { class: 'film-words', text: words }));
+      filmFrames.push({ tick: t, btn });
+    }
+    film.replaceChildren(...filmFrames.map((x) => x.btn));
+  }
+
+  function drawVerdict() {
+    revealBtn.setAttribute('aria-expanded', revealed ? 'true' : 'false');
+    revealBtn.disabled = revealed;
+    verdict.hidden = !revealed;
+    if (!revealed) {
+      verdictBody.replaceChildren();
+      rowText = rowArea.value = '';
+      return;
+    }
+    const row = pair.row;
+    const q = row.equivalence;
+    const c = row.continuation;
+    const fd = row.firstDifferentTick;
+    const when = (t) => (t === null ? 'never, over ' + row.maxTicks + ' ticks' : 'tick ' + t);
+    verdictBody.replaceChildren(
+      el('p', { class: 'play-label', text: PAIR_STANDING }),
+      el('dl', { class: 'desc desc-wide' },
+        kv('Exact state (the same bytes)', el('strong', { 'data-verdict': 'exactState', text: q.exactState })),
+        kv('Rooted graph (inner nodes renumbered, ports fixed)', el('strong', { 'data-verdict': 'rootedGraph', text: q.rootedGraph }), q.unknownReason ? ' (' + q.unknownReason + ')' : ''),
+        kv('Continuation (the same future feeds)', el('strong', { 'data-verdict': 'continuation', text: q.continuation }),
+          c ? (q.firstDivergence ? ': first divergence under probe ' + q.firstDivergence.probe + ' at tick ' + q.firstDivergence.tick : ': no divergence found by these probes over this horizon; not "none"' + (c.exposure.numberingExercised ? '' : ', and numbering was never exercised'))
+            : ' (not probed: press "Run the continuation probes")'),
+        kv('Canonicalizer', q.canonicalizer.id + ' ' + q.canonicalizer.version + ', at most ' + q.canonicalizer.maxOrderings + ' orderings for one component'),
+        kv('Fixed ports', q.fixedPorts.join(', ')),
+        kv('Probe set and horizon', q.probeSet ? q.probeSet.id + ' ' + q.probeSet.version + ', ' + q.horizon + ' ticks' : 'none: not probed'),
+        kv('First tick where the ten measures differ', when(fd.features)),
+        kv('First tick where the rooted graphs differ', when(fd.rootedGraph)),
+        kv('First tick where the numbered states differ', when(fd.raw)),
+        kv('Final measures equal', row.summaryEqual ? 'yes' : 'no'),
+        kv('Relabeled copies of the endpoints that kept the structural key', row.numbering.keyPreserved + ' of ' + row.numbering.copies),
+        c ? kv('Continuation, read apart', 'as numbered: ' + c.asNumbered.agree + '; relabeled copies: A ' + c.relabeled.a.agree + ', B ' + c.relabeled.b.agree + '; no-input control changed: ' + (c.noInput.changed ? 'yes' : 'no') + '; attribution: ' + c.attribution) : [],
+        c ? kv('Was numbering exercised by the probes?', el('strong', { 'data-verdict': 'numberingExercised', text: c.exposure.numberingExercised ? 'perhaps' : 'no' }),
+          ': over ' + c.exposure.futures + ' probe futures, ' + c.exposure.bridgeBondsAdded + ' bridge bonds were added and ' + c.exposure.rejectedProposals + ' proposals were rejected. '
+          + (c.exposure.numberingExercised ? 'A decision that reads a node number may have been reached.' : 'No decision that reads a node number was reached, so the agreement above says nothing about numbering, either way.')) : []),
+      el('p', { class: 'help', text: 'Three different things, kept apart: the same bytes, the same graph with the ports fixed, and the same behaviour under the same future feeds. One being true says nothing about another: this law decides some things by node number, so two equal graphs can still have different futures.' }));
+    rowText = JSON.stringify(row);
+    if (rowArea.value !== rowText) rowArea.value = rowText;
+  }
+
+  function drawArt(compiled) {
+    const doc = art.doc;
+    radios.art.checked = view === 'art';
+    radios.canonical.checked = view === 'canonical';
+    radios.ring.checked = view === 'ring';
+    if (!doc) {
+      artSay.className = 'status' + (art.refusal ? ' is-problem' : '');
+      artSay.textContent = art.refusal ? 'Refused, and not in use. ' + art.refusal.code + ': ' + art.refusal.message : 'No artwork is in use.';
+      artText = artRecord.value = '';
+      return;
+    }
+    const bad = compiled ? ['a', 'b'].map((s) => compiled[s]).find((x) => x && !x.ok) : null;
+    artSay.className = 'status' + (bad ? ' is-problem' : '');
+    artSay.textContent = bad ? 'This artwork cannot be drawn on this view, so only the plates are shown. ' + bad.code + ': ' + bad.message
+      : 'In use: artwork ' + doc.id + ', revision ' + doc.revision + ', by ' + doc.artist + (view === 'art' ? '. Shown above both plates: ' + NOT_THE_WITNESS + '.' : '. Choose the artwork view to see it.');
+    const good = compiled ? (compiled.a && compiled.a.ok ? compiled.a.value : compiled.b && compiled.b.ok ? compiled.b.value : null) : null;
+    if (view !== 'art' || !good) {
+      artText = artRecord.value = '';
+      return;
+    }
+    const f = pair.frames[tick];
+    artText = JSON.stringify({
+      schema: 'scm/pair-artwork/0.1',
+      label: NOT_THE_WITNESS,
+      standing: PAIR_STANDING,
+      overlay: { id: doc.id, revision: doc.revision, digest: good.overlayDigest, title: doc.title, fidelity: good.fidelity.reported },
+      artist: doc.artist, licence: doc.licence, source: doc.source,
+      sourcePair: { kind: pair.row.kind, index: pair.row.index },
+      tick,
+      stateDigests: { a: f.a.stateDigest, b: f.b.stateDigest },
+      view: { projectionId: good.doc.target.projectionId, viewBox: good.viewBox, mono: good.mono },
+    }, null, 1);
+    artRecord.value = artText;
+  }
+
+  function streamOf(s) {
+    if (!streams) streams = {};
+    if (!streams[s]) streams[s] = attempt(() => observeStates(pair.frames.map((f) => f[s].state), { ports: PORTS }));
+    return streams[s];
+  }
+
+  function drawGrouping() {
+    const rec = grouping.record;
+    groupView.hidden = true;
+    groupView.replaceChildren();
+    if (!rec) {
+      groupSay.className = 'status' + (grouping.refusal ? ' is-problem' : '');
+      groupSay.textContent = grouping.refusal ? 'Refused, and not shown: ' + grouping.refusal + '.' : 'No grouping record is in use, so no grouping view is shown.';
+      return;
+    }
+    const refuse = (why) => { groupSay.className = 'status is-problem'; groupSay.textContent = 'Refused, and not shown: ' + why + '.'; };
+    if (rec.schema !== GROUPING_SCHEMA) return refuse('the schema is not ' + GROUPING_SCHEMA);
+    if (rec.observationSchema !== OBS_SCHEMA_E3) return refuse('the record is for another observation schema than ' + OBS_SCHEMA_E3);
+    if (typeof rec.streamDigest !== 'string' || !Array.isArray(rec.groups)) return refuse('the record needs a stream digest and a list of groups');
+    const side = ['a', 'b'].find((s) => { const st = streamOf(s); return st.ok && st.value.digest === rec.streamDigest; });
+    if (!side) return refuse('its stream digest is not the digest of the observation stream of either side of the pair on show (ticks 0 to ' + lastTick() + ')');
+    const symbols = streamOf(side).value.symbols;
+    if (!tiles(rec.groups, symbols.length)) return refuse('its groups do not cover the ' + symbols.length + ' symbols of that stream exactly, in order, with no gap and no overlap');
+    // No grouping is marked as learned in this stage: no producer of a learned record exists, and the studio
+    // can check neither a vocabulary file nor the executable that made it. A record's own word is not enough.
+    const label = rec.adapter === 'plain-symbols' ? 'not learned (plain symbols)'
+      : rec.learned === true ? 'unverified (the record says learned; nothing here can check that, so it is not shown as learned)'
+        : 'not learned';
+    groupSay.className = 'status';
+    groupSay.textContent = 'In use: a grouping of the stream of side ' + (side === 'a' ? 'A' : 'B') + ', ' + rec.groups.length + ' groups over ' + symbols.length + ' symbols. Marked: ' + label + '. The studio cannot check a vocabulary file, so it never marks a grouping as learned.';
+    // the tick each symbol belongs to: the marker e3.t opens a tick
+    const tickOf = [];
+    let t = 0;
+    for (const sym of symbols) { if (sym === 'e3.t') t += 1; tickOf.push(t); }
+    const items = rec.groups.slice(0, GROUPS_SHOWN).map((g) => {
+      const from = tickOf[g[0]];
+      const to = tickOf[g[0] + g[1] - 1];
+      const now = tick >= from && tick <= to && tick > 0;
+      return el('li', { class: 'pairs-group' + (now ? ' is-now' : ''), 'aria-current': now ? 'true' : null },
+        el('span', { class: 'quiet', text: (from === to ? 'tick ' + from : 'ticks ' + from + ' to ' + to) + ', ' + g[1] + (g[1] === 1 ? ' symbol: ' : ' symbols: ') }),
+        el('code', { text: symbols.slice(g[0], g[0] + g[1]).join(' ') }));
+    });
+    groupView.replaceChildren(
+      el('p', { class: 'pairs-group-label', 'data-learned': 'false', text: 'Grouping: ' + label + '.' }),
+      el('ol', { class: 'plain pairs-group-list' }, items),
+      rec.groups.length > GROUPS_SHOWN ? el('p', { class: 'help', text: 'The first ' + GROUPS_SHOWN + ' of ' + rec.groups.length + ' groups are listed.' }) : '');
+    groupView.hidden = false;
+  }
+
+  function draw() {
+    if (!pair) return;
+    stage.setAttribute('data-view', view);
+    let compiled = null;
+    if (art.doc) {
+      // the artwork is compiled from its document and the layout of each side; no state reaches it
+      compiled = {};
+      for (const s of ['a', 'b']) {
+        const lay = layoutAt(s, tick).canon;
+        compiled[s] = lay ? attempt(() => compileOverlay(art.doc, { projectionId: lay.projectionId, viewBox: lay.viewBox, sites: lay.sites, edges: lay.edges })) : null;
+      }
+    }
+    drawSide('a', compiled);
+    drawSide('b', compiled);
+    drawMoves();
+    if (Number(scrub.value) !== tick) scrub.value = String(tick);
+    scrub.setAttribute('aria-valuetext', 'tick ' + tick + ' of ' + lastTick());
+    tickOut.textContent = 'tick ' + tick + ' of ' + lastTick();
+    backBtn.disabled = tick <= 0;
+    nextBtn.disabled = tick >= lastTick();
+    for (const x of filmFrames) {
+      if (x.tick === tick) x.btn.setAttribute('aria-current', 'true'); else x.btn.removeAttribute('aria-current');
+    }
+    status.className = 'status';
+    status.textContent = describe();
+    drawVerdict();
+    drawArt(compiled);
+    drawGrouping();
+  }
+
+  function update() {
+    // the pane has its own pair and tick: nothing of the studio's run is read, and nothing is built until asked
+    if (problem && !pair) shown.hidden = true;
+  }
+
+  return { node, update, stop };
+}
+
+__exports.cropOf = cropOf;
+__exports.createPairPanel = createPairPanel;
+__exports.EXAMPLE_PAIR_OVERLAY = EXAMPLE_PAIR_OVERLAY;
 };
 
 // ---- src/ui/overlay.js ----
@@ -15960,6 +18079,7 @@ const { plateGlyph, legendFor } = __req("src/observe/glyphs.js");
 const { createTraces } = __req("src/ui/traces.js");
 const { createExperimentPanel, createInputPanel, createReadingPanel, createEvidencePanel, createClaimsPanel, createExportPanel } = __req("src/ui/panels.js");
 const { createComparator } = __req("src/ui/comparator.js");
+const { createPairPanel } = __req("src/ui/pairs.js");
 const { createOverlayPanel } = __req("src/ui/overlay.js");
 const { createPlayPanel } = __req("src/ui/play.js");
 const { createComposePanel } = __req("src/ui/compose.js");
@@ -16041,6 +18161,7 @@ function startStudio(root) {
   const claims = createClaimsPanel();
   const exporter = createExportPanel(app);
   const comparator = createComparator(app);
+  const pairs = createPairPanel(app, { reduced });
   const overlay = createOverlayPanel(app);
   const play = createPlayPanel({ reduced });
   const compose = createComposePanel();
@@ -16137,13 +18258,13 @@ function startStudio(root) {
     el('span', { class: 'page-index-label', text: 'Go to' }),
     jump('stage-title', 'Plate'), jump('sec-experiment', 'Experiment'), jump('sec-input', 'Act on it'),
     jump('sec-traces', 'Measures'), jump('sec-reading', 'This tick'), jump('sec-evidence', 'Evidence'),
-    jump('cmp-title', 'Compare'), jump('sec-overlay', 'Artist overlay'), jump('sec-compose', 'Compose'), jump('sec-candidates', 'Candidates'), jump('sec-export', 'Export and replay'), jump('sec-claims', 'Claimed / not claimed'));
+    jump('cmp-title', 'Compare'), jump('sec-pairs', 'Two histories'), jump('sec-overlay', 'Artist overlay'), jump('sec-compose', 'Compose'), jump('sec-candidates', 'Candidates'), jump('sec-export', 'Export and replay'), jump('sec-claims', 'Claimed / not claimed'));
 
   // Play is a place apart: its switch hides the whole studio (and with it every protocol, evidence and export
   // pane) and shows the one play pane. The run of the studio is paused, not lost.
   const bench = el('div', { class: 'bench' },
     el('div', { class: 'rail rail-left' }, experiment.node, inputPanel.node),
-    el('div', { class: 'centre' }, stage, tracePane, comparator.node, overlay.node, compose.node, candidates.node),
+    el('div', { class: 'centre' }, stage, tracePane, comparator.node, pairs.node, overlay.node, compose.node, candidates.node),
     el('div', { class: 'rail rail-right' }, reading.node, evidence.node));
   const studioParts = [index, bench, exporter.node, claims.node];
   const modeNote = el('span', { class: 'mode-note', id: 'mode-note', text: 'The studio: runs that can be replayed and checked.' });
@@ -16374,6 +18495,7 @@ function startStudio(root) {
     evidence.update();
     exporter.update();
     comparator.update();
+    pairs.update();
     overlay.update(nowMs);
     candidates.update();
   }
@@ -16453,6 +18575,7 @@ function startStudio(root) {
   app.actions.setMode = (mode) => {
     pause();
     play.stop();
+    pairs.stop();
     app.mode = mode === 'play' ? 'play' : 'studio';
     const playing = app.mode === 'play';
     for (const part of studioParts) part.hidden = playing;

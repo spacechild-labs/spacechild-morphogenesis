@@ -11,6 +11,7 @@ import {
 import { reduceSeries } from '../src/ui/traces.js';
 import { LAWS } from '../src/kernel/registry.js';
 import { PROTOCOL_GRANTS } from '../src/kernel/protocols/grants.js';
+import { SEALED_PASSES } from '../src/kernel/manifest2.js';
 
 const presets = listPresets();
 const byId = (id) => presets.find((p) => p.id === id);
@@ -212,13 +213,18 @@ test('ui: a trace keeps "not valid" apart from a number', () => {
 });
 
 test('ui: the seed note says "refused" only for seeds the kernel refuses', () => {
-  // The sentence for the training seeds of e1-e2-v0.3 follows the grant list of this checkout, whatever it holds: with no
-  // training grant of that protocol the door refuses them; from its training grant on the door lets them through, and the
-  // note says so plainly. No seed is run here: the note is made from the door's decision alone.
+  // The sentence for the training seeds of e1-e2-v0.3 follows what this checkout holds, read and not assumed: once the
+  // training pass of that protocol is sealed (SEALED_PASSES of the door) they are spent and refused for every caller; before
+  // that, with no training grant the door refuses them, and from the grant to the seal it lets them through and the note
+  // says so plainly. No seed is run here: the note is made from the door's decision alone.
+  const v03Sealed = SEALED_PASSES.some((s) => s.protocol === 'e1-e2-v0.3' && s.split === 'train');
   const v03Granted = PROTOCOL_GRANTS.some((g) => g.protocol === 'e1-e2-v0.3' && g.split === 'train');
-  const v03 = ' The 20 training seeds of protocol e1-e2-v0.3 (a5000001 to a5000014) ' + (v03Granted
-    ? 'are reserved for its runner, and NOTHING HERE REFUSES THEM. Do not run them by hand.'
-    : 'are refused until the training grant of that protocol is committed.');
+  const v03 = ' The 20 training seeds of protocol e1-e2-v0.3 (a5000001 to a5000014) ' + (v03Sealed
+    ? 'are spent: the training pass of that protocol is sealed, and they are refused for every caller.'
+    : v03Granted
+      ? 'are reserved for its runner, and NOTHING HERE REFUSES THEM. Do not run them by hand.'
+      : 'are refused until the training grant of that protocol is committed.');
+  assert.equal(v03Sealed, true, 'the training pass of e1-e2-v0.3 is sealed in this checkout');
   // E1 and E2: the kernel refuses both lists (but for the training seeds of a protocol whose training grant this checkout holds). The words are the ones the page always showed.
   // E2: the four protocols that cover it. Protocol e1-e2-v0.3 (registered after pass four) adds 20 held-out seeds (b5) and
   // 20 training seeds (a5); the held-out range is the first and the last seed of a sorted list, so it runs over b5 and bb.

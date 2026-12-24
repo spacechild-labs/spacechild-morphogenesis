@@ -8,6 +8,7 @@ import { plateGlyph, legendFor } from '../observe/glyphs.js';
 import { createTraces } from './traces.js';
 import { createExperimentPanel, createInputPanel, createReadingPanel, createEvidencePanel, createClaimsPanel, createExportPanel } from './panels.js';
 import { createComparator } from './comparator.js';
+import { createPairPanel } from './pairs.js';
 import { createOverlayPanel } from './overlay.js';
 import { createPlayPanel } from './play.js';
 import { createComposePanel } from './compose.js';
@@ -89,6 +90,7 @@ export function startStudio(root) {
   const claims = createClaimsPanel();
   const exporter = createExportPanel(app);
   const comparator = createComparator(app);
+  const pairs = createPairPanel(app, { reduced });
   const overlay = createOverlayPanel(app);
   const play = createPlayPanel({ reduced });
   const compose = createComposePanel();
@@ -185,13 +187,13 @@ export function startStudio(root) {
     el('span', { class: 'page-index-label', text: 'Go to' }),
     jump('stage-title', 'Plate'), jump('sec-experiment', 'Experiment'), jump('sec-input', 'Act on it'),
     jump('sec-traces', 'Measures'), jump('sec-reading', 'This tick'), jump('sec-evidence', 'Evidence'),
-    jump('cmp-title', 'Compare'), jump('sec-overlay', 'Artist overlay'), jump('sec-compose', 'Compose'), jump('sec-candidates', 'Candidates'), jump('sec-export', 'Export and replay'), jump('sec-claims', 'Claimed / not claimed'));
+    jump('cmp-title', 'Compare'), jump('sec-pairs', 'Two histories'), jump('sec-overlay', 'Artist overlay'), jump('sec-compose', 'Compose'), jump('sec-candidates', 'Candidates'), jump('sec-export', 'Export and replay'), jump('sec-claims', 'Claimed / not claimed'));
 
   // Play is a place apart: its switch hides the whole studio (and with it every protocol, evidence and export
   // pane) and shows the one play pane. The run of the studio is paused, not lost.
   const bench = el('div', { class: 'bench' },
     el('div', { class: 'rail rail-left' }, experiment.node, inputPanel.node),
-    el('div', { class: 'centre' }, stage, tracePane, comparator.node, overlay.node, compose.node, candidates.node),
+    el('div', { class: 'centre' }, stage, tracePane, comparator.node, pairs.node, overlay.node, compose.node, candidates.node),
     el('div', { class: 'rail rail-right' }, reading.node, evidence.node));
   const studioParts = [index, bench, exporter.node, claims.node];
   const modeNote = el('span', { class: 'mode-note', id: 'mode-note', text: 'The studio: runs that can be replayed and checked.' });
@@ -422,6 +424,7 @@ export function startStudio(root) {
     evidence.update();
     exporter.update();
     comparator.update();
+    pairs.update();
     overlay.update(nowMs);
     candidates.update();
   }
@@ -501,6 +504,7 @@ export function startStudio(root) {
   app.actions.setMode = (mode) => {
     pause();
     play.stop();
+    pairs.stop();
     app.mode = mode === 'play' ? 'play' : 'studio';
     const playing = app.mode === 'play';
     for (const part of studioParts) part.hidden = playing;

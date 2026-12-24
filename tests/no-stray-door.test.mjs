@@ -15,11 +15,16 @@
 //   step, init         .step(   ?.step(   .init(   ?.init(   on anything
 //
 // STEPPING LOOPS (added after the second review of pass two). A file that calls a law's init and step itself
-// holds its own stepping loop, past the run loop of src/kernel/run.js. There are FIVE such loops: run.js,
-// laws/convergence.js and tools/sweep/lib.mjs (behind the wall), src/kernel/lawkit/stepcheck.js, and stepRun
+// holds its own stepping loop, past the run loop of src/kernel/run.js. There are SIX such loops: run.js,
+// laws/convergence.js and tools/sweep/lib.mjs (behind the wall), src/kernel/lawkit/stepcheck.js, stepRun
 // of tools/round2/run.mjs (the dt, dt/2 and dt/4 runs of protocol e1-e2-v0.3, on the model the door returned
-// with its step divided; it calls no prepare and refuses every seed that is not of its split first). The scanner cannot tell law.step( from sim.step(, so
-// every file that holds a .step( or .init( call is on the list with its count and what the call is; a sixth
+// with its step divided; it calls no prepare and refuses every seed that is not of its split first), and
+// continueState of src/observe/continuation.js (Stage 14: the continuation probes of the E3 pair fixture. It
+// steps a given E3 state on from tick 48 on the model the door returned; it calls no prepare and no init, and
+// refuses every seed that is not a development seed, dd......, before its first step. What it steps is not a
+// run: tests/e3-continuation.test.mjs holds it to the run loop on every unrelabeled endpoint). The scanner
+// cannot tell law.step( from sim.step(, so
+// every file that holds a .step( or .init( call is on the list with its count and what the call is; a seventh
 // loop, or a new call of any kind, fails the test until it is written down here.
 //
 // ONE DOOR (added with src/kernel/manifest2.js). validateManifest, makeManifest, createSim, runManifest and
@@ -61,7 +66,7 @@ const ALLOWED = Object.freeze([
   { file: 'tools/sweep/run-sweep.mjs', door: 'convergenceCheck', calls: 2, why: 'wall. the round-one sweep runner' },
   { file: 'src/kernel/lawkit/stepcheck.js', door: 'prepare', calls: 1, why: 'stage 0: the generic dt, dt/2, dt/4 check. One call site, used for the finer steps; it validates the manifest again first, so reserved seeds are refused before it' },
   { file: 'src/kernel/manifest2.js', door: 'prepare', calls: 1, why: 'the one door: builds the model of a law added to the catalog, after every check of the manifest has passed, the refusal of reserved seeds among them' },
-  // The five stepping loops: a law's init and step called directly.
+  // The six stepping loops: a law's init and step called directly.
   { file: 'src/kernel/run.js', door: 'init', calls: 1, why: 'wall. loop 1, the run loop: simFromValidated' },
   { file: 'src/kernel/run.js', door: 'step', calls: 2, why: 'wall. loop 1, the run loop: law.step in the Sim, and sim.step in runSim' },
   { file: 'src/kernel/laws/convergence.js', door: 'init', calls: 1, why: 'wall. loop 2: convergenceCheck' },
@@ -72,6 +77,7 @@ const ALLOWED = Object.freeze([
   { file: 'src/kernel/lawkit/stepcheck.js', door: 'step', calls: 1, why: 'loop 4: stepCheck' },
   { file: 'tools/round2/run.mjs', door: 'init', calls: 1, why: 'loop 5: stepRun, the dt, dt/2 and dt/4 runs of protocol e1-e2-v0.3 (its rule P-f), on the model the door returned with its step divided; it calls no prepare, and refuseSeed runs first' },
   { file: 'tools/round2/run.mjs', door: 'step', calls: 1, why: 'loop 5: stepRun' },
+  { file: 'src/observe/continuation.js', door: 'step', calls: 1, why: 'loop 6: continueState, the continuation probes of the E3 pair fixture (Stage 14). A given state is stepped on from tick 48 on the model the door returned for a development-seed manifest; no prepare, no init; every seed outside dd...... is refused before the first step' },
   // Not loops over a law: calls of a Sim made through the door, of a play rule inside a play law, and of the studio's own action.
   { file: 'src/kernel/compose/system.js', door: 'step', calls: 2, why: 'sim.step of Sims made through the door (a coupled system and the replay of one instance)' },
   { file: 'src/ui/session.js', door: 'step', calls: 4, why: 'sim.step of the Sim the session made through the door' },

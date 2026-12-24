@@ -21,4 +21,5 @@
 export const PROTOCOL_GRANTS = Object.freeze([
   Object.freeze({ protocol: 'e1-e2-v0.3', protocolDigest: 'sha256:f572883c850b71dcaa7745b1e160f18f26090224cf746207fde0f216961cd6e1', split: 'train', commit: '5163e8b6041bcad3298bd731f277bcda033df1ef' }),
   Object.freeze({ protocol: 'kute-utility-v0.1', protocolDigest: 'sha256:ca998ce971acdf9272e1a5bc9a6d69d4c002ff0464eb92001fe5a95f38c91737', split: 'train', commit: '4598025ac60a6d06c63f744d4d5206dfe3ed91ac' }),
+  Object.freeze({ protocol: 'kute-utility-v0.1', protocolDigest: 'sha256:ca998ce971acdf9272e1a5bc9a6d69d4c002ff0464eb92001fe5a95f38c91737', split: 'held-out', commit: 'bc0e9c02856c7603f0a3ecb7c6e404765c7b3e3c' }),
 ]);

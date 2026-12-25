@@ -1,0 +1,640 @@
+{
+ "schema": "scm/lab/e33-result/0.1",
+ "standing": "development, not evidence",
+ "mode": "run",
+ "runs": 20200,
+ "testLives": 1000,
+ "read": {
+  "events-1": {
+   "all": {
+    "mean": 66.9,
+    "low": 63.92,
+    "high": 69.75,
+    "n": 1000
+   },
+   "1 repeat": {
+    "mean": null,
+    "low": null,
+    "high": null,
+    "n": 0
+   },
+   "1 reversal": {
+    "mean": null,
+    "low": null,
+    "high": null,
+    "n": 0
+   },
+   "2 repeat": {
+    "mean": null,
+    "low": null,
+    "high": null,
+    "n": 0
+   },
+   "2 reversal": {
+    "mean": null,
+    "low": null,
+    "high": null,
+    "n": 0
+   }
+  },
+  "events-2": {
+   "all": {
+    "mean": 95.7,
+    "low": 94.26,
+    "high": 96.79,
+    "n": 1000
+   },
+   "1 repeat": {
+    "mean": 96.8,
+    "low": 93.81,
+    "high": 98.37,
+    "n": 250
+   },
+   "1 reversal": {
+    "mean": 92.34,
+    "low": 88.35,
+    "high": 95.04,
+    "n": 248
+   },
+   "2 repeat": {
+    "mean": 96.84,
+    "low": 93.89,
+    "high": 98.39,
+    "n": 253
+   },
+   "2 reversal": {
+    "mean": 96.79,
+    "low": 93.79,
+    "high": 98.36,
+    "n": 249
+   }
+  },
+  "events-4": {
+   "all": {
+    "mean": 99.6,
+    "low": 98.98,
+    "high": 99.84,
+    "n": 1000
+   },
+   "1 repeat": {
+    "mean": 99.22,
+    "low": 97.21,
+    "high": 99.79,
+    "n": 257
+   },
+   "1 reversal": {
+    "mean": 99.6,
+    "low": 97.8,
+    "high": 99.93,
+    "n": 253
+   },
+   "2 repeat": {
+    "mean": 99.55,
+    "low": 97.48,
+    "high": 99.92,
+    "n": 221
+   },
+   "2 reversal": {
+    "mean": 100,
+    "low": 98.59,
+    "high": 100,
+    "n": 269
+   }
+  },
+  "events-8": {
+   "all": {
+    "mean": 99.8,
+    "low": 99.27,
+    "high": 99.95,
+    "n": 1000
+   },
+   "1 repeat": {
+    "mean": 99.6,
+    "low": 97.77,
+    "high": 99.93,
+    "n": 250
+   },
+   "1 reversal": {
+    "mean": 99.59,
+    "low": 97.72,
+    "high": 99.93,
+    "n": 245
+   },
+   "2 repeat": {
+    "mean": 100,
+    "low": 98.49,
+    "high": 100,
+    "n": 251
+   },
+   "2 reversal": {
+    "mean": 100,
+    "low": 98.51,
+    "high": 100,
+    "n": 254
+   }
+  },
+  "events-16": {
+   "all": {
+    "mean": 99.8,
+    "low": 99.27,
+    "high": 99.95,
+    "n": 1000
+   },
+   "1 repeat": {
+    "mean": 100,
+    "low": 98.47,
+    "high": 100,
+    "n": 248
+   },
+   "1 reversal": {
+    "mean": 99.61,
+    "low": 97.85,
+    "high": 99.93,
+    "n": 259
+   },
+   "2 repeat": {
+    "mean": 100,
+    "low": 98.42,
+    "high": 100,
+    "n": 240
+   },
+   "2 reversal": {
+    "mean": 99.6,
+    "low": 97.8,
+    "high": 99.93,
+    "n": 253
+   }
+  },
+  "no-meal": {
+   "all": {
+    "mean": 99.8,
+    "low": 99.27,
+    "high": 99.95,
+    "n": 1000
+   },
+   "1 repeat": {
+    "mean": 99.6,
+    "low": 97.77,
+    "high": 99.93,
+    "n": 250
+   },
+   "1 reversal": {
+    "mean": 99.59,
+    "low": 97.72,
+    "high": 99.93,
+    "n": 245
+   },
+   "2 repeat": {
+    "mean": 100,
+    "low": 98.49,
+    "high": 100,
+    "n": 251
+   },
+   "2 reversal": {
+    "mean": 100,
+    "low": 98.51,
+    "high": 100,
+    "n": 254
+   }
+  },
+  "quiet-1000": {
+   "all": {
+    "mean": 99.8,
+    "low": 99.27,
+    "high": 99.95,
+    "n": 1000
+   },
+   "1 repeat": {
+    "mean": 99.6,
+    "low": 97.77,
+    "high": 99.93,
+    "n": 250
+   },
+   "1 reversal": {
+    "mean": 99.59,
+    "low": 97.72,
+    "high": 99.93,
+    "n": 245
+   },
+   "2 repeat": {
+    "mean": 100,
+    "low": 98.49,
+    "high": 100,
+    "n": 251
+   },
+   "2 reversal": {
+    "mean": 100,
+    "low": 98.51,
+    "high": 100,
+    "n": 254
+   }
+  },
+  "meals-20": {
+   "all": {
+    "mean": 99.8,
+    "low": 99.27,
+    "high": 99.95,
+    "n": 1000
+   },
+   "1 repeat": {
+    "mean": 99.6,
+    "low": 97.77,
+    "high": 99.93,
+    "n": 250
+   },
+   "1 reversal": {
+    "mean": 99.59,
+    "low": 97.72,
+    "high": 99.93,
+    "n": 245
+   },
+   "2 repeat": {
+    "mean": 100,
+    "low": 98.49,
+    "high": 100,
+    "n": 251
+   },
+   "2 reversal": {
+    "mean": 100,
+    "low": 98.51,
+    "high": 100,
+    "n": 254
+   }
+  },
+  "moved": {
+   "all": {
+    "mean": 0,
+    "low": 0,
+    "high": 0.38,
+    "n": 1000
+   },
+   "1 repeat": {
+    "mean": 0,
+    "low": 0,
+    "high": 1.51,
+    "n": 250
+   },
+   "1 reversal": {
+    "mean": 0,
+    "low": 0,
+    "high": 1.54,
+    "n": 245
+   },
+   "2 repeat": {
+    "mean": 0,
+    "low": 0,
+    "high": 1.51,
+    "n": 251
+   },
+   "2 reversal": {
+    "mean": 0,
+    "low": 0,
+    "high": 1.49,
+    "n": 254
+   }
+  },
+  "restored": {
+   "all": {
+    "mean": 100,
+    "low": 99.62,
+    "high": 100,
+    "n": 1000
+   },
+   "1 repeat": {
+    "mean": 100,
+    "low": 98.49,
+    "high": 100,
+    "n": 250
+   },
+   "1 reversal": {
+    "mean": 100,
+    "low": 98.46,
+    "high": 100,
+    "n": 245
+   },
+   "2 repeat": {
+    "mean": 100,
+    "low": 98.49,
+    "high": 100,
+    "n": 251
+   },
+   "2 reversal": {
+    "mean": 100,
+    "low": 98.51,
+    "high": 100,
+    "n": 254
+   }
+  },
+  "taken": {
+   "all": {
+    "mean": 48.7,
+    "low": 45.61,
+    "high": 51.8,
+    "n": 1000
+   },
+   "1 repeat": {
+    "mean": 42.8,
+    "low": 36.82,
+    "high": 49,
+    "n": 250
+   },
+   "1 reversal": {
+    "mean": 50.61,
+    "low": 44.39,
+    "high": 56.81,
+    "n": 245
+   },
+   "2 repeat": {
+    "mean": 54.58,
+    "low": 48.4,
+    "high": 60.63,
+    "n": 251
+   },
+   "2 reversal": {
+    "mean": 46.85,
+    "low": 40.81,
+    "high": 52.99,
+    "n": 254
+   }
+  },
+  "food": {
+   "all": {
+    "mean": 99.8,
+    "low": 99.27,
+    "high": 99.95,
+    "n": 1000
+   },
+   "1 repeat": {
+    "mean": 99.6,
+    "low": 97.77,
+    "high": 99.93,
+    "n": 250
+   },
+   "1 reversal": {
+    "mean": 99.59,
+    "low": 97.72,
+    "high": 99.93,
+    "n": 245
+   },
+   "2 repeat": {
+    "mean": 100,
+    "low": 98.49,
+    "high": 100,
+    "n": 251
+   },
+   "2 reversal": {
+    "mean": 100,
+    "low": 98.51,
+    "high": 100,
+    "n": 254
+   }
+  },
+  "old-8": {
+   "all": {
+    "mean": 50.5,
+    "low": 47.41,
+    "high": 53.59,
+    "n": 1000
+   },
+   "1 repeat": {
+    "mean": 0,
+    "low": 0,
+    "high": 1.51,
+    "n": 250
+   },
+   "1 reversal": {
+    "mean": 0,
+    "low": 0,
+    "high": 1.54,
+    "n": 245
+   },
+   "2 repeat": {
+    "mean": 100,
+    "low": 98.49,
+    "high": 100,
+    "n": 251
+   },
+   "2 reversal": {
+    "mean": 100,
+    "low": 98.51,
+    "high": 100,
+    "n": 254
+   }
+  },
+  "scar-8": {
+   "all": {
+    "mean": 51,
+    "low": 47.9,
+    "high": 54.09,
+    "n": 1000
+   },
+   "1 repeat": {
+    "mean": 54,
+    "low": 47.81,
+    "high": 60.07,
+    "n": 250
+   },
+   "1 reversal": {
+    "mean": 59.59,
+    "low": 53.34,
+    "high": 65.54,
+    "n": 245
+   },
+   "2 repeat": {
+    "mean": 44.62,
+    "low": 38.6,
+    "high": 50.81,
+    "n": 251
+   },
+   "2 reversal": {
+    "mean": 46.06,
+    "low": 40.04,
+    "high": 52.21,
+    "n": 254
+   }
+  },
+  "scar-1": {
+   "all": {
+    "mean": 92.5,
+    "low": 90.7,
+    "high": 93.97,
+    "n": 1000
+   },
+   "1 repeat": {
+    "mean": null,
+    "low": null,
+    "high": null,
+    "n": 0
+   },
+   "1 reversal": {
+    "mean": null,
+    "low": null,
+    "high": null,
+    "n": 0
+   },
+   "2 repeat": {
+    "mean": null,
+    "low": null,
+    "high": null,
+    "n": 0
+   },
+   "2 reversal": {
+    "mean": null,
+    "low": null,
+    "high": null,
+    "n": 0
+   }
+  },
+  "events-32": {
+   "all": {
+    "mean": 99.5,
+    "low": 97.22,
+    "high": 99.91,
+    "n": 200
+   },
+   "1 repeat": {
+    "mean": 100,
+    "low": 93.12,
+    "high": 100,
+    "n": 52
+   },
+   "1 reversal": {
+    "mean": 100,
+    "low": 93.69,
+    "high": 100,
+    "n": 57
+   },
+   "2 repeat": {
+    "mean": 97.56,
+    "low": 87.4,
+    "high": 99.57,
+    "n": 41
+   },
+   "2 reversal": {
+    "mean": 100,
+    "low": 92.87,
+    "high": 100,
+    "n": 50
+   }
+  },
+  "events-64": {
+   "all": {
+    "mean": 100,
+    "low": 98.12,
+    "high": 100,
+    "n": 200
+   },
+   "1 repeat": {
+    "mean": 100,
+    "low": 92.73,
+    "high": 100,
+    "n": 49
+   },
+   "1 reversal": {
+    "mean": 100,
+    "low": 92.13,
+    "high": 100,
+    "n": 45
+   },
+   "2 repeat": {
+    "mean": 100,
+    "low": 93.36,
+    "high": 100,
+    "n": 54
+   },
+   "2 reversal": {
+    "mean": 100,
+    "low": 93.12,
+    "high": 100,
+    "n": 52
+   }
+  },
+  "events-128": {
+   "all": {
+    "mean": 99.5,
+    "low": 97.22,
+    "high": 99.91,
+    "n": 200
+   },
+   "1 repeat": {
+    "mean": 100,
+    "low": 93.24,
+    "high": 100,
+    "n": 53
+   },
+   "1 reversal": {
+    "mean": 100,
+    "low": 92.29,
+    "high": 100,
+    "n": 46
+   },
+   "2 repeat": {
+    "mean": 100,
+    "low": 93,
+    "high": 100,
+    "n": 51
+   },
+   "2 reversal": {
+    "mean": 98,
+    "low": 89.5,
+    "high": 99.65,
+    "n": 50
+   }
+  }
+ },
+ "rest": {
+  "stillAtOnce": 1000,
+  "periodTwo": 0,
+  "neither": 0,
+  "shapes": [
+   267,
+   255,
+   251,
+   226,
+   1
+  ]
+ },
+ "nine": {
+  "sameShape": 986,
+  "sameState": 365
+ },
+ "singleFeed": {
+  "markOverIt": 1000
+ },
+ "coins": {
+  "readers": 400,
+  "mean": 47.99,
+  "lowest": 0.2,
+  "highest": 99.8
+ },
+ "answers": {
+  "checks": true,
+  "Q1": true,
+  "Q2": true,
+  "Q3": true,
+  "parts": {
+   "Q1": {
+    "after 1,000 more quiet ticks, every case 90 or more": true,
+    "after 20 meals, every case 90 or more": true,
+    "at rest within 2 ticks, 99 percent": true
+   },
+   "Q2": {
+    "after 8 events, every case 90 or more": true,
+    "after 16 events, every case 90 or more": true,
+    "after 128 events, 90 or more": true,
+    "the old mark is gone, 95 percent": true
+   },
+   "Q3": {
+    "moved, upper end 10 or less": true,
+    "restored, lower end 90 or more": true,
+    "food, lower end 90 or more": true,
+    "taken inside 40 to 60": true
+   },
+   "checks": {
+    "old, upper end 60 or less": true,
+    "scar, upper end 60 or less": true,
+    "coin readers, mean inside 40 to 60": true
+   }
+  }
+ }
+}

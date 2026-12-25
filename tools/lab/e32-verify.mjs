@@ -1,5 +1,5 @@
-// Every run of a folder made by e32-measure.mjs, made again by the second program and compared by digest.
-//   node tools/lab/e32-verify.mjs DIR [processes, 4 unless given]
+// Every run of a folder made by e32-measure.mjs or e33-measure.mjs, made again by the second program and compared by digest.
+//   node tools/lab/e32-verify.mjs DIR [processes, 4 unless given] [e32 or e33, e32 unless given]
 import { spawn } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -7,12 +7,14 @@ import { fileURLToPath } from 'node:url';
 
 const dir = process.argv[2];
 const parts = Number(process.argv[3] || 4);
+const version = process.argv[4] || 'e32';
+if (version !== 'e32' && version !== 'e33') throw new Error('the version is e32 or e33');
 const lines = (name) => readFileSync(join(dir, name), 'utf8').split('\n').filter(Boolean);
 const runs = lines('runs.jsonl');
 const mine = lines('digests.txt');
 if (!runs.length || runs.length !== mine.length) throw new Error('runs.jsonl and digests.txt do not have the same number of lines');
 const python = process.platform === 'win32' ? 'python' : 'python3';
-const script = fileURLToPath(new URL('../oracle/e32_ref.py', import.meta.url));
+const script = fileURLToPath(new URL('../oracle/' + version + '_ref.py', import.meta.url));
 
 const part = (k) => new Promise((done, fail) => {
   const p = spawn(python, ['-B', '-X', 'utf8', script], { windowsHide: true, stdio: ['pipe', 'pipe', 'inherit'] });

@@ -89,7 +89,7 @@ function cutAll(link, c) {
 /** Of several cells that want one thing: the most res wins, then the lowest cell. Cells are offered in ascending order. */
 const wins = (res, c, held) => held === undefined || res[c] > res[held.from];
 
-function flow(b, table) {
+export function flow(b, table) {
   const { res, link } = b;
   const net = new Int16Array(CELLS);
   const pays = (a, q) => { const k = BONDS[link[a]]; return res[a] - res[q] >= table.diff[k] && res[a] >= table.keep[k]; };
@@ -103,7 +103,7 @@ function flow(b, table) {
   for (let c = 0; c < CELLS; c++) if (net[c] !== 0) give(b, c, net[c]);
 }
 
-function sprout(b, table, young) {
+export function sprout(b, table, young) {
   const { res, link, head } = b;
   const claims = new Map(); // claimed cell -> { from, d }
   for (let c = 0; c < CELLS; c++) {
@@ -164,7 +164,7 @@ function remove(b, c) {
   b.head[c] = EMPTY;
 }
 
-function retreat(b, table, young) {
+export function retreat(b, table, young) {
   const { res, link, head } = b;
   const list = [];
   for (let c = 0; c < CELLS; c++) {

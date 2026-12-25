@@ -117,6 +117,7 @@ Four groups, kept apart:
 
 - The registry: a curator and a trusted key, added together (`docs/REGISTRY.md`).
 - Stage 14: a growth law whose dynamics outlast its input. The measurement in `docs/MEMORY-HORIZON.md` found only an echo of the last feed under law 0.1.0, so E5 is not registered on it. A second law, crowded growth (`docs/E31.md`), was written, built twice and measured once on fresh seeds by a rule fixed beforehand: it missed the rule too (81 percent of pairs still differ late, 90 asked; the late window reads 3.4 points over guessing, a lower end above 5 asked). Its trace is real, designed in, and fades, because everything grown dies back. E5 stays unregistered.
+- After the closing: a third growth law (`docs/E32.md`), the same crowded growth with a table of numbers that was searched for being readable. Measured once on fresh pairs by a rule fixed beforehand: which of two ports was fed first can still be read after 20 quiet ticks (90 percent right), and one corner cell is the cause: without it 50 percent, moved to the other side the reader is wrong 99 times in 100. Motion tells no more than one picture. The table was picked from 26,215 tries for this, so it is no finding about growth in general.
 - Whether more than one frozen protocol may be open at a time (a freeze pins the shared lists), and whether the door should refuse play seeds for the shipped laws.
 - Not built: the measures of E1 and E2 in Rust. Not done: a review by a second person. What became of every stage of the plan and every requirement is in `docs/CLOSING.md`.
 
@@ -171,6 +172,7 @@ The owner asked for this slice to be built for the Space Child builder, where an
 - `docs/E3.md`: the growth law, its limits, rule tables and controls; the pair fixture, the three equivalences, the continuation probes and the port-anchored layout of Stage 14
 - `docs/STAGE-14.md`: the audit sheet of Stage 14 (replay command, observation fields, split, baseline table, counterexample, version pins), corrected after two reviews
 - `docs/STAGE-14-DECISION.md`: the one-page decision of Stage 14: what was shown, what was not, and one next step
+- `docs/E32.md`: crowded growth by a table (development work): its text, the one bar replaced before the run, and the result
 - `docs/E31.md`: crowded growth, a second growth law (development work): its text, its measurement plan, and the result, which missed its own bar
 - `docs/E5-DRAFT.md`: a DRAFT of a later protocol on what the path of a growth tells an observer. Not registered, not frozen, no seed reserved, no run
 - `docs/CALIBRATION.md`: the calibration of the decision rule, closed without a run, and how small a difference round two could have seen

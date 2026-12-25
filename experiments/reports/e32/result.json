@@ -1,0 +1,265 @@
+{
+ "schema": "scm/lab/e32-result/0.1",
+ "standing": "development, not evidence",
+ "mode": "run",
+ "runs": 55600,
+ "quiet": {
+  "0": {
+   "reading": {
+    "mean": 99.55,
+    "low": 99.15,
+    "high": 99.9
+   },
+   "withoutMovingPairs": {
+    "mean": 99.85,
+    "low": 99.65,
+    "high": 100
+   },
+   "laterWindow": {
+    "mean": 89.45,
+    "low": 88.2,
+    "high": 90.75
+   },
+   "oneRun": {
+    "mean": 80.45,
+    "low": 78.95,
+    "high": 81.95
+   },
+   "differInWindow": 997,
+   "equalEnds": 996,
+   "stillChanging": 4,
+   "foodGap": 1.8
+  },
+  "5": {
+   "reading": {
+    "mean": 99.4,
+    "low": 98.95,
+    "high": 99.8
+   },
+   "withoutMovingPairs": {
+    "mean": 99.8,
+    "low": 99.55,
+    "high": 99.95
+   },
+   "laterWindow": {
+    "mean": 87.5,
+    "low": 86.1,
+    "high": 88.9
+   },
+   "oneRun": {
+    "mean": 81.55,
+    "low": 80.05,
+    "high": 83.15
+   },
+   "differInWindow": 996,
+   "equalEnds": 996,
+   "stillChanging": 4,
+   "foodGap": 3.13
+  },
+  "10": {
+   "reading": {
+    "mean": 99,
+    "low": 98.5,
+    "high": 99.5
+   },
+   "withoutMovingPairs": {
+    "mean": 99.3,
+    "low": 98.89,
+    "high": 99.65
+   },
+   "laterWindow": {
+    "mean": 72.15,
+    "low": 70.5,
+    "high": 73.65
+   },
+   "oneRun": {
+    "mean": 83,
+    "low": 81.45,
+    "high": 84.45
+   },
+   "differInWindow": 986,
+   "equalEnds": 993,
+   "stillChanging": 7,
+   "foodGap": 4.1,
+   "aloneDiffer": 0
+  },
+  "20": {
+   "reading": {
+    "mean": 89.85,
+    "low": 88.5,
+    "high": 91
+   },
+   "withoutMovingPairs": {
+    "mean": 89.84,
+    "low": 88.59,
+    "high": 91.09
+   },
+   "laterWindow": {
+    "mean": 61.5,
+    "low": 60.2,
+    "high": 62.75
+   },
+   "oneRun": {
+    "mean": 73.25,
+    "low": 71.7,
+    "high": 74.8
+   },
+   "differInWindow": 799,
+   "equalEnds": 999,
+   "stillChanging": 1,
+   "foodGap": 3.71,
+   "aloneDiffer": 0
+  },
+  "30": {
+   "reading": {
+    "mean": 67.25,
+    "low": 65.85,
+    "high": 68.6
+   },
+   "withoutMovingPairs": {
+    "mean": 67.22,
+    "low": 65.72,
+    "high": 68.72
+   },
+   "laterWindow": {
+    "mean": 55.35,
+    "low": 54.4,
+    "high": 56.35
+   },
+   "oneRun": {
+    "mean": 56.85,
+    "low": 55.8,
+    "high": 57.95
+   },
+   "differInWindow": 347,
+   "equalEnds": 999,
+   "stillChanging": 1,
+   "foodGap": 1.94
+  },
+  "40": {
+   "reading": {
+    "mean": 55.8,
+    "low": 54.75,
+    "high": 56.85
+   },
+   "withoutMovingPairs": {
+    "mean": 55.76,
+    "low": 54.75,
+    "high": 56.71
+   },
+   "laterWindow": {
+    "mean": 51.05,
+    "low": 50.65,
+    "high": 51.5
+   },
+   "oneRun": {
+    "mean": 51.6,
+    "low": 51.05,
+    "high": 52.2
+   },
+   "differInWindow": 116,
+   "equalEnds": 999,
+   "stillChanging": 1,
+   "foodGap": 0.69
+  }
+ },
+ "arms": {
+  "blocked-10": {
+   "reading": {
+    "mean": 50,
+    "low": 50,
+    "high": 50
+   },
+   "foodGap": 0
+  },
+  "moved-10": {
+   "reading": {
+    "mean": 0.8,
+    "low": 0.4,
+    "high": 1.35
+   },
+   "foodGap": -4.62
+  },
+  "restored-10": {
+   "reading": {
+    "mean": 99.2,
+    "low": 98.65,
+    "high": 99.6
+   },
+   "foodGap": 4.61
+  },
+  "blocked-20": {
+   "reading": {
+    "mean": 50,
+    "low": 50,
+    "high": 50
+   },
+   "foodGap": 0
+  },
+  "moved-20": {
+   "reading": {
+    "mean": 10.75,
+    "low": 9.5,
+    "high": 12.1
+   },
+   "foodGap": -4.55
+  },
+  "restored-20": {
+   "reading": {
+    "mean": 89.25,
+    "low": 87.85,
+    "high": 90.5
+   },
+   "foodGap": 4.55
+  }
+ },
+ "scrambled": {
+  "coins": 400,
+  "mean": 50.72,
+  "below25": 112,
+  "above75": 120,
+  "first": 78.4
+ },
+ "bestFrame": {
+  "tickAfterLastFeed": 21,
+  "reading": {
+   "mean": 87.55,
+   "low": 86.15,
+   "high": 88.9
+  },
+  "windowMinusFrame": {
+   "mean": 2.3,
+   "low": 1.65,
+   "high": 2.95
+  }
+ },
+ "old": {
+  "mean": 50.4,
+  "low": 49.35,
+  "high": 51.4
+ },
+ "testPairs": 1000,
+ "answers": {
+  "Q1": true,
+  "Q2": false,
+  "Q3": true,
+  "parts": {
+   "Q1": {
+    "reading at silence 10, lower end 90 or more": true,
+    "reading at silence 20, lower end 80 or more": true,
+    "equal ends in 99 percent at 10 and 20": true,
+    "ports alone differ in at most 1 percent at 10 and 20": true,
+    "table old, upper end 55 or less": true,
+    "scrambled, mean of 400 inside 40 to 60": true
+   },
+   "Q2": {
+    "window over best frame at silence 20, lower end above 5": false
+   },
+   "Q3": {
+    "blocked inside 45 to 55": true,
+    "moved, upper end 10 or less": true,
+    "restored, lower end 90 or more": true
+   }
+  }
+ }
+}

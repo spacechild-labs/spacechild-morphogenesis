@@ -1,5 +1,7 @@
 # Closing statement
 
+**After the closing** the owner opened one next step, a third growth law: [`E32.md`](E32.md). This page describes the first version and is otherwise unchanged.
+
 December 2026. This closes the research programme of the first version: every experiment that was planned has been run once by its own rules, or closed without a run for a reason that is written down. The tools stay usable.
 
 ## What was asked, and what came out
